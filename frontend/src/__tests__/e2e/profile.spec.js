@@ -12,23 +12,23 @@ test.describe("Profile", () => {
   });
 
   test("profile button is visible in sidebar", async ({ page }) => {
-    const btn = page.locator(".sidebar .btn-ghost").first();
+    const btn = page.locator(".sidebar .sidebar-business");
     await expect(btn).toBeVisible();
   });
 
   test("clicking profile button opens modal", async ({ page }) => {
-    await page.locator(".sidebar .btn-ghost").first().click();
+    await page.locator(".sidebar .sidebar-business").click();
     await expect(page.locator(".modal-title")).toContainText("Profile");
   });
 
   test("profile modal has business name field", async ({ page }) => {
-    await page.locator(".sidebar .btn-ghost").first().click();
+    await page.locator(".sidebar .sidebar-business").click();
     await page.locator(".modal").waitFor();
     await expect(page.locator(".modal .field").first()).toBeVisible();
   });
 
   test("profile modal closes on Escape", async ({ page }) => {
-    await page.locator(".sidebar .btn-ghost").first().click();
+    await page.locator(".sidebar .sidebar-business").click();
     await page.locator(".modal").waitFor();
     await page.keyboard.press("Escape");
     await expect(page.locator(".modal")).not.toBeVisible();

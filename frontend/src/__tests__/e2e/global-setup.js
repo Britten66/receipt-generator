@@ -48,12 +48,16 @@ export default async function globalSetup() {
     // No welcome modal: continue
   }
 
-  // Dismiss consent modal if it appears (must click through, no Escape handler)
+  // The one-time consent screen (shown after a Terms update) has more than
+  // one required box: the Terms and the age and business-use statement.
+  // Tick every box in it, continue, and wait for it to close, or every
+  // dashboard test after this is blocked behind it.
   try {
-    await page.getByText("Before you continue").waitFor({ timeout: 3000 });
-    await page.locator("input[type='checkbox']").first().check();
-    await page.getByRole("button", { name: /continue/i }).click();
-    await page.waitForTimeout(500);
+    await page.getByText("Before you continue").waitFor({ timeout: 5000 });
+    const consent = page.getByRole("dialog").filter({ hasText: "Before you continue" });
+    for (const box of await consent.locator("input[type='checkbox']").all()) await box.check();
+    await consent.getByRole("button", { name: /continue/i }).click();
+    await page.getByText("Before you continue").waitFor({ state: "hidden", timeout: 10000 });
   } catch {
     // No consent modal: continue
   }

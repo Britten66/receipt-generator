@@ -1,0 +1,11 @@
+# Secret scanning rules (used by the gitleaks step in .github/workflows/ci.yml).
+# Start from gitleaks' default rules, and allow one thing on purpose:
+# PostHog *project* keys (phc_...). PostHog designs that key to be embedded
+# in website code: it can only send analytics events, never read data.
+# PostHog *personal* keys (phx_...) are still caught.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "PostHog project API key: public by design"
+regexes = ["""phc_[A-Za-z0-9]{20,}"""]
