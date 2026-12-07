@@ -17,7 +17,10 @@
   2.  Free user sees "View Plans" button when onUpgrade provided
   3.  Free user does NOT see "View Plans" when onUpgrade not provided
   4.  Pro user sees paid view with tier label
-  5.  Voice user sees paid view with Voice AI label
+  5.  Voice user (Voice AI is no longer sold) still sees the paid view, with
+      the price Stripe reports, and keeps Billing History and Cancel
+  5b. A subscription in its free first month shows when it ends, the first
+      charge, and "Cancel trial"
   6.  Loading state shows "Loading billing info..."
   7.  Error state shows error message
   8.  Cancelled subscription shows cancellation notice, hides action buttons
@@ -83,7 +86,7 @@ describe("BillingModal: free user", () => {
 describe("BillingModal: paid user", () => {
   it("pro user sees Pro label", () => {
     renderModal("pro");
-    expect(screen.getByText(/Pro · CAD \$9 \/ mo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pro · CAD \$4\.99 \/ mo/i)).toBeInTheDocument();
   });
 
   it("pro user sees PRO badge", () => {
@@ -91,9 +94,16 @@ describe("BillingModal: paid user", () => {
     expect(screen.getByText("PRO")).toBeInTheDocument();
   });
 
-  it("voice user sees Voice AI label", () => {
+  // Voice AI has no list price any more, so the line waits for the price
+  // Stripe reports for the subscription. Existing Voice AI subscribers are
+  // still paid: same paid view, same buttons.
+  it("voice user sees Voice AI label with the price Stripe reports", async () => {
+    vi.mocked(fetchSubscriptionStatus).mockResolvedValueOnce({ status: "active", current_period_end: "May 14, 2026", interval: "month", price_cents: 1200, price_currency: "cad" });
     renderModal("voice");
-    expect(screen.getByText(/Voice AI · CAD \$12 \/ mo/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Voice AI · CAD \$12 \/ mo/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /billing history/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /cancel subscription/i })).toBeInTheDocument();
+    expect(screen.queryByText("Free plan")).not.toBeInTheDocument();
   });
 
   it("voice user sees VOICE AI badge", () => {
@@ -106,6 +116,28 @@ describe("BillingModal: paid user", () => {
     vi.mocked(fetchSubscriptionStatus).mockReturnValueOnce(new Promise(() => {}));
     renderModal("pro");
     expect(screen.getByText(/loading billing info/i)).toBeInTheDocument();
+  });
+});
+
+describe("BillingModal: free first month (card trial)", () => {
+  it("says when the free month ends and what the first charge is", async () => {
+    vi.mocked(fetchSubscriptionStatus).mockResolvedValueOnce({ status: "trialing", trial_end: "January 6, 2027", current_period_end: "January 6, 2027", cancel_at_period_end: false, interval: "month", price_cents: 499, price_currency: "cad" });
+    renderModal("pro");
+    expect(await screen.findByText("Free trial, ends January 6, 2027. Then CAD $4.99 a month.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancel trial" })).toBeInTheDocument();
+  });
+
+  it("uses the yearly Community price after a yearly trial", async () => {
+    vi.mocked(fetchSubscriptionStatus).mockResolvedValueOnce({ status: "trialing", trial_end: "January 6, 2027", interval: "year", price_cents: 4999, price_currency: "cad", community_discount_group: "trades", has_discount: true });
+    renderModal("pro");
+    expect(await screen.findByText("Free trial, ends January 6, 2027. Then CAD $34.99 a year.")).toBeInTheDocument();
+  });
+
+  it("a cancelled trial says nothing will be charged", async () => {
+    vi.mocked(fetchSubscriptionStatus).mockResolvedValueOnce({ status: "trialing", trial_end: "January 6, 2027", cancel_at_period_end: true, cancel_at: "January 6, 2027", interval: "month", price_cents: 499, price_currency: "cad" });
+    renderModal("pro");
+    expect(await screen.findByText(/Trial cancelled\. You will not be charged\. Access ends January 6, 2027\./)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel trial" })).not.toBeInTheDocument();
   });
 });
 

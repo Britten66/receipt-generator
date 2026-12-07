@@ -1,0 +1,288 @@
+/*
+  Expenses: the list, the expense form and the receipt photo viewer.
+  Theme tokens only, so light, dark and custom palettes all work. Square
+  corners, 1px borders, mono for labels and amounts, nothing under 12px.
+  Phones first: one column, 48px main buttons, rows a thumb can hit.
+*/
+
+.expenses-modal {
+  max-width: 720px;
+}
+
+.expenses-body {
+  gap: 16px;
+}
+
+.expenses-hint,
+.expenses-status {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.expenses-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--voided);
+}
+
+/* Scan a receipt / Add expense. */
+.expenses-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.expenses-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+/* The upgrade card free users see instead of the actions. */
+.expenses-locked {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.expenses-locked p {
+  margin: 0;
+}
+
+/* Year picker and the CSV download. */
+.expenses-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.expenses-toolbar .field-group {
+  min-width: 120px;
+}
+
+.expenses-toolbar .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.expenses-month {
+  display: grid;
+  gap: 6px;
+}
+
+.expenses-month h3 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.expenses-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.expenses-list li + li {
+  border-top: 1px solid var(--border-light);
+}
+
+.expense-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-family: var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.expense-row:hover {
+  background: var(--bg);
+}
+
+.expense-row:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.expense-row-vendor {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.expense-row-amount {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.expense-row-meta {
+  grid-column: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* ── Expense form ──────────────────────────────────────────────────────── */
+
+.expense-form-modal {
+  max-width: 560px;
+}
+
+/* "Reading your receipt..." and what came of it. */
+.expense-scan-status {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.expense-scan-status:empty {
+  display: none;
+}
+
+.expense-amounts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 10px;
+}
+
+.expense-field-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--voided);
+}
+
+.expense-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.expense-photo-preview {
+  display: block;
+  width: 96px;
+  height: 128px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.expense-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.expense-photo-actions .btn {
+  min-height: 36px;
+}
+
+/* Read-only view for an expense that can't be edited without Pro. */
+.expense-details {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.expense-details div {
+  display: grid;
+  grid-template-columns: minmax(110px, 40%) 1fr;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.expense-details dt {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.expense-details dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* ── Receipt photo viewer ──────────────────────────────────────────────── */
+
+.receipt-photo-modal {
+  max-width: 640px;
+}
+
+.receipt-photo-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+@media (max-width: 768px) {
+  .expenses-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .expenses-actions .btn {
+    min-height: 48px;
+  }
+
+  .expenses-toolbar .btn {
+    min-height: 44px;
+  }
+
+  .expense-row {
+    min-height: 56px;
+  }
+}
+
+.expenses-hint a {
+  color: var(--text);
+  text-decoration: underline;
+}

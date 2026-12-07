@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&display=swap");
 
 /* Reset: remove browser default margins and padding from every element */
 *,
@@ -17,6 +16,15 @@
   Status colors (paid, sent, draft, voided) are used on badges and text.
 */
 :root {
+  /* Pro gold, used for the Pro buttons, the trial box and the billing
+     switch. Dark text on it is well over 8:1. */
+  --gold: #D9B873;
+  --gold-light: #ecc97e;
+  --gold-deep: #c49a52;
+  --gold-edge: #c49a52;
+  --on-gold: #1a1814;
+  /* The original InvoicePrepper gold, exactly as on the live Pro button. */
+  --gold-fill: linear-gradient(160deg, #ecc97e 0%, #D9B873 45%, #c49a52 100%);
   --bg: #dcdcda;           /* page background */
   --surface: #e8e8e5;      /* sidebar, topbar, modal headers */
   --surface-2: #f0f0ed;    /* detail panel, modal body */
@@ -143,7 +151,8 @@ body,
 */
 .app-shell {
   display: grid;
-  grid-template-rows: calc(52px + env(safe-area-inset-top)) 1fr;
+  /* auto: the top bar is 52px, plus the trial row when a trial is running. */
+  grid-template-rows: auto 1fr;
   grid-template-columns: 200px 1fr;
   height: 100dvh;
   overflow: hidden;
@@ -159,6 +168,9 @@ body,
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
+  /* First row is the bar itself; the trial row, when shown, sits under it. */
+  grid-template-rows: 52px;
+  grid-auto-rows: auto;
   align-items: end;
   padding: env(safe-area-inset-top) 20px 0;
   border-bottom: 1px solid var(--border);
@@ -189,7 +201,7 @@ body,
 /* When the user is not signed in, the right column is empty.
    The date stays centered and the toggle stays far left: no change needed. */
 .topbar-meta {
-  font-family: "Oswald", sans-serif;
+  font-family: var(--mono);
   font-size: 12px;
   font-weight: 400;
   letter-spacing: 0.15em;
@@ -207,7 +219,7 @@ body,
   border: 1px solid var(--border);
   color: var(--text-dim);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   padding: 4px 8px;
@@ -322,14 +334,14 @@ body,
 
 /* Collapse X button at the end of expanded strip */
 .palette-close-btn {
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 1px solid var(--border);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 7px;
+  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -391,7 +403,7 @@ body,
 
 /* Upgrade button: inherits btn + btn-primary, just overrides size */
 .btn-upgrade-pill {
-  font-size: 9px;
+  font-size: 12px;
   padding: 4px 11px;
   white-space: nowrap;
   display: inline-flex;
@@ -434,7 +446,7 @@ body,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -455,7 +467,7 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 .reminder-block-clear:hover { color: var(--text); }
@@ -485,6 +497,19 @@ body,
 @media (max-width: 640px) {
   .plans-modal-body { grid-template-columns: 1fr !important; }
 }
+/* Each row is as tall as its content and the body scrolls. Without this the
+   plan cards (overflow: hidden, so their minimum height is 0) were squeezed
+   to fit a phone screen and the Get Pro / Get Voice AI buttons were cut off. */
+.plans-modal-body {
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+/* Flat cards: a hairline border, no drop-shadow halo and no moving glow
+   (it popped on and off under the mouse, which read as flicker). */
+.plans-modal-glow.border-glow-card { box-shadow: none; }
+.plans-modal-glow.border-glow-card::before,
+.plans-modal-glow.border-glow-card::after,
+.plans-modal-glow.border-glow-card > .edge-light { display: none; }
 
 .plans-modal-glow > .edge-light { mix-blend-mode: multiply; }
 [data-theme="dark"] .plans-modal-glow > .edge-light { mix-blend-mode: plus-lighter; }
@@ -508,7 +533,7 @@ body,
   flex: 1;
 }
 .plans-modal-name {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -547,7 +572,7 @@ body,
   color: var(--text-muted);
 }
 .plans-modal-includes {
-  font-size: 9px !important;
+  font-size: 12px !important;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -556,6 +581,14 @@ body,
   margin-bottom: 2px;
 }
 .plans-modal-includes::before { display: none !important; }
+/* Who the plan is for, in one line above the list. */
+.plans-modal-for {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
 
 /* Feedback floating button */
 .feedback-fab {
@@ -567,7 +600,7 @@ body,
   border: 1px solid var(--border);
   color: var(--text-muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -591,33 +624,232 @@ body,
   padding: 12px;
   min-height: 44px;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   border: 1px solid var(--border);
   cursor: pointer;
   margin-top: auto;
-  box-shadow: 1px 1px 0 rgba(255,255,255,0.12), 2px 2px 0 rgba(0,0,0,0.3);
   transition: opacity 0.12s;
 }
 .plans-modal-btn:hover { opacity: 0.85; }
-.plans-modal-btn:active {
-  box-shadow: inset 1px 1px 0 rgba(0,0,0,0.3);
-  transform: translate(1px,1px);
-}
+.plans-modal-btn-pro { transition: filter 0.15s; }
+.plans-modal-btn-pro:hover { opacity: 1; filter: brightness(0.93); }
+.plans-modal-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Plan colours, same as the landing page cards. */
 .plans-modal-btn-pro {
-  background: linear-gradient(160deg, #ecc97e 0%, #D9B873 45%, #c49a52 100%);
-  color: #1a1814;
-  border-color: #c49a52;
-  box-shadow: 1px 1px 0 rgba(255,255,255,0.18), 2px 2px 0 rgba(0,0,0,0.4);
+  background: var(--gold-fill);
+  color: var(--on-gold);
+  border-color: var(--gold-edge);
 }
 .plans-modal-btn-voice {
-  background: linear-gradient(160deg, #72e8f0 0%, #4dd8e0 45%, #2ec4cc 100%);
+  background: #4dd8e0;
   color: #0a1a1c;
   border-color: #2ec4cc;
-  box-shadow: 1px 1px 0 rgba(255,255,255,0.22), 2px 2px 0 rgba(0,0,0,0.35);
 }
+/* Disabled while a Community discount claim is half filled in. */
+.plans-modal-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── Billing additions: billing period, Community discount, free trial ─────
+   PlansModal's monthly/yearly switch and discount claim, TrialOffer.jsx,
+   the trial note in BillingModal and the trial badge in the top bar.     */
+
+.plans-interval {
+  display: inline-flex;
+  justify-self: center;
+  border: 1px solid var(--border);
+}
+.plans-interval-btn {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 6px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.plans-interval-btn-active {
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 700;
+}
+
+/* Struck-through regular price beside the Community price. */
+.plans-modal-price-regular {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.plans-community {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  background: var(--surface);
+}
+.plans-community-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.5;
+  cursor: pointer;
+}
+.plans-community-check input {
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.plans-community-copy,
+.plans-community-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.plans-community-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.trial-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  background: var(--accent-dim);
+}
+.trial-offer-text { flex: 1 1 220px; }
+.trial-offer-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.trial-offer-copy {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+.trial-offer-btn { white-space: nowrap; }
+.trial-offer-error {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--voided);
+}
+
+.billing-trial-note {
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  background: var(--surface-2);
+}
+
+/* Trial row: under the top bar's line, the trial box centred in it. Runs edge
+   to edge (the top bar has 20px side padding). */
+.trial-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  margin: 0 -20px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border-light);
+}
+/* One-time "new look" row (NewDesignNotice), same shape as the trial row. */
+.update-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 0 -20px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border-light);
+  background: var(--surface-2);
+}
+.update-strip-text {
+  margin: 0;
+  max-width: 640px;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  text-align: center;
+}
+.update-strip-btn {
+  min-height: 32px;
+  padding: 0 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: none;
+  border: 1px solid var(--text);
+  color: var(--text);
+  cursor: pointer;
+}
+.update-strip-btn:hover { background: var(--text); color: var(--bg); }
+.update-strip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.trial-badge {
+  min-height: 32px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 3px 12px;
+  border: 1px solid var(--gold-edge);
+  background: var(--gold-fill);
+  color: var(--on-gold);
+  cursor: pointer;
+}
+.trial-badge { transition: filter 0.15s; }
+.trial-badge:hover { filter: brightness(0.93); }
+.trial-badge:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* ── Locked Pro features (features/billing/ProLock.jsx) ────────────────────
+   The control stays visible with a small lock and "Pro" chip beside it.  */
+.pro-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 5px;
+  vertical-align: middle;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+/* The locked colour-theme swatch in the top bar. */
+.palette-locked {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.palette-locked .pro-lock-badge { margin-left: 4px; }
 
 /* SIDEBAR */
 /*
@@ -669,7 +901,7 @@ body,
 }
 .sidebar-limit-hint {
   margin-top: 8px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   text-align: center;
   color: var(--text-muted);
@@ -688,36 +920,56 @@ body,
   flex-direction: column;
   gap: 10px;
 }
-.btn-business {
+/* Business details: a plain square row, one line, same edges as the row of
+   buttons under it (no bevel shadow sticking out). */
+.sidebar-business {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  min-height: 32px;
+  min-height: 36px;
+  padding: 6px 10px;
+  background: none;
+  border: 1px solid var(--border-light);
+  border-radius: 0;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
 }
+.sidebar-business svg { flex-shrink: 0; }
+.sidebar-business span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-business:hover { background: var(--bg); border-color: var(--border); }
+.sidebar-business:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .sidebar-footer-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
+/* Real buttons: full cell width, icon beside the label, a visible square
+   edge, and a hover that fills the whole button. */
 .sidebar-footer-btn {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 4px;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px;
   background: none;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  color: var(--text-dim);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: color 0.12s, background 0.12s, border-color 0.12s;
-  min-height: 44px;
-}
-.sidebar-footer-btn:hover {
+  border: 1px solid var(--border-light);
+  border-radius: 0;
   color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.sidebar-footer-btn svg { flex-shrink: 0; }
+.sidebar-footer-btn:hover {
   background: var(--bg);
   border-color: var(--border);
 }
@@ -727,7 +979,7 @@ body,
 }
 .sidebar-label {
   padding: 0 12px 8px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -759,7 +1011,7 @@ body,
   font-weight: 600;
 }
 .sidebar-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .sidebar-item.active .sidebar-count {
@@ -775,20 +1027,20 @@ body,
 }
 .stat-label {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-dim);
   margin-bottom: 2px;
 }
 .stat-sublabel {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-left: 2px;
 }
 .stat-sub {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -823,7 +1075,7 @@ body,
   flex-shrink: 0;
 }
 .toolbar-title {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -900,7 +1152,7 @@ body,
   align-items: center;
 }
 .card-num {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -911,7 +1163,7 @@ body,
   border: none;
   cursor: pointer;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   padding: 0;
   line-height: 1;
   opacity: 0;
@@ -966,7 +1218,7 @@ body,
 
 /* Date shown on each card / row. */
 .card-date {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   font-family: var(--mono);
   letter-spacing: 0.02em;
@@ -1028,7 +1280,7 @@ body,
   width: 88px;
 }
 .receipt-grid.view-row .card-num {
-  font-size: 10px;
+  font-size: 12px;
 }
 .receipt-grid.view-row .card-vendor {
   flex: 1 1 auto;
@@ -1042,16 +1294,31 @@ body,
 .receipt-grid.view-row .card-customer {
   flex: 0 0 auto;
   width: 110px;
-  font-size: 11px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .receipt-grid.view-row .card-date {
   flex: 0 0 auto;
-  width: 64px;
+  width: 190px;
   text-align: right;
+  white-space: nowrap;
+  font-family: var(--sans);
+  font-size: 13px;
 }
+/* Plain-English dates (features/invoices/humanDates.js). */
+.card-when-late { color: var(--voided); font-weight: 700; }
+.card-when-soon { color: var(--text); font-weight: 600; }
+/* The money line above the list: "Clients owe you ... X is 12 days late." */
+.money-summary {
+  margin: 2px 0 14px;
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.money-summary-late { color: var(--voided); font-weight: 700; }
 .receipt-grid.view-row .card-footer {
   flex: 0 0 auto;
   width: auto;
@@ -1095,7 +1362,7 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   padding: 2px 4px;
   font-family: var(--sans);
@@ -1112,11 +1379,22 @@ body,
 .empty {
   padding: 60px 16px;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--text-dim);
   grid-column: 1 / -1;
+}
+/* The plain-language next step under "Nothing here yet". */
+.empty-hint {
+  max-width: 300px;
+  margin: 12px auto 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
 }
 
 /* DETAIL PANEL */
@@ -1143,7 +1421,7 @@ body,
   background: var(--surface);
 }
 .detail-receipt-num {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -1171,7 +1449,7 @@ body,
   padding: 3px 0;
 }
 .detail-key {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -1186,11 +1464,11 @@ body,
 .line-items-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 12px;
   table-layout: fixed;
 }
 .line-items-table th {
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -1230,13 +1508,13 @@ body,
   padding: 4px 0;
 }
 .total-line .tl-label {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 .total-line .tl-val {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-dim);
   white-space: nowrap;
   flex-shrink: 0;
@@ -1252,7 +1530,7 @@ body,
 }
 .total-line.grand .tl-label {
   color: var(--text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .total-line.grand .tl-val {
@@ -1281,7 +1559,7 @@ body,
   align-items: center;
 }
 .inv-doc-title {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.24em;
   color: rgba(255, 255, 255, 0.5);
@@ -1296,7 +1574,7 @@ body,
   align-items: start;
 }
 .inv-party-label {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -1360,7 +1638,7 @@ body,
   to   { opacity: 1; transform: translateY(0); }
 }
 .dropdown-label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
   padding: 4px 8px 6px;
   letter-spacing: 0.05em;
@@ -1372,15 +1650,20 @@ body,
   margin: 4px 0;
 }
 .dropdown-item {
-  font-size: 12px;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 13px;
   font-family: var(--sans);
   color: var(--text);
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-radius: 0;
   cursor: pointer;
   outline: none;
   user-select: none;
 }
+/* Dark mode switch in the menu: phones only (the top bar has the button on desktop). */
+.dropdown-item-mobile { display: none; }
 .dropdown-item:hover,
 .dropdown-item[data-highlighted] {
   background: var(--surface);
@@ -1404,7 +1687,7 @@ body,
 */
 .btn {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   border: 1px solid var(--border);
@@ -1468,32 +1751,13 @@ body,
   color: #f8cccc;
   border-color: rgba(200,60,60,0.45);
 }
-.btn-download {
-  background: rgba(60,100,180,0.09);
-  color: #1e4a96;
-  border-color: rgba(60,100,180,0.28);
-}
-.btn-download:hover {
-  background: rgba(60,100,180,0.16);
-  color: #143880;
-  border-color: rgba(60,100,180,0.44);
-}
-[data-theme="dark"] .btn-download {
-  background: rgba(100,140,220,0.12);
-  color: #c8d8f8;
-  border-color: rgba(100,140,220,0.25);
-}
-[data-theme="dark"] .btn-download:hover {
-  background: rgba(100,140,220,0.22);
-  color: #dce8ff;
-  border-color: rgba(100,140,220,0.45);
-}
+/* Download PDF uses the standard primary button (it was a one-off light blue). */
 .btn-status {
   background: none;
   color: var(--text-dim);
   border-color: var(--border-light);
   padding: 4px 8px;
-  font-size: 9px;
+  font-size: 12px;
 }
 .btn-status:hover {
   border-color: var(--text);
@@ -1507,7 +1771,7 @@ body,
   flex-wrap: wrap;
 }
 .doc-type-toggle .btn {
-  font-size: 10px;
+  font-size: 12px;
   padding: 6px 14px;
   min-height: 32px;
 }
@@ -1517,12 +1781,12 @@ body,
   font-weight: 700;
 }
 .doc-type-hint {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 /* Small QUOTE marker next to the number on cards */
 .quote-tag {
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1541,6 +1805,20 @@ body,
   line-height: 1;
   padding: 0;
   transition: color 0.15s;
+  /* At least 32x32 so the x is easy to hit (WCAG 2.2 asks for 24). */
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Checkboxes in dialogs: 18px boxes, and their label rows at least 24px tall. */
+.modal input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.plans-community-check {
+  min-height: 24px;
 }
 .btn-icon:hover {
   color: var(--text);
@@ -1660,7 +1938,7 @@ body,
   color: var(--text-muted);
   width: 22px;
   height: 22px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -1710,7 +1988,7 @@ body,
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1733,7 +2011,7 @@ body,
   border-radius: 50%;
   background: var(--border);
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   font-family: var(--mono);
   display: flex;
@@ -1760,7 +2038,7 @@ body,
   align-items: center;
 }
 .modal-title {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--text);
@@ -1769,6 +2047,9 @@ body,
 .modal-body {
   padding: 20px;
   display: grid;
+  /* Rows start at the top. On phones the modal is full height, and without
+     this a short body stretched its rows to fill it (big gaps, tall fields). */
+  align-content: start;
   gap: 14px;
   flex: 1;
   overflow-y: auto;
@@ -1787,7 +2068,7 @@ body,
 /* PROFILE SECTION LABELS */
 /* The small uppercase dividers inside the profile modal (Business, Contact, Security) */
 .profile-section-label {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -1802,14 +2083,14 @@ body,
   gap: 4px;
 }
 .field-label {
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 /*
   .field is used on every input inside the receipt form modal.
-  Public Sans matches the auth modal: keeping font consistent across all forms.
+  Uses the app font (var(--sans)), same as the auth modal, so every form matches.
   Cream background (#f5f0e8) matches .auth-field so nothing blinds you with stark white.
   In dark mode, background falls back to var(--surface) via the override below.
 */
@@ -1818,7 +2099,7 @@ body,
   border: 1px solid var(--field-border); /* was rgba(60,50,30,.15), 1.30:1 */
   color: #2a2520;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 12px;
   padding: 7px 10px;
   width: 100%;
   outline: none;
@@ -1876,13 +2157,13 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
 /* Line item row: description | qty | price | total | delete button */
 .line-item-row {
   display: grid;
-  grid-template-columns: 1fr 55px 92px 92px 24px;
+  grid-template-columns: 1fr 55px 92px 92px 32px;
   gap: 6px;
   align-items: center;
 }
 .line-item-row.header {
-  font-size: 7px;
-  letter-spacing: 0.18em;
+  font-size: 12px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-muted);
   margin-bottom: 3px;
@@ -1907,17 +2188,22 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
 */
 @media (max-width: 768px) {
 
-  /* Topbar upgrade pill collapses to a tight icon button on mobile so it never
-     overlaps the centered date. */
+  /* Phone top bar: only what earns its place. The date, the Dark button and
+     the colour themes move out (Dark mode is in the user menu instead), so
+     Upgrade can keep its word instead of shrinking to an unlabeled square. */
+  .topbar-meta,
+  .topbar .dark-toggle,
+  .topbar .palette-locked,
+  .topbar .palette-picker { display: none; }
+  .topbar { grid-template-columns: 1fr auto; }
   .btn-upgrade-pill {
-    padding: 0;
-    width: 28px;
-    height: 28px;
-    justify-content: center;
-    gap: 0;
+    min-height: 32px;
+    padding: 0 12px;
   }
   .btn-upgrade-pill .upgrade-icon { display: inline-flex; }
-  .btn-upgrade-pill .upgrade-text { display: none; }
+  /* Menu rows a thumb can hit (48px, the old Lighthouse tap-target line). */
+  .dropdown-item { min-height: 48px; font-size: 14px; }
+  .dropdown-item-mobile { display: flex; }
 
   /* Full-height layout using dynamic viewport height (accounts for browser chrome on iOS) */
   .app-shell {
@@ -1984,7 +2270,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   .modal-footer .btn {
     flex: 1;
     height: 44px;
-    font-size: 11px;
+    font-size: 12px;
     border-radius: 0;
   }
 
@@ -2000,7 +2286,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   */
   .line-item-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr 30px;
+    grid-template-columns: 1fr 1fr 1fr 32px;
     gap: 8px;
     background: var(--bg);
     padding: 12px;
@@ -2060,7 +2346,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     font-size: 17px;
   }
   .stat-label {
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.06em;
   }
   /* Hide the sub-labels on mobile: not enough room */
@@ -2072,14 +2358,14 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   /* Bigger card text for easier reading on mobile */
   .card-vendor   { font-size: 16px; }
   .card-customer { font-size: 13px; }
-  .card-num      { font-size: 11px; }
+  .card-num      { font-size: 12px; }
   .card-total    { font-size: 16px; }
   .stamp         { font-size: 12px; padding: 3px 10px; }
 
   /* Bigger detail panel text on mobile */
   .detail-vendor  { font-size: 18px; }
   .detail-customer { font-size: 14px; }
-  .detail-key     { font-size: 11px; }
+  .detail-key     { font-size: 12px; }
   .detail-val     { font-size: 14px; }
   .line-items-table { font-size: 13px; }
   .total-line .tl-label { font-size: 12px; }
@@ -2087,51 +2373,82 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   .total-line.grand .tl-val { font-size: 20px; }
   .btn { font-size: 12px; padding: 10px 16px; }
   /* Status change buttons: larger touch target on mobile */
-  .btn-status { padding: 10px 14px; font-size: 11px; min-height: 44px; }
+  .btn-status { padding: 10px 14px; font-size: 12px; min-height: 44px; }
   /* Form field labels: readable on mobile */
-  .field-label { font-size: 10px; letter-spacing: 0.14em; }
+  .field-label { font-size: 12px; letter-spacing: 0.14em; }
 
-  /* Filter nav: horizontal scrollable pill row, never clips */
+  /* Filter nav: a row of tabs that scrolls sideways. No boxes: the active
+     tab is marked by a 2px underline, the way mobile tab bars do it. Each tab
+     is 48px tall for the thumb. */
   .sidebar-nav {
     display: flex;
     flex-direction: row;
     overflow-x: auto;
     overflow-y: visible;
-    padding: 10px 12px;
-    gap: 6px;
+    padding: 0 8px;
+    gap: 0;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    /* ensure pills on the right edge aren't hidden under overflow:hidden parents */
-    padding-right: 20px;
   }
   .sidebar-nav::-webkit-scrollbar {
     display: none;
   }
+  /* The tabs swipe sideways: a soft fade on the right edge says "more this
+     way" instead of looking cut off. */
+  .sidebar-nav {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
   .sidebar-label {
     display: none; /* "View" label not needed on mobile */
   }
-  .sidebar-item {
+  .sidebar-nav .sidebar-item {
     white-space: nowrap;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
     border-radius: 0;
-    padding: 12px 16px;
-    font-size: 12px;
-    text-align: center;
+    padding: 0 12px;
+    font-size: 13px;
     width: auto;
     margin: 0;
-    min-height: 44px;
+    min-height: 48px;
     display: flex;
     align-items: center;
     gap: 6px;
+    color: var(--text-muted);
   }
-  .sidebar-item.active {
-    background: var(--text);
-    color: var(--bg);
-    border-color: var(--text);
+  .sidebar-nav .sidebar-item.active {
+    background: none;
+    color: var(--text);
+    border-bottom-color: var(--text);
   }
-  .sidebar-item.active .sidebar-count {
-    color: var(--surface);
+  .sidebar-nav .sidebar-item.active .sidebar-count {
+    color: var(--text-dim);
+  }
+
+  /* GST/HST summary, Insights and Expenses: one slim row of links, not
+     three tall rows. */
+  .sidebar-reports {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0 14px;
+    padding: 0 16px;
+  }
+  /* One line on a phone: the lock alone marks Pro here (screen readers still
+     hear ", Pro feature"). */
+  .sidebar-reports .sidebar-item { white-space: nowrap; }
+  .sidebar-reports .pro-lock-badge { margin-left: 4px; padding: 2px 3px; }
+  .sidebar-reports .pro-lock-badge > span[aria-hidden="true"] { display: none; }
+  .sidebar-reports .sidebar-item {
+    width: auto;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 13px;
+    color: var(--text-dim);
+    justify-content: flex-start;
   }
 
   /*
@@ -2278,7 +2595,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     color: #fff;
     border: none;
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -2317,9 +2634,14 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     by tapping the row to open the detail panel.
   */
   .receipt-grid.view-row .card-top-row,
-  .receipt-grid.view-row .card-customer,
-  .receipt-grid.view-row .card-date {
+  .receipt-grid.view-row .card-customer {
     display: none;
+  }
+  /* The plain-English date stays on phones: it is the point of the list. */
+  .receipt-grid.view-row .card-date {
+    width: auto;
+    font-family: var(--sans);
+    font-size: 14px;
   }
   /*
     Row view card gets its own bg so the swipe is visible. Wrapper goes
@@ -2334,7 +2656,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   }
 
   .topbar-meta {
-    font-size: 10px;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2350,12 +2672,13 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   .win-modal {
     position: fixed !important;
     left: 0 !important;
-    top: auto !important;
+    top: 0 !important;
     bottom: 0 !important;
     transform: none !important;
     width: 100% !important;
     max-width: 100% !important;
-    max-height: 80vh !important;
+    height: 100% !important;
+    max-height: 100dvh !important;
     resize: none !important;
     border-left: none;
     border-right: none;
@@ -2365,6 +2688,8 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     overflow-y: auto;
   }
   .win-titlebar { cursor: default; } /* no drag affordance on touch */
+  .win-btn-min { display: none; } /* full screen on a phone: nothing to minimise */
+  .win-resize-grip { display: none; } /* and nothing to resize */
 
   /* ── Invoice document preview: mobile adjustments ── */
 
@@ -2394,8 +2719,21 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     align-items: center;
     gap: 12px;
   }
+  /* Phones hide the stamp, so the labels stay: "DATE Dec 5, 2026  DUE Dec 19, 2026". */
+  .inv-doc-parties > .inv-doc-party:last-child {
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 14px;
+    row-gap: 4px;
+  }
   .inv-doc-parties > .inv-doc-party:last-child .inv-party-label {
-    display: none; /* "DATE" label redundant when stamp is visible */
+    display: inline;
+    margin-right: 6px;
+  }
+  .inv-doc-parties > .inv-doc-party:last-child .inv-due {
+    display: flex;
+    align-items: baseline;
+    margin-top: 0 !important;
   }
 
   /* Shrink table column widths for narrow screens */
@@ -2415,6 +2753,30 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   }
 }
 
+/* Phones up to 430 wide: two lines per row, the client name on top and the
+   status and total under it, so names are never cut short by the columns. */
+@media (max-width: 430px) {
+  .receipt-grid.view-row .receipt-card {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 12px 16px;
+  }
+  .receipt-grid.view-row .card-vendor {
+    flex: 1 1 100%;
+  }
+  /* Second line: when (left), amount (right). The status stamp is left out
+     here because the date already says it ("Paid", "12 days late", "Draft"). */
+  .receipt-grid.view-row .card-date {
+    flex: 1 1 auto;
+    text-align: left;
+  }
+  .receipt-grid.view-row .card-footer {
+    flex: 0 0 auto;
+  }
+  .receipt-grid.view-row .card-footer .stamp { display: none; }
+}
+
+
 /*
   Extra-small phones (< 400px): stack the two-column field row to one column
   so receipt number and date fields don't get too cramped.
@@ -2425,8 +2787,18 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     grid-template-columns: 1fr;
   }
   .topbar-meta {
-    font-size: 9px;
+    font-size: 12px;
   }
+  /* Small phones (iPhone SE is 320 wide). The typewriter font's wide letter
+     spacing is what cut off the totals, squeezed client names and wrapped
+     "New invoice" onto two lines, so tighten the spacing, not the text size. */
+  .stat-block { padding: 6px 2px; }
+  .stat-label { letter-spacing: 0; }
+  .stat-value { font-size: 15px; }
+  .quote-tag { letter-spacing: 0.04em; padding: 0 4px; margin-left: 4px; }
+  .sidebar-cta .btn-create,
+  .sidebar-cta .btn-create-quote { letter-spacing: 0.04em; }
+  .sidebar-cta .sidebar-limit-hint { letter-spacing: 0; }
 }
 
 /* ── ACCESSIBILITY ─────────────────────────────────────────────────────────
@@ -2457,7 +2829,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   background: var(--text);
   color: var(--bg);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
@@ -2524,7 +2896,8 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
 
 /* Reduced motion: people who ask their OS for less motion get none of the
    decorative slides, fades and pulses. Spinners stay (they carry meaning:
-   "still working"), which is why voice-spin is put back below. Durations
+   "still working"), which is why voice-spin is put back below (.ai-spin,
+   the fill-in loader, is put back the same way next to its own styles). Durations
    are set near zero instead of none so transitionend and animationend
    handlers (the swipe snap-back, for one) still fire. */
 @media (prefers-reduced-motion: reduce) {
@@ -2541,4 +2914,227 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     animation-duration: 1.4s !important;
     animation-iteration-count: infinite !important;
   }
+}
+
+
+/* ── Fill in from a description (Pro) ──────────────────────────────────────
+   The app's own controls: square, 1px borders, the bevelled .btn. While it
+   works, a loader turns and a gold line runs along the button's bottom edge;
+   while recording, a red dot with a ring that grows out from it. No glows. */
+.ai-fill {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.ai-fill-input.field {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 36px;
+  font-size: 14px;
+}
+.ai-fill-btn,
+.speak-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  flex-shrink: 0;
+}
+.ai-fill-btn:disabled:not(.is-busy) { opacity: 0.55; cursor: not-allowed; }
+.ai-fill-btn.is-busy,
+.speak-btn.is-busy { cursor: progress; }
+.ai-fill-btn.is-busy::after,
+.speak-btn.is-busy::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 40%;
+  height: 3px;
+  background: var(--gold-fill);
+  animation: ai-progress 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes ai-progress {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(260%); }
+}
+.ai-spin { animation: ai-spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+
+.ai-fill-status { flex: 1; min-width: 0; }
+.ai-fill-msg { font-size: 13px; line-height: 1.4; color: var(--text); }
+.ai-fill-hint { color: var(--text-dim); }
+.ai-fill-live { color: var(--voided); font-weight: 700; }
+.ai-fill-error { color: var(--voided); font-weight: 600; }
+.ai-fill-clear {
+  min-height: 32px;
+  padding: 6px 4px;
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ai-fill-clear:hover { color: var(--text); }
+
+/* Recording: red text and a live dot. */
+.speak-btn.is-recording { color: var(--voided); border-color: var(--voided); }
+.speak-live {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.speak-live::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  animation: speak-ring 1.2s ease-out infinite;
+}
+@keyframes speak-ring {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to   { transform: scale(1.8); opacity: 0; }
+}
+
+/* Phone: the full-width bar in the form's footer, raised like the app's buttons. */
+.speak-btn-phone {
+  flex: 1;
+  height: 48px;
+  border: none;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.5), inset -1px -2px 0 rgba(0, 0, 0, 0.18);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.speak-btn-phone:active:not(:disabled) {
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.22);
+  transform: translateY(1px);
+}
+.speak-btn-phone.is-recording { background: rgba(122, 26, 26, 0.08); }
+.speak-btn-phone:disabled.is-busy { color: var(--text); }
+[data-theme="dark"] .speak-btn-phone { box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.06), inset -1px -2px 0 rgba(0, 0, 0, 0.5); }
+
+/* Spinners carry meaning ("still working"), so they keep turning for people
+   who ask for reduced motion. The progress line and the recording ring stop. */
+@media (prefers-reduced-motion: reduce) {
+  .ai-spin {
+    animation-duration: 0.8s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Add to home screen: one row above the invoice list, phones only. */
+.home-tip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-light);
+}
+.home-tip-icon { flex-shrink: 0; display: block; }
+.home-tip-text {
+  flex: 1 1 180px;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.home-tip-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.home-tip-btn { min-height: 36px; }
+.home-tip-later {
+  min-height: 36px;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--text-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Upgrade walkthrough: the four steps (plan, confirm, pay, back) and the
+   reassurance list on the confirm and thank-you screens. */
+.upgrade-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.upgrade-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 3px solid var(--border-light);
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+.upgrade-step span {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+.upgrade-step.is-done { border-top-color: var(--text); color: var(--text); }
+.upgrade-step.is-current { border-top-color: var(--gold-deep, #c49a52); color: var(--text); font-weight: 700; }
+.upgrade-assure {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: grid;
+  gap: 6px;
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.upgrade-next-head {
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+/* Narrow phones (iPhone SE and mini, 375px): all five status tabs fit
+   without the last count hiding off the edge. */
+@media (max-width: 400px) {
+  .sidebar-nav .sidebar-item { padding: 0 8px; }
 }

@@ -7,7 +7,7 @@
   padding: 8px 12px;
   font-family: var(--sans);
   font-size: 13px;
-  background: var(--bg);
+  background: #f5f0e8; /* same paper as .field, so it never looks disabled */
   border: 1px solid var(--field-border, var(--border)); /* 3:1 edge, WCAG 1.4.11 */
   color: var(--text);
   cursor: pointer;
@@ -21,6 +21,7 @@
   outline-offset: 2px;
 }
 .datepicker-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+[data-theme="dark"] .datepicker-trigger { background: var(--surface); }
 
 .datepicker-icon {
   flex-shrink: 0;

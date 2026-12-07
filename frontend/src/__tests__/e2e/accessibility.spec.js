@@ -161,14 +161,15 @@ test.describe("Accessibility: Form labels", () => {
     await page.getByRole("button", { name: /^sign in$/i }).click();
     await page.getByText("Welcome back").waitFor();
     await finishAnimations(page);
-    const inputs = await page.locator("input:not([type='hidden']):not([aria-hidden='true'])").all();
+    // Only the sign in dialog: the landing page has its own form (the free
+    // invoice maker) under the modal.
+    const inputs = await page.getByRole("dialog").locator("input:not([type='hidden']):not([aria-hidden='true'])").all();
+    expect(inputs.length).toBeGreaterThan(0);
     for (const input of inputs) {
-      const id = await input.getAttribute("id");
       const ariaLabel = await input.getAttribute("aria-label");
       const ariaLabelledBy = await input.getAttribute("aria-labelledby");
-      const hasLabel = id
-        ? (await page.locator(`label[for="${id}"]`).count()) > 0
-        : false;
+      // input.labels covers both <label for="id"> and an input wrapped in a <label>.
+      const hasLabel = await input.evaluate((el) => (el.labels?.length ?? 0) > 0);
       const hasAriaLabel = !!ariaLabel || !!ariaLabelledBy;
       const hasPlaceholder = !!(await input.getAttribute("placeholder"));
       expect(hasLabel || hasAriaLabel || hasPlaceholder).toBe(true);

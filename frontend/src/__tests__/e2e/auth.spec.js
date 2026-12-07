@@ -38,7 +38,7 @@ test.describe("Auth modal: Sign In", () => {
   });
 
   test("shows email field", async ({ page }) => {
-    await expect(page.getByPlaceholder("you@example.com")).toBeVisible();
+    await expect(page.getByRole("dialog").getByPlaceholder("you@example.com")).toBeVisible();
   });
 
   test("shows password field", async ({ page }) => {
@@ -74,7 +74,7 @@ test.describe("Auth modal: Sign Up", () => {
   });
 
   test("submitting with a weak password shows an error", async ({ page }) => {
-    await page.getByPlaceholder("you@example.com").fill("test@example.com");
+    await page.getByRole("dialog").getByPlaceholder("you@example.com").fill("test@example.com");
     await page.locator('input[type="password"]').first().fill("weak");
     await page.locator('input[type="password"]').last().fill("weak");
     await page.getByRole("button", { name: /create account/i }).click();

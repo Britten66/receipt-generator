@@ -17,7 +17,8 @@
   2.  Share Invoice button visible for pro user (when navigator.share exists)
   3.  Share Invoice button NOT visible for free user
   4.  Send Invoice button visible for pro user
-  5.  Send Invoice button NOT visible for free user
+  5.  Send Invoice shows locked (lock + "Pro") for free user and only asks to
+      upgrade (see ProLock.test.jsx for the full locked-control checks)
   6.  Send Reminder only shows for pro/voice AND status="sent"
   7.  Send Reminder hidden when status is not "sent"
   8.  Edit button calls openEditReceipt
@@ -127,9 +128,14 @@ describe("InvoiceDetail: tier gates", () => {
     expect(screen.getByRole("button", { name: /send to client/i })).toBeInTheDocument();
   });
 
-  it("Send to Client button NOT visible for free user", () => {
+  it("Send to Client shows locked for free user instead of hidden", () => {
     renderDetail({}, "free");
-    expect(screen.queryByRole("button", { name: /send to client/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /send to client, pro feature/i })).toBeInTheDocument();
+  });
+
+  it("Send to Client for pro user carries no lock", () => {
+    renderDetail({}, "pro");
+    expect(screen.queryByRole("button", { name: /pro feature/i })).not.toBeInTheDocument();
   });
 
   it("Send Reminder shows for pro user with sent status", () => {

@@ -22,6 +22,9 @@ export const fetchProfile = async () => {
     localStorage.removeItem("pending_ref_code");
     if (res?.referred_by_code === pendingRef) trackReferralAttached(pendingRef);
   }
+  // New accounts no longer start a no-card trial on creation; the free
+  // first month starts at checkout (see api/trial.js), so there is no trial event
+  // to record here.
   return res;
 };
 

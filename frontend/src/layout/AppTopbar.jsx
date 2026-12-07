@@ -3,6 +3,10 @@ import { supabase } from "../lib/supabase";
 import { PALETTE_ENTRIES, PALETTE_KEYS } from "../lib/themes";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import NotificationsBell from "../features/notifications/NotificationsBell";
+import NewDesignNotice from "../features/notifications/NewDesignNotice";
+import { SHOW_TIP_EVENT, isStandalone } from "../features/install/homeScreen";
+import { ProLockedButton } from "../features/billing/ProLock";
+import { hasProAccess } from "../features/billing/proAccess";
 
 export default function AppTopbar({
   darkMode, setDarkMode,
@@ -12,11 +16,18 @@ export default function AppTopbar({
   currentPalette, paletteExpanded, setPaletteExpanded,
   setPalette,
   setShowPlansModal, setShowProfileModal, setShowReferralModal,
+  setShowBilling, setShowHelp, setShowTrash,
+  userId, accountCreatedAt,
+  onUpgradeClick,
 }) {
+  // Days left on the free Pro trial (profile function, from migration 024's
+  // dates). 0 when there is no trial running.
+  const trialDaysLeft = profile?.trial_days_left ?? 0;
+
   return (
     <header className="topbar">
 
-      {/* Column 1: dark mode toggle + palette picker (Pro/Voice only) */}
+      {/* Column 1: dark mode toggle + palette picker (Pro/Voice only, locked for free) */}
       <div className="topbar-left">
         <button className="dark-toggle" onClick={() => setDarkMode(!darkMode)}>
           {darkMode ? "Light" : "Dark"}
@@ -27,6 +38,15 @@ export default function AppTopbar({
             <Zap size={12} strokeWidth={1.75} className="upgrade-icon" />
             <span className="upgrade-text">Upgrade</span>
           </button>
+        )}
+
+        {/* Colour themes: free users see the picker in place, locked
+            (features/billing/ProLock.jsx), instead of not seeing it at all. */}
+        {!profileLoading && !hasProAccess(profile) && (
+          <ProLockedButton source="themes_locked" onUpgrade={onUpgradeClick} className="palette-locked">
+            <span className="palette-swatch palette-swatch-default" aria-hidden="true" />
+            <span className="sr-only">Color themes</span>
+          </ProLockedButton>
         )}
 
         {(profile?.tier === "pro" || profile?.tier === "voice") && (
@@ -113,6 +133,35 @@ export default function AppTopbar({
               <DropdownMenu.Item className="dropdown-item" onSelect={() => setShowProfileModal(true)}>
                 Profile &amp; Settings
               </DropdownMenu.Item>
+              {/* Billing, Help and Trash live in the sidebar footer on desktop,
+                  which is hidden on phones. Listing them here too means a
+                  phone user can still manage or cancel a plan. */}
+              {setShowBilling && (
+                <DropdownMenu.Item className="dropdown-item" onSelect={() => setShowBilling(true)}>
+                  Billing
+                </DropdownMenu.Item>
+              )}
+              {setShowHelp && (
+                <DropdownMenu.Item className="dropdown-item" onSelect={() => setShowHelp(true)}>
+                  Help
+                </DropdownMenu.Item>
+              )}
+              {setShowTrash && (
+                <DropdownMenu.Item className="dropdown-item" onSelect={() => setShowTrash(true)}>
+                  Trash
+                </DropdownMenu.Item>
+              )}
+              {/* Phones only (CSS): the top bar has no room for the Dark button there. */}
+              <DropdownMenu.Item className="dropdown-item dropdown-item-mobile" onSelect={() => setDarkMode(!darkMode)}>
+                {darkMode ? "Light mode" : "Dark mode"}
+              </DropdownMenu.Item>
+              {/* Phones only (CSS), and not inside the installed app. */}
+              {!isStandalone() && (
+                <DropdownMenu.Item className="dropdown-item dropdown-item-mobile" onSelect={() => window.dispatchEvent(new Event(SHOW_TIP_EVENT))}>
+                  Add to home screen
+                </DropdownMenu.Item>
+              )}
+              <DropdownMenu.Separator className="dropdown-sep" />
               <DropdownMenu.Item className="dropdown-item dropdown-item-danger" onSelect={() => supabase.auth.signOut()}>
                 Sign Out
               </DropdownMenu.Item>
@@ -120,6 +169,20 @@ export default function AppTopbar({
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
       </div>
+
+      {/* A running trial says how long it has left, centred on its own row
+          under the top bar's line, and opens the plans so subscribing before
+          it ends is one tap away. */}
+      {trialDaysLeft > 0 && (
+        <div className="trial-strip">
+          <button type="button" className="trial-badge" onClick={() => onUpgradeClick?.("trial_badge")} aria-haspopup="dialog">
+            Pro trial: {trialDaysLeft} {trialDaysLeft === 1 ? "day" : "days"} left
+          </button>
+        </div>
+      )}
+
+      {/* One-time "new look" row for people who used the old design. */}
+      {userId && <NewDesignNotice key={userId} userId={userId} accountCreatedAt={accountCreatedAt} />}
 
     </header>
   );

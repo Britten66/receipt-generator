@@ -1,5 +1,8 @@
 import { NAV, STATUS_CONFIG, fmtStat, FREE_INVOICE_LIMIT } from "../lib/constants";
 import { Plus, Pencil, CreditCard, FileText, Trash2, HelpCircle } from "lucide-react";
+import { ProBadge, ProLockedButton } from "../features/billing/ProLock";
+import { hasProAccess } from "../features/billing/proAccess";
+import "../features/reports/TaxSummary.css";
 
 export default function AppSidebar({
   receipts, invoiceCount, revenue, outstanding, counts,
@@ -7,6 +10,7 @@ export default function AppSidebar({
   profile, isFreeTier, atFreeLimit, monthlyInvoiceCount,
   setShowProfileModal, openNewReceipt,
   setShowBilling, setLegal, setShowHelp, setShowTrash,
+  onOpenTaxSummary, onOpenInsights, onOpenExpenses, onUpgradeClick,
 }) {
   return (
     <aside className="sidebar">
@@ -62,14 +66,41 @@ export default function AppSidebar({
         ))}
       </div>
 
+      {/* Reports are Pro. Free users still see the item, locked, so they
+          know it exists; clicking it opens the plans (billing/ProLock.jsx). */}
+      <div className="sidebar-section sidebar-reports" role="group" aria-labelledby="sidebar-reports-label">
+        <div className="sidebar-label" id="sidebar-reports-label">Reports</div>
+        {hasProAccess(profile)
+          ? <button type="button" className="sidebar-item" onClick={() => onOpenTaxSummary?.()}>GST/HST summary</button>
+          : <ProLockedButton source="tax summary" onUpgrade={onUpgradeClick} className="sidebar-item">GST/HST summary</ProLockedButton>}
+        {/* Insights opens for everyone: free users get a labelled Example
+            preview with the upgrade inside it, so the badge marks it Pro. */}
+        <button type="button" className="sidebar-item" aria-haspopup="dialog" onClick={() => onOpenInsights?.()}>
+          Insights{!hasProAccess(profile) && <ProBadge />}
+        </button>
+        {/* Expenses opens for everyone: without Pro, saved expenses stay
+            viewable and downloadable, and adding one is locked inside. */}
+        <button type="button" className="sidebar-item" aria-haspopup="dialog" onClick={() => onOpenExpenses?.()}>
+          Expenses{!hasProAccess(profile) && <ProBadge />}
+        </button>
+      </div>
+
       <div className="sidebar-footer">
+        {/* Opens Profile (the same account) to set the business name, logo
+            and details printed on invoices. Worded so it never reads as
+            making a second account. */}
         <button
-          className="btn btn-ghost btn-business"
+          type="button"
+          className="sidebar-business"
           onClick={() => setShowProfileModal(true)}
+          title="The business name and details printed on your invoices"
+          aria-label={profile?.business_name
+            ? `Edit your business details: ${profile.business_name}`
+            : "Your business details, printed on your invoices"}
         >
           {profile?.business_name
-            ? <><Pencil size={13} strokeWidth={1.75} /><span>{profile.business_name}</span></>
-            : <><Plus size={13} strokeWidth={1.75} /><span>Add Business Profile</span></>}
+            ? <><Pencil size={13} strokeWidth={1.75} aria-hidden="true" /><span>{profile.business_name}</span></>
+            : <><Plus size={13} strokeWidth={1.75} aria-hidden="true" /><span>Your business details</span></>}
         </button>
         <div className="sidebar-footer-row" role="group" aria-label="Account actions">
           <button className="sidebar-footer-btn" onClick={() => setShowBilling(true)}>
@@ -80,11 +111,11 @@ export default function AppSidebar({
             <FileText size={14} strokeWidth={1.75} />
             <span>Terms</span>
           </button>
-          <button className="sidebar-footer-btn trash-btn" onClick={() => setShowTrash(true)} aria-label="Trash, recently deleted invoices">
+          <button className="sidebar-footer-btn" onClick={() => setShowTrash(true)} aria-label="Trash, recently deleted invoices">
             <Trash2 size={14} strokeWidth={1.75} />
             <span>Trash</span>
           </button>
-          <button className="sidebar-footer-btn help-btn" onClick={() => setShowHelp(true)}>
+          <button className="sidebar-footer-btn" onClick={() => setShowHelp(true)}>
             <HelpCircle size={14} strokeWidth={1.75} />
             <span>Help</span>
           </button>

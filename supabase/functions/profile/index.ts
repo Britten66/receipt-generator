@@ -1,6 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { isSubjectToFreeLimit, startOfCurrentMonthISO } from "../_shared/freeLimit.ts";
+import { trialFields } from "../_shared/proTrial.ts";
+import { isAiTester } from "../_shared/aiUsage.ts";
 
 const MAX_BODY_BYTES   = 32 * 1024; // 32 KB
 const VALID_CURRENCIES = new Set(["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "CHF", "JPY", "MXN", "SGD", "HKD", "INR"]);
@@ -84,6 +86,13 @@ function applyConsentFields(body: Record<string, unknown>, payload: Record<strin
 // If the user has an active referral grant and is on free, surface them as pro to the
 // frontend so feature gates work without a refactor. The real `tier` (Stripe-driven) is
 // returned as `stripe_tier` so the billing UI can still distinguish granted vs paid Pro.
+// The old no-card trial (migration 024) is a grant too, so it is covered by the same
+// overlay. A card trial (026) needs no overlay: the webhook sets tier "pro" while the
+// Stripe subscription is trialing.
+// Trial fields (trial_available, trial_days_left, pro_trial_ended) are worked out from
+// the raw row here, so GET, first-login create and PUT all return them, alongside the
+// row's own pro_trial_started_at and stripe_trial_ends_at. trial_available means "this
+// account can start the card trial (first month free) at checkout" (_shared/proTrial.ts).
 function applyGrantToTier(profile: Record<string, unknown>): Record<string, unknown> {
   if (!profile || Object.keys(profile).length === 0) return profile;
   const grantUntil = profile.pro_grant_until as string | null;
@@ -91,8 +100,12 @@ function applyGrantToTier(profile: Record<string, unknown>): Record<string, unkn
   const realTier = (profile.tier as string) ?? "free";
   return {
     ...profile,
+    ...trialFields(profile),
     stripe_tier: realTier,
     tier: realTier === "free" && grantActive ? "pro" : realTier,
+    // AI fill-in is a closed test (_shared/aiUsage.ts): the app shows its
+    // controls only when this is true.
+    ai_tester: isAiTester(String(profile.user_id ?? ""), realTier),
   };
 }
 
@@ -151,6 +164,11 @@ Deno.serve(async (req) => {
       tier: "free",
       ...(validRef ? { referred_by_code: validRef } : {}),
     }).select().single();
+
+    // A new account starts on Free. It used to get 14 days of Pro with no
+    // card (start_pro_trial, migration 024); that trial is no longer given.
+    // Pro now starts with the card trial (first month free) at Stripe Checkout, and a
+    // new account is eligible for it, so trial_available comes back true.
     return new Response(JSON.stringify(applyGrantToTier(created ?? {})), { headers: corsHeaders });
   }
 
@@ -178,6 +196,9 @@ Deno.serve(async (req) => {
     if (body.terms_agreed_at   !== undefined) payload.terms_agreed_at   = typeof body.terms_agreed_at === "string" ? body.terms_agreed_at : null;
     if (body.email_marketing_ok !== undefined) payload.email_marketing_ok = !!body.email_marketing_ok;
     if (body.copy_on_send       !== undefined) payload.copy_on_send       = !!body.copy_on_send;
+    // Strict true so a string like "false" can't switch reminders on. Free
+    // users may save it: send-reminders checks paid access when it runs.
+    if (body.auto_reminders_enabled !== undefined) payload.auto_reminders_enabled = body.auto_reminders_enabled === true;
 
     const consentError = applyConsentFields(body, payload);
     if (consentError) {

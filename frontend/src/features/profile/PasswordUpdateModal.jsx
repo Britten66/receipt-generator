@@ -148,7 +148,7 @@ export default function PasswordUpdateModal({ onClose }) {
                     }} />
                   ))}
                 </div>
-                <span id="pw-strength" style={{ fontSize: 10, color, fontFamily: "var(--mono)", letterSpacing: "0.06em" }}>{s.msg}</span>
+                <span id="pw-strength" style={{ fontSize: 12, color, fontFamily: "var(--mono)", letterSpacing: "0.06em" }}>{s.msg}</span>
               </div>
             );
           })()}

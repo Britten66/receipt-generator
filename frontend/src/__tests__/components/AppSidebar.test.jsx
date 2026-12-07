@@ -20,7 +20,7 @@
   6.  Clicking a filter calls setFilter with correct key
   7.  New Invoice button calls openNewReceipt
   8.  Shows business name when profile has one
-  9.  Shows "+ Add Business Profile" when no business name
+  9.  Shows "Your business details" when no business name (opens the same account's Profile)
   10. Profile button calls setShowProfileModal
   11. Help button calls setShowHelp
   12. Trash button calls setShowTrash
@@ -116,10 +116,10 @@ describe("AppSidebar: profile", () => {
     expect(screen.getByText(/Acme Co/)).toBeInTheDocument();
   });
 
-  it("shows '+ Add Business Profile' when no business name", () => {
+  it("shows 'Your business details' when no business name", () => {
     renderSidebar({ profile: {} });
     // The "+" is now a lucide icon, not a text character.
-    expect(screen.getByRole("button", { name: /^add business profile$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /your business details, printed on your invoices/i })).toBeInTheDocument();
   });
 
   it("profile button calls setShowProfileModal", () => {

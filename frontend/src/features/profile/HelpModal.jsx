@@ -2,8 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { FileText, Mic, Mail, ShieldCheck } from "lucide-react";
 import { useDialog } from "../../lib/useDialog";
 import { openCookieSettings } from "../consent/consentStore";
+import { AI_DAILY_FILLS } from "../../lib/constants";
 
-export default function HelpModal({ onClose, onLegal }) {
+export default function HelpModal({ onClose, onLegal, onShowTutorial, aiTester = false }) {
   /*
     pos starts as null so the window renders centred via CSS transform.
     The moment the user drags it, we switch to explicit pixel coords and
@@ -98,7 +99,7 @@ export default function HelpModal({ onClose, onLegal }) {
         <div className="win-titlebar" onMouseDown={handleTitleMouseDown}>
           <span className="win-titlebar-title" id={titleId}>How it works</span>
           <div style={{ display: "flex", gap: 3 }}>
-            <button className="win-btn" onClick={() => setMinimized(v => !v)} title={minimized ? "restore" : "minimise"} aria-label={minimized ? "Restore help window" : "Minimise help window"} aria-expanded={!minimized}>
+            <button className="win-btn win-btn-min" onClick={() => setMinimized(v => !v)} title={minimized ? "restore" : "minimise"} aria-label={minimized ? "Restore help window" : "Minimise help window"} aria-expanded={!minimized}>
               {minimized ? "▲" : "▼"}
             </button>
             <button className="win-btn" onClick={onClose} title="close" aria-label="Close help">✕</button>
@@ -115,14 +116,22 @@ export default function HelpModal({ onClose, onLegal }) {
               <div className="help-row"><span className="help-step">2</span>Add your client, line items, and date</div>
               <div className="help-row"><span className="help-step">3</span>Move status: Draft → Sent → Paid</div>
               <div className="help-row"><span className="help-step">4</span>Preview, download PDF, or send to client</div>
+              {onShowTutorial && (
+                <div className="help-row" style={{ marginTop: 4 }}>
+                  <span className="help-dot" />
+                  {/* Close help first so its focus trap does not fight the tour. */}
+                  <button onClick={() => { onClose(); onShowTutorial(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 12 }}>Show the tutorial again</button>
+                </div>
+              )}
             </div>
 
             <div className="win-divider" />
 
-            {/* AI */}
+            {/* AI fill-in: a closed test, shown only to testers */}
+            {aiTester && (<>
             <div className="help-section">
-              <div className="help-section-head"><Mic size={13} strokeWidth={2} /><span>Voice AI</span></div>
-              <div className="help-row"><span className="help-dot" />Type a description and AI fills in the fields (Pro: 15/day, Voice AI: unlimited)</div>
+              <div className="help-section-head"><Mic size={13} strokeWidth={2} /><span>AI fill (closed test)</span></div>
+              <div className="help-row"><span className="help-dot" />Speak or type a job and AI fills in the invoice, up to {AI_DAILY_FILLS.voice} spoken and {AI_DAILY_FILLS.text} typed a day</div>
               <div className="help-row"><span className="help-dot" />Say "web design and hosting" to get two line items</div>
               <div className="help-row"><span className="help-dot" />Detects currency from context (USD, CAD, EUR, GBP)</div>
               <div className="help-row"><span className="help-dot" />Always review before sending</div>
@@ -130,6 +139,7 @@ export default function HelpModal({ onClose, onLegal }) {
             </div>
 
             <div className="win-divider" />
+            </>)}
 
             {/* Support */}
             <div className="help-section">
@@ -143,13 +153,13 @@ export default function HelpModal({ onClose, onLegal }) {
                   href="https://tally.so/r/2EJZRM"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ fontFamily: "var(--mono)", fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", padding: "5px 12px", border: "1px solid var(--border)", color: "var(--text-muted)", textDecoration: "none", display: "inline-block" }}
+                  style={{ fontFamily: "var(--mono)", fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", padding: "5px 12px", border: "1px solid var(--border)", color: "var(--text-muted)", textDecoration: "none", display: "inline-block" }}
                 >
                   Send Feedback
                 </a>
                 <a
                   href={`mailto:support@invoiceprepper.com?subject=${encodeURIComponent("Bug Report")}&body=${encodeURIComponent("Hi,\n\nI found a bug:\n\n")}`}
-                  style={{ fontFamily: "var(--mono)", fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", padding: "5px 12px", border: "1px solid var(--border)", color: "var(--text-muted)", textDecoration: "none", display: "inline-block" }}
+                  style={{ fontFamily: "var(--mono)", fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", padding: "5px 12px", border: "1px solid var(--border)", color: "var(--text-muted)", textDecoration: "none", display: "inline-block" }}
                 >
                   Report Bug
                 </a>
@@ -163,16 +173,16 @@ export default function HelpModal({ onClose, onLegal }) {
                   <div className="help-section-head"><ShieldCheck size={13} strokeWidth={2} /><span>Policies</span></div>
                   <div className="help-row">
                     <span className="help-dot" />
-                    <button onClick={() => { onLegal("terms"); onClose(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 11 }}>Terms of Service</button>
+                    <button onClick={() => { onLegal("terms"); onClose(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 12 }}>Terms of Service</button>
                   </div>
                   <div className="help-row">
                     <span className="help-dot" />
-                    <button onClick={() => { onLegal("privacy"); onClose(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 11 }}>Privacy Policy</button>
+                    <button onClick={() => { onLegal("privacy"); onClose(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 12 }}>Privacy Policy</button>
                   </div>
                   <div className="help-row">
                     <span className="help-dot" />
                     {/* Close help first so its focus trap does not fight the cookie panel. */}
-                    <button onClick={() => { onClose(); openCookieSettings(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 11 }}>Cookie settings</button>
+                    <button onClick={() => { onClose(); openCookieSettings(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 12 }}>Cookie settings</button>
                   </div>
                 </div>
               </>

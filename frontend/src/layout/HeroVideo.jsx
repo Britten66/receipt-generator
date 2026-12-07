@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -11,7 +11,18 @@ function prefersReducedMotion() {
 // The hero demo loops for well over 5 seconds, so WCAG 2.2.2 needs a way to
 // stop it. People who ask the OS for reduced motion get the still poster and
 // can opt in with the button instead of having motion start on its own.
-export default function HeroVideo() {
+// onExpand, if given, opens the full-size pop-up when the video is clicked.
+// The phone clip further down the page uses the same player with its own
+// file, name and speed.
+export default function HeroVideo({
+  onExpand,
+  src = "/hero.mp4",
+  poster = "/hero-poster.jpg",
+  name = "demo video",
+  videoClassName = "lv2-hero-video",
+  toggleClassName = "lv2-hero-video-toggle",
+  rate = 0.75,
+}) {
   const videoRef = useRef(null);
   const [paused, setPaused] = useState(prefersReducedMotion);
 
@@ -52,35 +63,41 @@ export default function HeroVideo() {
   return (
     <>
       {/* Decorative: muted, no captions needed, so it is hidden from screen
-          readers. The pause control below stays in the accessibility tree. */}
+          readers. The two buttons below stay in the accessibility tree. */}
       <video
         ref={videoRef}
-        className="lv2-hero-video"
-        src="/hero.mp4"
-        poster="/hero-poster.jpg"
+        className={videoClassName}
+        src={src}
+        poster={poster}
         muted
         loop
         playsInline
         preload="metadata"
         aria-hidden="true"
-        onLoadedMetadata={(e) => { e.currentTarget.playbackRate = 0.75; }}
+        onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; }}
         onPlay={() => setPaused(false)}
         onPause={() => setPaused(true)}
       />
-      {/* A toggle with a fixed name and aria-pressed, per the ARIA toggle
-          button pattern: assistive tech hears "Pause demo video, pressed" while
-          it is stopped. The visible word stays "Pause" so it always matches the
-          spoken name (voice control users can say "click Pause"), and the
-          pressed state is shown by inverting the button colors. */}
+      {/* Clicking the video opens it full size. Sits under the pause icon. */}
+      {onExpand && (
+        <button
+          type="button"
+          className="lv2-hero-video-open"
+          onClick={onExpand}
+          aria-label="Watch the demo full size"
+        />
+      )}
+      {/* Icon only, top right. The icon and the name change together: it
+          shows Pause while the video plays and Play while it is stopped. */}
       <button
         type="button"
-        className="lv2-hero-video-toggle"
+        className={toggleClassName}
         onClick={toggle}
-        aria-label="Pause demo video"
-        aria-pressed={paused}
+        aria-label={paused ? `Play ${name}` : `Pause ${name}`}
       >
-        <Pause size={12} strokeWidth={2.5} aria-hidden="true" />
-        <span aria-hidden="true">Pause</span>
+        {paused
+          ? <Play size={18} strokeWidth={2} fill="currentColor" aria-hidden="true" />
+          : <Pause size={18} strokeWidth={2} fill="currentColor" aria-hidden="true" />}
       </button>
     </>
   );

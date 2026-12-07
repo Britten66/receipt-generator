@@ -34,7 +34,7 @@ test.describe("Billing", () => {
   });
 
   test("trash button opens recently deleted modal", async ({ page }) => {
-    await page.locator(".trash-btn").click();
+    await page.locator(".sidebar-footer").getByRole("button", { name: /trash/i }).click();
     await expect(page.locator(".modal")).toBeVisible();
   });
 });

@@ -22,6 +22,8 @@
   7.  Legal section hidden when onLegal not provided
   8.  Terms button calls onLegal("terms") and onClose
   9.  Privacy button calls onLegal("privacy") and onClose
+  10. "Show the tutorial again" shows only when onShowTutorial is provided
+  11. It closes Help first, then calls onShowTutorial
   ══════════════════════════════════════════════════════════════════════════════
 */
 
@@ -101,6 +103,21 @@ describe("HelpModal: legal section", () => {
     fireEvent.click(screen.getByText(/Privacy Policy/i));
     expect(onLegal).toHaveBeenCalledWith("privacy");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("HelpModal: tutorial", () => {
+  it("Show the tutorial again is hidden when onShowTutorial not provided", () => {
+    renderModal();
+    expect(screen.queryByRole("button", { name: /show the tutorial again/i })).not.toBeInTheDocument();
+  });
+
+  it("Show the tutorial again closes Help, then calls onShowTutorial", () => {
+    const { onClose, onShowTutorial } = renderModal({ onShowTutorial: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: /show the tutorial again/i }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onShowTutorial).toHaveBeenCalledTimes(1);
+    expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(onShowTutorial.mock.invocationCallOrder[0]);
   });
 });
 

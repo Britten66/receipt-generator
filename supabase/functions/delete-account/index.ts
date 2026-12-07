@@ -19,8 +19,10 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
        nothing, so nobody is charged after deleting their account.
     2. Stripe customer: delete it (best effort)
     3. Storage: logos/avatars (id-keyed folder and the legacy email-keyed
-       one) and any leftover voice recordings in audio-temp (best effort)
-    4. Database rows: line_items, receipts, voice_usage, email_usage, profile
+       one), any leftover voice recordings in audio-temp, and expense receipt
+       photos in receipts (best effort)
+    4. Database rows: line_items, receipts, voice_usage, email_usage,
+       expenses, profile
        (any failure stops before the login is removed, so the user can retry)
     5. PostHog person and their events (best effort)
     6. The auth user, last
@@ -51,6 +53,13 @@ function errText(err: unknown): string {
 // address, which would point this at another user's folder.
 function legacyEmailFolder(email: string | null | undefined): string {
   return (email ?? "").replace(/[^a-z0-9]/gi, "_");
+}
+
+// True when PostgREST says the table does not exist: 42P01 from Postgres,
+// or PGRST205 when the table is missing from PostgREST's schema cache.
+function isMissingTable(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  return code === "42P01" || code === "PGRST205";
 }
 
 // Removes the files in one top-level folder of a bucket that this user owns.
@@ -247,6 +256,11 @@ Deno.serve(async (req) => {
   }
   await bestEffort("storage_audio_temp", `audio-temp/${userId}/`, () =>
     removeOwnedFiles(admin, "audio-temp", userId, userId, failures));
+  // Expense receipt photos (migration 027), stored as {user_id}/{expense_id}.jpg.
+  // Listed by folder and owner rather than read from expenses.receipt_path,
+  // so a photo whose row is already gone is still found.
+  await bestEffort("storage_receipts", `receipts/${userId}/`, () =>
+    removeOwnedFiles(admin, "receipts", userId, userId, failures));
 
   // 4. Database rows. Any failure here stops before the auth user goes.
   const dbSteps: Array<[string, () => Promise<{ error: unknown }>]> = [
@@ -259,6 +273,12 @@ Deno.serve(async (req) => {
     ["receipts", async () => await admin.from("receipts").delete().eq("user_id", userId)],
     ["voice_usage", async () => await admin.from("voice_usage").delete().eq("user_id", userId)],
     ["email_usage", async () => await admin.from("email_usage").delete().eq("user_id", userId)],
+    ["expenses", async () => {
+      const result = await admin.from("expenses").delete().eq("user_id", userId);
+      // Before migration 027 runs there is no expenses table, so there is
+      // nothing to delete. Any other error still stops the deletion.
+      return isMissingTable(result.error) ? { error: null } : result;
+    }],
     // Referral data lives on profiles (referral_code, referred_by_code), so
     // deleting the profile covers it. Other users' referred_by_code values
     // belong to them and stay.

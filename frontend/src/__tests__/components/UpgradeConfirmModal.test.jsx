@@ -13,8 +13,9 @@
 
   WHAT WE VERIFY:
   ───────────────
-  1.  Shows "Pro" copy and $9.00 when targetTier="pro"
-  2.  Shows "Voice AI" copy and $12.00 when targetTier="voice"
+  1.  Shows "Pro" copy and $4.99 when targetTier="pro"
+  2.  Voice AI is no longer sold: an old caller passing "voice" still gets
+      the Pro screen, never a Voice AI price
   3.  Continue button is disabled when agreed=false
   4.  Continue button is enabled when agreed=true
   5.  Error hint shows when agreed=false
@@ -53,33 +54,35 @@ describe("UpgradeConfirmModal: Pro tier copy", () => {
     expect(screen.getByText(/Upgrade to Pro/i)).toBeInTheDocument();
   });
 
-  it("shows $9.00 price", () => {
+  it("shows $4.99 price", () => {
     renderModal({ tier: "pro" });
-    expect(screen.getAllByText(/\$9\.00/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\$4\.99/).length).toBeGreaterThan(0);
   });
 });
 
-describe("UpgradeConfirmModal: Voice AI tier copy", () => {
-  it("shows 'Upgrade to Voice AI' in header", () => {
+describe("UpgradeConfirmModal: Voice AI is no longer sold", () => {
+  it("shows 'Upgrade to Pro' even if an old caller asks for voice", () => {
     renderModal({ tier: "voice" });
-    expect(screen.getByText(/Upgrade to Voice AI/i)).toBeInTheDocument();
+    expect(screen.getByText("Upgrade to Pro")).toBeInTheDocument();
+    expect(screen.queryByText(/Voice AI/)).not.toBeInTheDocument();
   });
 
-  it("shows $12.00 price", () => {
+  it("quotes the Pro price, never the old Voice AI one", () => {
     renderModal({ tier: "voice" });
-    expect(screen.getAllByText(/\$12\.00/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\$4\.99/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\$12\.00/)).not.toBeInTheDocument();
   });
 });
 
 describe("UpgradeConfirmModal: consent gate", () => {
   it("Continue button is disabled when not agreed", () => {
     renderModal({ agreed: false });
-    expect(screen.getByRole("button", { name: /continue to payment/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /continue to secure payment/i })).toBeDisabled();
   });
 
   it("Continue button is enabled when agreed", () => {
     renderModal({ agreed: true });
-    expect(screen.getByRole("button", { name: /continue to payment/i })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /continue to secure payment/i })).not.toBeDisabled();
   });
 
   it("shows must-check hint when not agreed", () => {
@@ -102,7 +105,7 @@ describe("UpgradeConfirmModal: callbacks", () => {
 
   it("Continue button calls onConfirm when agreed", () => {
     const { onConfirm } = renderModal({ agreed: true });
-    fireEvent.click(screen.getByRole("button", { name: /continue to payment/i }));
+    fireEvent.click(screen.getByRole("button", { name: /continue to secure payment/i }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 

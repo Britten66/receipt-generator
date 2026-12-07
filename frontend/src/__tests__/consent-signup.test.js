@@ -223,7 +223,8 @@ describe("Privacy and consent", () => {
     });
 
     it("names the sender, contact and mailing address in the wording (CASL s.10)", () => {
-      expect(WORDING).toMatch(/Christopher Britten \(InvoicePrepper\)/);
+      // CASL identification: the person and the registered business name (RJSC).
+      expect(WORDING).toMatch(/Christopher Britten, First Sip Solutions Web Development \(InvoicePrepper\)/);
       expect(WORDING).toMatch(/support@invoiceprepper\.com/);
       expect(WORDING).toMatch(/123 Example St/);
       expect(marketingConsentWording("")).toBeNull();

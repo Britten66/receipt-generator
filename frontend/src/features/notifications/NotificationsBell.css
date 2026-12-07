@@ -65,7 +65,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -107,7 +107,7 @@
   background: var(--text);
   color: var(--bg);
   border: 1px solid var(--text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
   padding: 9px 16px;
@@ -119,7 +119,7 @@
 
 /* Section header */
 .notif-section-h {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -180,7 +180,7 @@
   white-space: nowrap;
 }
 .notif-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   line-height: 1.4;
   margin-top: 1px;

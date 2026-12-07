@@ -62,14 +62,14 @@
   <div class="wrap header">
     <p class="eyebrow">Legal</p>
     <h1>Privacy Policy</h1>
-    <div class="meta">Version 2.0 &nbsp;·&nbsp; Last updated: 2026-10-12</div>
+    <div class="meta">Version 2.1 &nbsp;·&nbsp; Last updated: 2026-12-07</div>
   </div>
 
   <div class="wrap body" id="legal-body">
 
     <div class="section">
       <h2>1. Who we are and who is responsible</h2>
-      <p>InvoicePrepper is an invoicing app run by Christopher Britten, an individual in Nova Scotia, Canada. It is not a company. In this policy, "we" and "us" mean Christopher Britten operating InvoicePrepper.</p>
+      <p>InvoicePrepper is an invoicing app run by Christopher Britten, a sole proprietor in Nova Scotia, Canada, doing business as First Sip Solutions Web Development (its registered name). It is not incorporated. In this policy, "we" and "us" mean Christopher Britten operating InvoicePrepper.</p>
       <p>Christopher Britten is accountable for the personal information InvoicePrepper handles and is the privacy contact. Email <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a> with any privacy question or request.</p>
       <p>This policy covers the website invoiceprepper.com and the InvoicePrepper app. InvoicePrepper is for business use by people 18 or older. It is not meant for personal or household use, and it is not directed at anyone under 18.</p>
     </div>
@@ -98,7 +98,8 @@
         <li><strong>Consent records:</strong> when you agreed to these policies, which version you agreed to, and your email preferences.</li>
         <li><strong>Business profile (optional):</strong> business name, address, email, phone, website, bio, payment link, logo, profile picture, and default tax rate and currency.</li>
         <li><strong>Invoices:</strong> client names, line items, quantities, prices, tax, totals, dates, notes, status, due dates and follow-up dates. When you email an invoice, the recipient's email address.</li>
-        <li><strong>AI input (Pro and Voice AI plans):</strong> text you type into the AI box, and on the Voice AI plan, voice recordings you make. See section 5.</li>
+        <li><strong>Expenses (Pro):</strong> the date, vendor, category, description, subtotal, GST/HST, other tax, total and currency of each expense you save, and a photo of the receipt if you add one. See section 5a.</li>
+        <li><strong>AI input (closed test):</strong> text you type into the AI box and voice recordings you make. See section 5.</li>
         <li><strong>Billing:</strong> your Stripe customer ID, subscription ID and plan status. Card details are entered on Stripe's own checkout page and never reach us.</li>
         <li><strong>Usage counts:</strong> a daily count of AI requests and emails sent, used to apply plan limits.</li>
         <li><strong>Referral codes:</strong> your referral code and any code you signed up with.</li>
@@ -125,7 +126,7 @@
 
     <div class="section">
       <h2>5. AI features and Groq</h2>
-      <p>AI parsing is available on the Pro plan (type a description) and the Voice AI plan (type or speak). It is powered by Groq, Inc., an AI provider in the United States. When you use it:</p>
+      <p>AI parsing is in a closed test for invited accounts only (type a description or speak it). It isn't part of Pro. It is powered by Groq, Inc., an AI provider in the United States. When you use it:</p>
       <ul>
         <li><strong>Typed text:</strong> the text you submit is sent to Groq.</li>
         <li><strong>Voice:</strong> your recording is uploaded to temporary storage with our database provider, sent to Groq to turn speech into text, and deleted from our storage after it is processed. The resulting transcript is then sent to Groq to fill in the form.</li>
@@ -133,6 +134,19 @@
       </ul>
       <p>Groq returns suggested invoice fields. Nothing is saved to your account until you review the form and save it. If Groq's reply cannot be read, only the length of the reply is written to our server error logs, not its content. If Groq returns an error instead of a reply, the error message Groq sends back is logged so we can fix the problem, and that message can include part of the reply.</p>
       <p>Groq processes this information to return a result, under its own terms and privacy policy. Do not include information in AI requests that you would not put on an invoice.</p>
+    </div>
+
+    <div class="section">
+      <h2>5a. Expenses and receipt photos</h2>
+      <p>On the Pro plan you can save business expenses, by hand or by taking a photo of a receipt.</p>
+      <ul>
+        <li><strong>Reading the receipt happens on your device:</strong> the text in the photo is read by your own browser, with text recognition files that load from invoiceprepper.com. The photo is not sent to Groq or to any other company to be read.</li>
+        <li><strong>You decide what is saved:</strong> what is read only fills in the form. Nothing is saved until you check the details and press Save.</li>
+        <li><strong>Photos are made smaller first:</strong> before a photo is uploaded, your device shrinks it. This also removes hidden details stored in the photo, such as where it was taken.</li>
+        <li><strong>Photos are stored privately:</strong> they are kept with our database provider, Supabase, in a folder only your account can open. They are shown to you through links that stop working after a few minutes, and they never have a public address.</li>
+        <li><strong>After a plan ends:</strong> you can still view, download and delete the expenses you saved.</li>
+      </ul>
+      <p>You can delete an expense, with its photo, at any time. When you delete your account, all your expenses and receipt photos are deleted.</p>
     </div>
 
     <div class="section">
@@ -146,14 +160,14 @@
       <h2>7. Service providers and where data is processed</h2>
       <p>We use these providers to run InvoicePrepper. Each receives only what it needs for its job.</p>
       <ul>
-        <li><strong>Supabase:</strong> database, sign-in, file storage, and server functions. Holds your account, profile, invoices, logo and avatar images, and temporary voice recordings.</li>
+        <li><strong>Supabase:</strong> database, sign-in, file storage, and server functions. Holds your account, profile, invoices, expenses, receipt photos, logo and avatar images, and temporary voice recordings.</li>
         <li><strong>Stripe:</strong> payments for paid plans. Receives your email address and account ID, and your card details on its checkout page.</li>
         <li><strong>Resend:</strong> email delivery. Sends account emails and the invoices you choose to email, including the recipient's address and the invoice PDF.</li>
         <li><strong>Groq:</strong> AI parsing, as described in section 5.</li>
         <li><strong>PostHog:</strong> product analytics, as described in section 6.</li>
         <li><strong>Sentry:</strong> error monitoring. Receives technical details about errors in the app. It is set up not to send personal information by default.</li>
         <li><strong>Cloudflare:</strong> website hosting and security. Processes IP addresses and request details for every visit.</li>
-        <li><strong>Google Fonts and Fontshare:</strong> fonts used by the app. Your browser downloads them directly, so these services receive your IP address and browser details when the app loads.</li>
+        <li><strong>Fontshare:</strong> the font used by the app. Your browser downloads it directly, so Fontshare receives your IP address and browser details when the app loads.</li>
         <li><strong>Google:</strong> if you choose "Sign in with Google", Google handles that sign-in under its own privacy policy, and your Google profile picture may load from Google's servers.</li>
         <li><strong>Unsplash:</strong> a few public guide pages show photos loaded from Unsplash, which receives your IP address when those pages load.</li>
         <li><strong>ntfy.sh:</strong> a push notification service we use to alert the owner when someone signs up, shows interest in a paid plan, or starts a paid plan. These alerts contain an account ID and plan, never an email address.</li>
@@ -172,7 +186,7 @@
       <p>When you put a client's name, email address, or other details on an invoice, you decide what is collected and why. We process that information on your behalf, only to create, store, send, and track your invoices.</p>
       <ul>
         <li>You are responsible for having the right to share your clients' information with us and for telling them how you use it.</li>
-        <li>We do not contact your clients except to deliver invoices and reminders that you send, and we never market to them.</li>
+        <li>We do not contact your clients except to deliver invoices and reminders that you send, or automatic reminders on overdue invoices when you turn them on, and we never market to them.</li>
         <li>Client names and common line items may be used in AI requests for your own account, as described in section 5.</li>
         <li>If one of your clients contacts us about their information, we will refer them to you and help you respond.</li>
       </ul>
@@ -182,6 +196,7 @@
       <h2>10. Security</h2>
       <p>All connections to InvoicePrepper use encryption in transit (HTTPS). Access rules in our database limit each account to its own data. Card details are handled only by Stripe.</p>
       <p>Logo and profile images are stored at a public web address so they can appear on your invoices and PDFs. Anyone who has the link can view them, so do not upload anything private as a logo.</p>
+      <p>Receipt photos are different: they are stored privately and only your signed-in account can open them.</p>
       <p>No system is perfectly secure. If a breach of your information creates a real risk of significant harm, we will tell you and the Office of the Privacy Commissioner of Canada, as the law requires.</p>
     </div>
 
@@ -191,7 +206,8 @@
         <li><strong>Account, profile and invoices:</strong> kept while your account is open.</li>
         <li><strong>Deleted invoices:</strong> go to Trash first. You can restore them or delete them permanently from Trash. Invoices stay in Trash until you delete them permanently or delete your account.</li>
         <li><strong>Voice recordings:</strong> deleted from our storage after they are processed.</li>
-        <li><strong>When you delete your account:</strong> we cancel any subscription, delete your customer record at Stripe, and delete your invoices, line items, profile, logo, profile picture, voice recordings, usage counts, sign-in account, and analytics profile. Stripe keeps its own payment records as its legal obligations require.</li>
+        <li><strong>Expenses and receipt photos:</strong> kept while your account is open, until you delete them.</li>
+        <li><strong>When you delete your account:</strong> we cancel any subscription, delete your customer record at Stripe, and delete your invoices, line items, expenses, receipt photos, profile, logo, profile picture, voice recordings, usage counts, sign-in account, and analytics profile. Stripe keeps its own payment records as its legal obligations require.</li>
         <li><strong>Our billing records:</strong> kept as long as Canadian tax law requires.</li>
         <li><strong>Logs and backups:</strong> copies in provider logs and backups are deleted on those providers' own schedules.</li>
       </ul>
@@ -200,7 +216,7 @@
     <div class="section">
       <h2>12. Your choices and rights</h2>
       <ul>
-        <li><strong>Access:</strong> you can see your profile and invoices in the app at any time. Pro users can also export all invoices as a CSV file. To get a copy of everything we hold about you, email us.</li>
+        <li><strong>Access:</strong> you can see your profile and invoices in the app at any time. Pro users can also export all invoices as a CSV file. Anyone can download all their expenses as a CSV file. To get a copy of everything we hold about you, email us.</li>
         <li><strong>Correction:</strong> edit your profile and invoices in the app, or email us to correct anything else.</li>
         <li><strong>Deletion:</strong> delete your account yourself in the app (Profile, then Delete account, then type DELETE to confirm). This cannot be undone. You can also ask us by email.</li>
         <li><strong>Analytics:</strong> accept or refuse analytics, and change your mind at any time, from the "Cookie settings" link.</li>
@@ -241,6 +257,8 @@
 
   <footer>
     <a href="https://invoiceprepper.com">invoiceprepper.com</a>
+    &nbsp;·&nbsp;
+    <a href="https://invoiceprepper.com/community-discount">Community discount</a>
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/terms">Terms</a>
     &nbsp;·&nbsp;

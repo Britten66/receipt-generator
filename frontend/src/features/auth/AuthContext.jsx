@@ -1,6 +1,5 @@
-import { createContext, useContext, useState, useEffect, useRef } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
-import { startCheckout } from "../../api/billing";
 import { fetchProfile } from "../../api/profile";
 import posthog from "posthog-js";
 
@@ -19,7 +18,13 @@ export function AuthProvider({ children }) {
   const [profile, setProfile]                     = useState(null);
   const [profileLoading, setProfileLoading]       = useState(true);
   const [showWelcome, setShowWelcome]             = useState(false);
-  const proIntentRef                              = useRef("");
+  // "pro" when someone chose Pro on the landing page (the trial button or a
+  // Pro header). It survives signing up or in, because this provider sits
+  // above the app. App opens the plans once the person is in and past the
+  // first-time consent screen, then clears it. It never goes to Stripe by
+  // itself: every path to Stripe passes the plans and the consent screen
+  // (UpgradeConfirmModal), so the person sees the terms before paying.
+  const [planIntent, setPlanIntent]               = useState("");
 
   function handleCurrencyChange(val) {
     setPreferredCurrency(val);
@@ -49,18 +54,13 @@ export function AuthProvider({ children }) {
 
       if (!newSession) {
         setSession(null);
-        if (event === "SIGNED_OUT") { localStorage.removeItem("app_entered"); setEntered(false); posthog.reset(); }
+        if (event === "SIGNED_OUT") { localStorage.removeItem("app_entered"); setEntered(false); setPlanIntent(""); posthog.reset(); }
         setShowAuthModal(false);
       } else {
         setSession(newSession);
         setShowAuthModal(false);
         setEntered(true);
         if (event === "SIGNED_IN") posthog.identify(newSession.user.id);
-
-        if (proIntentRef.current) {
-          startCheckout(proIntentRef.current, profile?.currency || preferredCurrency).catch(() => {});
-          proIntentRef.current = "";
-        }
 
         if (event === "SIGNED_IN" && newSession?.user?.created_at) {
           const ageMs = Date.now() - new Date(newSession.user.created_at).getTime();
@@ -107,7 +107,7 @@ export function AuthProvider({ children }) {
       preferredCurrency, handleCurrencyChange,
       profile, setProfile, profileLoading,
       showWelcome, setShowWelcome,
-      proIntentRef,
+      planIntent, setPlanIntent,
     }}>
       {children}
     </AuthContext.Provider>

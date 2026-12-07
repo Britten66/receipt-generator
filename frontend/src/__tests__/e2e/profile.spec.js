@@ -35,7 +35,7 @@ test.describe("Profile", () => {
   });
 
   test("help button opens help modal", async ({ page }) => {
-    await page.locator(".help-btn").click();
+    await page.locator(".sidebar-footer").getByRole("button", { name: /^help$/i }).click();
     await expect(page.locator(".win-modal")).toBeVisible();
   });
 });

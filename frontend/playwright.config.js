@@ -35,6 +35,8 @@ export default defineConfig({
         "**/landing.spec.js",
         "**/auth.spec.js",
         "**/seo-pages.spec.js",
+        // Signed in with answered network calls, so it needs no password.
+        "**/checkout.spec.js",
       ],
       use: { ...devices["Desktop Chrome"] },
     },

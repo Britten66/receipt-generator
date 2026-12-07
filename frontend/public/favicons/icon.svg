@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- InvoicePrepper app icon: a black Roman inscriptional capital I on gold.
+       Drawn by hand as one path (no font), so it is ours to use anywhere.
+       The serifs are cupped and bracketed and the stem narrows slightly at
+       its middle, the way capitals were cut on Roman monuments.
+       Source for every PNG and the .ico in this folder. -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8C55A"/>
+      <stop offset="0.55" stop-color="#D4AF37"/>
+      <stop offset="1" stop-color="#B8901F"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#gold)"/>
+  <path fill="#111110" d="
+    M160 92
+    Q256 101 352 92
+    L352 101
+    C322 106 293 117 293 156
+    Q287 256 293 356
+    C293 395 322 406 352 411
+    L352 420
+    Q256 411 160 420
+    L160 411
+    C190 406 219 395 219 356
+    Q225 256 219 156
+    C219 117 190 106 160 101
+    Z"/>
+</svg>

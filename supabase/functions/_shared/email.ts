@@ -15,7 +15,9 @@
 const RESEND_URL = "https://api.resend.com/emails";
 
 export const SENDER_LEGAL_NAME = "Christopher Britten";
-export const SENDER_BUSINESS = "InvoicePrepper";
+// The registered business name (Nova Scotia RJSC), which CASL identification
+// must use, with the product name people know.
+export const SENDER_BUSINESS = "First Sip Solutions Web Development (InvoicePrepper)";
 export const SUPPORT_EMAIL = "support@invoiceprepper.com";
 
 export interface EmailAttachment {
@@ -35,6 +37,13 @@ export function escapeHtml(str: unknown): string {
   return String(str)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+// For values placed in email headers (From display name, Subject). HTML escaping
+// is the wrong defense there: strip CR/LF and angle brackets so a crafted name
+// cannot break or spoof a header, and cap length. Same rule as send-invoice.
+export function headerSafe(str: unknown, maxLen = 200): string {
+  return String(str ?? "").replace(/[\r\n<>]/g, " ").trim().slice(0, maxLen);
 }
 
 async function postToResend(payload: Record<string, unknown>): Promise<SendResult> {
@@ -121,7 +130,9 @@ function b64url(bytes: Uint8Array): string {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function fromB64url(s: string): Uint8Array {
+// Uint8Array<ArrayBuffer> (not ArrayBufferLike) so crypto.subtle.verify
+// accepts it under TypeScript 5.7+ lib types. No runtime difference.
+function fromB64url(s: string): Uint8Array<ArrayBuffer> {
   const pad = s.length % 4 === 0 ? "" : "=".repeat(4 - (s.length % 4));
   const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/") + pad);
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));

@@ -141,6 +141,29 @@ describe("Account deletion failure records", () => {
   });
 });
 
+describe("Account deletion: expenses and receipt photos (migration 027)", () => {
+  it("removes every receipt photo the user owns in the receipts bucket, best effort and logged", () => {
+    expect(handler).toMatch(/bestEffort\("storage_receipts", `receipts\/\$\{userId\}\/`/);
+    expect(handler).toMatch(/removeOwnedFiles\(admin, "receipts", userId, userId, failures\)/);
+  });
+
+  it("deletes the expense rows before the profile and the auth user", () => {
+    expect(handler).toMatch(/from\("expenses"\)\.delete\(\)\.eq\("user_id", userId\)/);
+    const expenses = pos('from("expenses").delete()');
+    expect(expenses).toBeLessThan(pos('from("profiles").delete()'));
+    expect(expenses).toBeLessThan(pos("auth.admin.deleteUser(userId)"));
+  });
+
+  it("removes the photos before the rows, like the other storage steps", () => {
+    expect(pos('removeOwnedFiles(admin, "receipts"')).toBeLessThan(pos('from("expenses").delete()'));
+  });
+
+  it("a missing expenses table (027 not run yet) is not an error, anything else still stops", () => {
+    expect(src).toMatch(/code === "42P01" \|\| code === "PGRST205"/);
+    expect(handler).toMatch(/isMissingTable\(result\.error\) \? \{ error: null \} : result/);
+  });
+});
+
 describe("Account deletion migration", () => {
   const sql = read("supabase/migrations/023_storage_privacy.sql");
 

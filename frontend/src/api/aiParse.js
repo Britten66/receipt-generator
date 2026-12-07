@@ -10,6 +10,48 @@ import { supabase } from "../lib/supabase";
 
 const BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
+// The longest typed description text-parse accepts (the server checks it too).
+export const AI_TEXT_MAX = 1000;
+// How long to wait before giving up, so the button never spins forever.
+const TEXT_TIMEOUT_MS = 30_000;
+const VOICE_TIMEOUT_MS = 60_000;
+
+// Plain messages for when the server sends no usable one (a gateway error
+// page is HTML, not JSON, and would otherwise show "Unexpected token <").
+function fallbackMessage(status) {
+  if (status === 401) return "Your session ended. Please sign in again.";
+  if (status === 413) return "That's too long. Describe the job in a few sentences.";
+  if (status === 429) return "You've used today's fills. Try again tomorrow.";
+  if (status >= 500) return "Filling in didn't work this time. Please try again in a minute.";
+  return `Something went wrong (error ${status}). Please try again.`;
+}
+
+// POST JSON with a time limit, and turn every failure into a readable Error.
+async function postJson(path, body, timeoutMs) {
+  const headers = { ...await authHeaders(), "Content-Type": "application/json" }; // "Session expired" stays as is
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch(`${BASE}/${path}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err?.name === "AbortError") throw new Error("That took too long. Please try again.");
+    throw new Error("Couldn't reach InvoicePrepper. Check your connection and try again.");
+  } finally {
+    clearTimeout(timer);
+  }
+  let json = null;
+  try { json = await res.json(); } catch { json = null; }
+  if (!res.ok) throw new Error((json && typeof json.error === "string" && json.error) || fallbackMessage(res.status));
+  if (!json) throw new Error(fallbackMessage(500));
+  return json;
+}
+
 async function authHeaders() {
   // getSession returns cached token (fast). If none, force a refresh.
   // Using both handles mobile iOS where sessions expire mid-recording.
@@ -27,13 +69,9 @@ async function authHeaders() {
 }
 
 export async function parseText(text) {
-  const res = await fetch(`${BASE}/text-parse`, {
-    method: "POST",
-    headers: { ...await authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error ?? `Error ${res.status}`);
+  const trimmed = String(text ?? "").trim();
+  if (trimmed.length > AI_TEXT_MAX) throw new Error(fallbackMessage(413));
+  const json = await postJson("text-parse", { text: trimmed }, TEXT_TIMEOUT_MS);
   return json.parsed;
 }
 
@@ -56,14 +94,7 @@ export async function parseAudio(blob, mimeType) {
 
   if (uploadError) throw new Error("Audio upload failed. Please try again.");
 
-  const res = await fetch(`${BASE}/voice-parse`, {
-    method: "POST",
-    headers: { ...await authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({ storage_path: storagePath }),
-  });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error ?? `Error ${res.status}`);
-  return json; // { transcript, parsed }
+  return postJson("voice-parse", { storage_path: storagePath }, VOICE_TIMEOUT_MS); // { transcript, parsed }
 }
 
 /*

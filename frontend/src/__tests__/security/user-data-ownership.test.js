@@ -40,6 +40,7 @@
 */
 
 import { describe, it, expect } from "vitest";
+import { fmtStat as fmtStatReal } from "../../lib/constants";
 
 describe("Security", () => {
 
@@ -61,14 +62,10 @@ const SUPPORTED_CURRENCIES = [
   "MXN","BRL","INR","SEK","NOK","SGD",
 ];
 
-// ── fmtStat: replicated from App.jsx ─────────────────────────────────────────
+// ── fmtStat: the real one from lib/constants (was a stale copy here) ─────────
 // Compact sidebar number formatter. Prevents long dollar amounts from overflowing
 // the narrow three-column stats grid (Revenue / Outstanding / Invoices).
-function fmtStat(n) {
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 10_000)    return `$${(n / 1_000).toFixed(1)}K`;
-  return `$${n.toFixed(2)}`;
-}
+const fmtStat = (n) => fmtStatReal(n, "CAD");
 
 // ── buildPatchBody: models what handleSaveReceipt sends on edit ──────────────
 // The edit flow must always include line_items so the server can replace them.
@@ -196,9 +193,10 @@ describe("fmtStat: sidebar overflow prevention", () => {
     expect(fmtStat(0)).toBe("$0.00");
   });
 
-  it("formats values below $10,000 with two decimal places (full precision)", () => {
-    expect(fmtStat(9999.99)).toBe("$9999.99");
-    expect(fmtStat(1234.5)).toBe("$1234.50");
+  it("formats values below $10,000 with two decimal places and a comma", () => {
+    expect(fmtStat(9999.99)).toBe("$9,999.99");
+    expect(fmtStat(1234.5)).toBe("$1,234.50");
+    expect(fmtStat(999.5)).toBe("$999.50");
   });
 
   it("compacts $10,000 and above to K notation (max ~7 chars)", () => {
@@ -222,14 +220,15 @@ describe("fmtStat: sidebar overflow prevention", () => {
 
   it("result length is 8 characters or fewer for realistic invoice totals (up to $999M)", () => {
     /*
-      8 characters at ~8px/char = 64px. Anything longer overflows the stats
-      column on desktop and the mobile strip grid.
+      9 characters ("$9,999.99") at ~9px/char is about 81px: fits the phone
+      strip's three columns (about 120px each) and the desktop sidebar,
+      where the totals are stacked.
       We test up to $999M: amounts above that are not realistic for a
       freelance invoicing SaaS and don't need to be compact.
     */
     const testValues = [0, 1, 9999.99, 10000, 999999, 1_000_000, 999_999_999];
     for (const n of testValues) {
-      expect(fmtStat(n).length, `fmtStat(${n}) = "${fmtStat(n)}": too long`).toBeLessThanOrEqual(8);
+      expect(fmtStat(n).length, `fmtStat(${n}) = "${fmtStat(n)}": too long`).toBeLessThanOrEqual(9);
     }
   });
 });

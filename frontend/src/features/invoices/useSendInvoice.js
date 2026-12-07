@@ -52,7 +52,9 @@ export function useSendInvoice({ profile, handleStatusChange, showToast }) {
         invoice_status_before: r.status,
         tier: profile?.tier ?? "free",
       });
-      showToast(`${r.document_type === "quote" ? "Quote" : "Invoice"} sent to ${sendInvoiceEmail}.`, "success");
+      // A reminder says so, so nobody thinks the invoice went out twice.
+      const what = r._isReminder ? "Reminder" : r.document_type === "quote" ? "Quote" : "Invoice";
+      showToast(`${what} sent to ${sendInvoiceEmail}.`, "success");
       setSendInvoiceTarget(null);
       setSendInvoiceEmail("");
     } catch (err) {

@@ -12,15 +12,15 @@
   which is the point: old records keep the text those users actually saw.
 */
 
-export const TERMS_VERSION = "2026-10-12";
-export const PRIVACY_VERSION = "2026-10-12";
+export const TERMS_VERSION = "2026-12-07";
+export const PRIVACY_VERSION = "2026-12-07";
 
 // CASL s.10 requires a consent request to identify who is asking, with a
 // mailing address and a way to get in touch. Until a mailing address is
 // filled in here, the marketing opt-in is not shown at all: an incomplete
 // request would not produce valid consent, and signup works without it.
 export const BUSINESS_MAILING_ADDRESS = "";
-export const BUSINESS_SENDER_NAME = "Christopher Britten (InvoicePrepper)";
+export const BUSINESS_SENDER_NAME = "Christopher Britten, First Sip Solutions Web Development (InvoicePrepper)";
 export const BUSINESS_CONTACT_EMAIL = "support@invoiceprepper.com";
 
 export function marketingConsentWording(address = BUSINESS_MAILING_ADDRESS) {

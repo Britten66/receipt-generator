@@ -61,6 +61,13 @@ describe("InvoiceGrid: states", () => {
     expect(screen.getByText("Nothing here yet")).toBeInTheDocument();
   });
 
+  it("adds the next step under Nothing here yet when one is given", () => {
+    renderGrid({ filtered: [], emptyHint: "Use New invoice to make your first one." });
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Nothing here yet");
+    expect(screen.getByText("Use New invoice to make your first one.")).toBeInTheDocument();
+  });
+
   it("renders the correct number of cards", () => {
     renderGrid();
     expect(screen.getByText("INV-000001")).toBeInTheDocument();

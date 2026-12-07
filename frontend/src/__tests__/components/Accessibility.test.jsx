@@ -41,13 +41,14 @@ import InvoiceGrid from "../../features/invoices/InvoiceGrid";
 import InvoiceDetail from "../../features/invoices/InvoiceDetail";
 import ReceiptForm from "../../features/invoices/ReceiptForm";
 import AppSidebar from "../../layout/AppSidebar";
-import WelcomeModal from "../../features/auth/WelcomeModal";
+import Tutorial from "../../features/onboarding/Tutorial";
 import PlansModal from "../../features/billing/PlansModal";
 
 vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 vi.mock("../../api/profile", () => ({ saveProfile: vi.fn() }));
 vi.mock("../../api/uploadLogo", () => ({ uploadLogo: vi.fn() }));
 vi.mock("../../api/aiParse", () => ({
+  AI_TEXT_MAX: 1000,
   parseText: vi.fn(),
   parseAudio: vi.fn(),
   mapParsedToForm: vi.fn(),
@@ -373,7 +374,7 @@ describe("Modal dialogs", () => {
     render(
       <>
         <button>outside before</button>
-        <WelcomeModal onClose={vi.fn()} />
+        <Tutorial onClose={vi.fn()} />
         <button>outside after</button>
       </>
     );
@@ -394,7 +395,7 @@ describe("Modal dialogs", () => {
       return (
         <>
           <button onClick={() => setOpen(true)}>open welcome</button>
-          {open && <WelcomeModal onClose={() => setOpen(false)} />}
+          {open && <Tutorial onClose={() => setOpen(false)} />}
         </>
       );
     }
@@ -423,7 +424,7 @@ describe("Modal dialogs", () => {
     const top = vi.fn();
     render(
       <>
-        <WelcomeModal onClose={bottom} />
+        <Tutorial onClose={bottom} />
         <PlansModal profile={{ tier: "free" }} darkMode={false} currency="CAD" onClose={top} onSelectPro={vi.fn()} onSelectVoice={vi.fn()} />
       </>
     );

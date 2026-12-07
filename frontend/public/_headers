@@ -9,6 +9,12 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Content-Security-Policy, receipt scanning (Expenses): script-src adds
+# 'wasm-unsafe-eval' so the text recognition engine in /ocr/ can start its
+# WebAssembly. It allows WebAssembly only, not eval() or new Function(). The
+# worker, engine and language data are files on this site, so the existing
+# 'self' in script-src (workers fall back to it) and connect-src covers them
+# and no CDN is added. The photo is passed to the worker as data, not a URL.
 /*
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
@@ -18,4 +24,4 @@
   X-XSS-Protection: 1; mode=block
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   X-Permitted-Cross-Domain-Policies: none
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' js.stripe.com static.cloudflareinsights.com us-assets.i.posthog.com; style-src 'self' 'unsafe-inline' fonts.googleapis.com api.fontshare.com; font-src 'self' fonts.gstatic.com api.fontshare.com data:; img-src 'self' data: blob: *.supabase.co https:; connect-src 'self' *.supabase.co wss://*.supabase.co https://api.stripe.com https://us.i.posthog.com https://us-assets.i.posthog.com; frame-src js.stripe.com blob:; object-src 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' js.stripe.com static.cloudflareinsights.com us-assets.i.posthog.com; style-src 'self' 'unsafe-inline' fonts.googleapis.com api.fontshare.com; font-src 'self' fonts.gstatic.com api.fontshare.com data:; img-src 'self' data: blob: *.supabase.co https:; connect-src 'self' *.supabase.co wss://*.supabase.co https://api.stripe.com https://us.i.posthog.com https://us-assets.i.posthog.com; frame-src js.stripe.com blob:; object-src 'none'; base-uri 'self'; form-action 'self'

@@ -195,7 +195,7 @@ export default function AuthModal({ onClose, onBack, initialMode = "signup" }) {
                           }} />
                         ))}
                       </div>
-                      <span style={{ fontSize: 10, color, fontFamily: "var(--mono)", letterSpacing: "0.06em" }}>{s.msg}</span>
+                      <span style={{ fontSize: 12, color, fontFamily: "var(--mono)", letterSpacing: "0.06em" }}>{s.msg}</span>
                     </div>
                   );
                 })()}
@@ -217,7 +217,7 @@ export default function AuthModal({ onClose, onBack, initialMode = "signup" }) {
                   autoCapitalize="characters"
                   spellCheck={false}
                 />
-                {refCode && <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 6 }}>You and your friend each get 1 month of Pro free.</div>}
+                {refCode && <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 6 }}>You and your friend each get 1 month of Pro free.</div>}
               </div>
             )}
 

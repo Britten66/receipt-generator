@@ -1,0 +1,121 @@
+/*
+  GST/HST summary: the sidebar entry and the report modal.
+  Uses the app's theme tokens so light, dark and custom palettes all work.
+*/
+
+.tax-summary-modal {
+  max-width: 640px;
+}
+
+.tax-summary-period {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tax-summary-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tax-summary-hint,
+.tax-summary-status-line {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.tax-summary-currency {
+  display: grid;
+  gap: 8px;
+}
+
+.tax-summary-currency h3 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.tax-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.tax-summary-table caption {
+  text-align: left;
+  padding-bottom: 4px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tax-summary-table th,
+.tax-summary-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-light);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The label column (rate or status) reads left to right like text. */
+.tax-summary-table th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.tax-summary-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  background: var(--surface);
+}
+
+.tax-summary-table td {
+  white-space: nowrap;
+}
+
+.tax-summary-table tfoot th,
+.tax-summary-table tfoot td {
+  font-weight: 700;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+}
+
+.tax-summary-locked {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.tax-summary-locked p {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  /* On phones the sidebar is a strip above the invoices, and the View
+     filters become a row of pills. Give this section the same side padding
+     so its pill lines up with them. */
+  .sidebar-reports {
+    padding: 0 12px 10px;
+  }
+
+  .tax-summary-table th,
+  .tax-summary-table td {
+    padding: 6px 4px;
+  }
+}

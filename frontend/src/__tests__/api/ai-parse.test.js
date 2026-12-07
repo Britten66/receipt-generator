@@ -107,9 +107,25 @@ describe("parseText", () => {
     await expect(parseText("anything")).rejects.toThrow("Daily AI limit reached. Try again tomorrow.");
   });
 
-  it("falls back to generic error when server sends no message", async () => {
+  it("falls back to a plain message when the server sends none", async () => {
     mockFetch({}, 500);
-    await expect(parseText("anything")).rejects.toThrow("Error 500");
+    await expect(parseText("anything")).rejects.toThrow("Filling in didn't work this time. Please try again in a minute.");
+  });
+
+  it("explains a gateway error page instead of showing a JSON parse error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502, json: () => Promise.reject(new SyntaxError("Unexpected token <")) }));
+    await expect(parseText("anything")).rejects.toThrow("Filling in didn't work this time. Please try again in a minute.");
+  });
+
+  it("explains a dropped connection", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await expect(parseText("anything")).rejects.toThrow("Couldn't reach InvoicePrepper. Check your connection and try again.");
+  });
+
+  it("refuses text over the limit before sending anything", async () => {
+    mockFetch({ parsed: {} });
+    await expect(parseText("x".repeat(1001))).rejects.toThrow("That's too long. Describe the job in a few sentences.");
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

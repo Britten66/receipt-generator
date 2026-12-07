@@ -19,8 +19,11 @@ import { useState, useEffect, useRef } from "react";
 import DatePicker from "../../components/DatePicker";
 import { saveProfile } from "../../api/profile";
 import { uploadLogo } from "../../api/uploadLogo";
-import { parseText, parseAudio, mapParsedToForm } from "../../api/aiParse";
+import { Loader2, Mic, Square } from "lucide-react";
+import { parseText, parseAudio, mapParsedToForm, AI_TEXT_MAX } from "../../api/aiParse";
 import { useDialog } from "../../lib/useDialog";
+import { ProLockedButton } from "../billing/ProLock";
+import { hasProAccess } from "../billing/proAccess";
 
 /*
   EMPTY_ITEM is the default shape of a new blank line item.
@@ -124,7 +127,12 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
   // Ref to the hidden file input inside the logo panel.
   const logoFileInputRef = useRef(null);
 
-  // Voice parsing state: voice tier only
+  // Voice parsing state. Speaking a job is part of Pro now (Voice AI is no
+  // longer sold on its own), so every account with Pro access gets the
+  // recording controls; voice-parse checks the same on the server.
+  // AI fill-in is a closed test, not part of Pro: only accounts the server
+  // marks as testers (profile.ai_tester, see _shared/aiUsage.ts) see it.
+  const canSpeak = !!profile?.ai_tester;
   const [voiceRecording, setVoiceRecording]   = useState(false);
   const [voiceParsing, setVoiceParsing]       = useState(false);
   const [voiceError, setVoiceError]           = useState("");
@@ -135,7 +143,6 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
   const audioChunksRef   = useRef([]);
   const voiceTimerRef    = useRef(null);
   const voiceMimeRef     = useRef("audio/webm");
-  const audioCtxRef      = useRef(null);
   const MAX_RECORDING_SECONDS = 45;
 
   // True on desktop (mouse pointer): shows text input instead of mic orb
@@ -172,50 +179,16 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
   // protects edits however the user tries to leave.
   const { dialogProps, titleId } = useDialog(requestClose);
 
-  function playChime(type = "start") {
-    try {
-      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
-        audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === "suspended") ctx.resume();
-      const t   = ctx.currentTime;
-
-      function note(freq, startAt, duration, peakGain) {
-        const osc  = ctx.createOscillator();
-        const g    = ctx.createGain();
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, startAt);
-        g.gain.setValueAtTime(0, startAt);
-        g.gain.linearRampToValueAtTime(peakGain, startAt + 0.02);
-        g.gain.setValueAtTime(peakGain, startAt + duration - 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
-        osc.start(startAt);
-        osc.stop(startAt + duration);
-      }
-
-      if (type === "start") {
-        // Four ascending notes: "listening" (C5 D5 E5 G5)
-        note(523,  t,        0.18, 0.15);
-        note(587,  t + 0.16, 0.18, 0.16);
-        note(659,  t + 0.32, 0.18, 0.17);
-        note(784,  t + 0.48, 0.22, 0.18);
-      } else if (type === "stop") {
-        // Three descending notes: "stopping" (G5 E5 C5)
-        note(784,  t,        0.18, 0.18);
-        note(659,  t + 0.16, 0.18, 0.17);
-        note(523,  t + 0.32, 0.22, 0.16);
-      } else {
-        // Single long ding: "recorded and saved" (A5, rings out)
-        note(880,  t,        0.65, 0.22);
-      }
-    } catch {}
+  // A short tap on phones that support it (Android); silent everywhere else.
+  // No tones: they sounded like a toy, and the start tone could be recorded.
+  function tick() {
+    try { navigator.vibrate?.(12); } catch { /* not supported */ }
   }
 
   function speakBack(parsed) {
-    if (localStorage.getItem("voice_readback") === "0") return;
+    // Off unless turned on in Profile: reading a client's name aloud is not
+    // something to do by default (the person may be with a customer).
+    if (localStorage.getItem("voice_readback") !== "1") return;
     if (!window.speechSynthesis) return;
     const customer = parsed.customer_name || "your client";
     const count    = parsed.line_items?.length ?? 0;
@@ -257,7 +230,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
       mediaRecorderRef.current = recorder;
       recorder.start();
       setVoiceRecording(true);
-      playChime("start");
+      tick();
       // Tick timer + auto-stop at max
       voiceTimerRef.current = setInterval(() => {
         setVoiceSeconds((s) => {
@@ -276,7 +249,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
 
   function stopVoiceRecording() {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      playChime("stop");
+      tick();
       mediaRecorderRef.current.stop();
       setVoiceRecording(false);
       setVoiceParsing(true);
@@ -320,7 +293,6 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
       const { transcript, parsed } = await parseAudio(blob, voiceMimeRef.current);
       setVoiceTranscript(transcript);
       applyParsed(parsed);
-      playChime("done");
       speakBack(parsed);
     } catch (err) {
       setVoiceError(err.message || "Something went wrong. Please try again.");
@@ -337,7 +309,6 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
     try {
       const parsed = await parseText(text);
       applyParsed(parsed);
-      playChime("done");
       setVoiceTranscript("done");
       setVoiceText("");
     } catch (err) {
@@ -606,80 +577,66 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
         if (e.target === e.currentTarget) requestClose();
       }}
     >
-      <div {...dialogProps} className={`modal receipt-form-modal${!isDesktop && profile?.tier === "voice" ? " receipt-form-voice" : ""}`}>
+      <div {...dialogProps} className={`modal receipt-form-modal${!isDesktop && canSpeak ? " receipt-form-voice" : ""}`}>
         <div className="modal-header">
           <span className="modal-title" id={titleId}>{modalTitle}</span>
           <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={requestClose} aria-label="Close">✕</button>
         </div>
 
-        {/* Text AI entry: Pro and Voice AI tiers only. Voice recording status shown on mobile for voice tier. */}
-        {(profile?.tier === "pro" || profile?.tier === "voice") && <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface-2)", display: "flex", alignItems: "center", gap: 10 }}>
+        {/* Fill in from a description: Pro only. Desktop types it; phones speak it
+            with the button in the footer and see its status here. */}
+        {canSpeak && <div className="ai-fill">
 
-          {/* Desktop: always show text input. Mobile voice tier: show recording status. Mobile free/pro: show text input. */}
-          {(isDesktop || profile?.tier !== "voice") ? (
-            /* Text input: desktop all tiers, mobile free/pro */
+          {(isDesktop || !canSpeak) ? (
             <>
               <input
                 type="text"
-                aria-label="Describe the invoice and AI fills in the form"
+                className="field ai-fill-input"
+                aria-label="Describe the job and the form fills itself in"
                 value={voiceText}
+                maxLength={AI_TEXT_MAX}
                 onChange={(e) => { setVoiceText(e.target.value); setVoiceError(""); setVoiceTranscript(""); }}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); parseVoiceText(voiceText); } }}
-                placeholder="Invoice to John, 3 hrs at 85, logo for 300..."
+                placeholder="Describe the job: Sample Co, 3 hours at 85, logo 300"
                 disabled={voiceParsing}
-                style={{
-                  flex: 1, minWidth: 0, fontSize: 11, padding: "5px 10px",
-                  // Solid voice-text border so the box edge clears 3:1, and no
-                  // outline override so the global focus ring shows.
-                  borderRadius: 6, border: "1px solid var(--voice-text)",
-                  background: "rgba(77,216,224,0.05)", color: "var(--text)",
-                }}
               />
               <button
                 type="button"
+                className={`btn btn-primary ai-fill-btn${voiceParsing ? " is-busy" : ""}`}
                 onClick={() => parseVoiceText(voiceText)}
                 disabled={voiceParsing || !voiceText.trim()}
-                style={{
-                  fontSize: 10, padding: "5px 10px", borderRadius: 6, border: "none",
-                  background: voiceParsing ? "rgba(77,216,224,0.2)" : "rgba(77,216,224,0.85)",
-                  color: voiceParsing ? "var(--voice-text)" : "#0a1a1c",
-                  cursor: voiceParsing || !voiceText.trim() ? "not-allowed" : "pointer",
-                  fontWeight: 700, letterSpacing: "0.04em", flexShrink: 0,
-                  animation: voiceParsing ? "voice-spin 1.4s linear infinite" : "none",
-                }}
+                aria-busy={voiceParsing || undefined}
               >
-                {voiceParsing ? "Parsing..." : "Parse"}
+                {voiceParsing
+                  ? <><Loader2 className="ai-spin" size={14} aria-hidden="true" />Filling in</>
+                  : "Fill in"}
               </button>
               {voiceError && (
-                <span role="alert" style={{ fontSize: 10, flexShrink: 0, color: "var(--voided)", fontWeight: 600 }}>
-                  {voiceError}
-                </span>
+                <span role="alert" className="ai-fill-msg ai-fill-error">{voiceError}</span>
               )}
               {!voiceError && voiceTranscript && (
-                <span aria-hidden="true" style={{ fontSize: 10, flexShrink: 0, color: "var(--voice-text)", fontWeight: 600 }}>
-                  Done. Review below.
-                </span>
+                <span aria-hidden="true" className="ai-fill-msg">Done. Check it below.</span>
               )}
             </>
           ) : (
             /* Mobile voice tier: recording status only: recording button is the full-width bar in the footer */
-            <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="ai-fill-status">
               {!voiceRecording && !voiceParsing && !voiceTranscript && !voiceError && (
-                <span style={{ fontSize: 10, color: "var(--text-muted)", fontStyle: "italic" }}>
-                  Tap &ldquo;Speak Invoice&rdquo; below to fill in by voice
+                <span className="ai-fill-msg ai-fill-hint">
+                  Tap &ldquo;Speak the job&rdquo; below and say who it&rsquo;s for and what you did.
                 </span>
               )}
               {voiceRecording && (
-                <span style={{ fontSize: 10, color: "var(--voided)", fontWeight: 600 }}>Listening... {MAX_RECORDING_SECONDS - voiceSeconds}s</span>
+                <span className="ai-fill-msg ai-fill-live">Listening. {MAX_RECORDING_SECONDS - voiceSeconds}s left</span>
               )}
               {voiceParsing && (
-                <span style={{ fontSize: 10, color: "var(--voice-text)" }}>Filling in your invoice...</span>
+                <span className="ai-fill-msg">Filling in your invoice</span>
               )}
               {voiceTranscript && !voiceRecording && !voiceParsing && !voiceError && (
-                <span style={{ fontSize: 10, color: "var(--voice-text)", fontWeight: 600 }}>Done. Review below.</span>
+                <span aria-hidden="true" className="ai-fill-msg">Done. Check it below.</span>
               )}
               {voiceError && (
-                <span role="alert" style={{ fontSize: 10, color: "var(--voided)" }}>{voiceError}</span>
+                <span role="alert" className="ai-fill-msg ai-fill-error">{voiceError}</span>
               )}
             </div>
           )}
@@ -688,14 +645,13 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
               reliably hear when parsing starts and finishes. Errors use
               role="alert" above instead. */}
           <span className="sr-only" role="status">
-            {voiceParsing ? "Filling in your invoice" : (!voiceError && voiceTranscript ? "Done. Review the form below." : "")}
+            {voiceParsing ? "Filling in your invoice" : (!voiceError && voiceTranscript ? "Done. Check the form below." : "")}
           </span>
-          <span style={{ fontSize: 8, padding: "1px 5px", background: "rgba(77,216,224,0.12)", border: "1px solid rgba(77,216,224,0.25)", borderRadius: 2, letterSpacing: "0.08em", fontWeight: 700, textTransform: "uppercase", color: "var(--voice-text)", flexShrink: 0 }}>beta</span>
           <button
             type="button"
+            className="ai-fill-clear"
             onClick={clearParsed}
-            title="Clear all AI-filled fields"
-            style={{ fontSize: 9, background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: "0 2px", flexShrink: 0, letterSpacing: "0.06em", textTransform: "uppercase" }}
+            title="Clear what was filled in"
           >Clear</button>
         </div>}
 
@@ -824,7 +780,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                   aria-label="Quantity unit"
                   value={form.unit_label}
                   onChange={(e) => setField("unit_label", e.target.value)}
-                  style={{ fontSize: 11, fontFamily: "var(--sans)", textTransform: "none", letterSpacing: 0, background: "none", border: "none", cursor: "pointer", padding: 0, color: "var(--text-muted)" }}
+                  style={{ fontSize: 12, fontFamily: "var(--sans)", textTransform: "none", letterSpacing: 0, background: "none", border: "none", cursor: "pointer", padding: 0, color: "var(--text-muted)" }}
                 >
                   {UNIT_LABELS.map((u) => <option key={u} value={u}>{u}</option>)}
                 </select>
@@ -879,7 +835,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
             ))}
             <button
               className="btn btn-ghost"
-              style={{ marginTop: 8, fontSize: 10, padding: "8px 12px" }}
+              style={{ marginTop: 8, fontSize: 12, padding: "8px 12px" }}
               onClick={addItem}
             >
               + Add Line Item
@@ -902,7 +858,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                 className={`btn ${form.isTaxExempt ? "btn-status" : "btn-ghost"}`}
                 onClick={() => setField("isTaxExempt", !form.isTaxExempt)}
                 aria-pressed={form.isTaxExempt}
-                style={{ fontSize: 10, padding: "6px 10px", flexShrink: 0, color: form.isTaxExempt ? "var(--voided)" : "var(--text-muted)" }}
+                style={{ fontSize: 12, padding: "6px 10px", flexShrink: 0, color: form.isTaxExempt ? "var(--voided)" : "var(--text-muted)" }}
               >
                 {form.isTaxExempt ? "✓ EXEMPT" : "TAX EXEMPT"}
               </button>
@@ -914,7 +870,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                     placeholder="Tax label (GST, VAT…)"
                     value={form.taxLabel}
                     onChange={(e) => setField("taxLabel", e.target.value)}
-                    style={{ fontSize: 11, padding: "4px 8px", textAlign: "left" }}
+                    style={{ fontSize: 12, padding: "4px 8px", textAlign: "left" }}
                   />
                   <input
                     className="field tax-rate-input"
@@ -928,9 +884,9 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                     value={form.taxRate}
                     onChange={(e) => setField("taxRate", e.target.value)}
                     onFocus={(e) => e.target.select()}
-                    style={{ fontSize: 11, padding: "4px 8px", textAlign: "right" }}
+                    style={{ fontSize: 12, padding: "4px 8px", textAlign: "right" }}
                   />
-                  <span style={{ fontSize: 11, color: "var(--text-muted)" }}>%</span>
+                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>%</span>
                   <span style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--text-dim)", minWidth: 60, textAlign: "right" }}>
                     ${tax.toFixed(2)}
                   </span>
@@ -943,7 +899,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
 
             {/* Grand total */}
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, fontFamily: "var(--mono)", color: "var(--accent)", borderTop: "1px solid var(--border)", paddingTop: 12 }}>
-              <span style={{ fontSize: 11, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--text)", alignSelf: "center", fontWeight: 600 }}>
+              <span style={{ fontSize: 12, letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--text)", alignSelf: "center", fontWeight: 600 }}>
                 Total Amount
               </span>
               <span style={{ fontWeight: 600 }}>${total.toFixed(2)}</span>
@@ -958,7 +914,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                 <button
                   type="button"
                   className="btn-icon"
-                  style={{ fontSize: 11, color: "var(--text-muted)" }}
+                  style={{ fontSize: 12, color: "var(--text-muted)" }}
                   onClick={() => { setShowNotes(false); setField("notes", ""); }}
                   aria-label="Remove note"
                 >
@@ -980,23 +936,22 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
             <button
               type="button"
               className="btn btn-ghost"
-              style={{ marginTop: 8, fontSize: 10, padding: "6px 12px" }}
+              style={{ marginTop: 8, fontSize: 12, padding: "6px 12px" }}
               onClick={() => setShowNotes(true)}
             >
               + Add Note
             </button>
           )}
 
-          {/* Logo placement: upgrade prompt for free users only */}
-          {profile?.tier !== "pro" && profile?.tier !== "voice" && (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ marginTop: 8, fontSize: 10, padding: "6px 12px" }}
-              onClick={() => onUpgradeClick?.()}
+          {/* Logo placement: free users see the option, locked (billing/ProLock.jsx) */}
+          {!hasProAccess(profile) && (
+            <ProLockedButton
+              source="logo_gate_form"
+              onUpgrade={onUpgradeClick}
+              style={{ marginTop: 8, fontSize: 12, padding: "6px 12px" }}
             >
               + Add your logo
-            </button>
+            </ProLockedButton>
           )}
           {(profile?.tier === "pro" || profile?.tier === "voice") && (
             showLogoPanel ? (
@@ -1009,13 +964,13 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
 
                 {/* Panel header */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                  <span style={{ fontSize: 10, fontWeight: 600, color: "var(--text)", letterSpacing: "0.12em", textTransform: "uppercase" }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", letterSpacing: "0.12em", textTransform: "uppercase" }}>
                     Logo on PDF
                   </span>
                   <button
                     type="button"
                     className="btn-icon"
-                    style={{ fontSize: 11, color: "var(--text-muted)" }}
+                    style={{ fontSize: 12, color: "var(--text-muted)" }}
                     onClick={() => setShowLogoPanel(false)}
                     aria-label="Hide logo options"
                   >
@@ -1035,7 +990,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                   <button
                     type="button"
                     className="btn btn-ghost"
-                    style={{ fontSize: 10, padding: "5px 10px" }}
+                    style={{ fontSize: 12, padding: "5px 10px" }}
                     onClick={() => logoFileInputRef.current.click()}
                     disabled={logoUploading}
                   >
@@ -1045,7 +1000,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                     <button
                       type="button"
                       className="btn-icon"
-                      style={{ fontSize: 11, color: "var(--text-muted)" }}
+                      style={{ fontSize: 12, color: "var(--text-muted)" }}
                       aria-label="Remove logo"
                       onClick={() => {
                         setLocalLogoUrl(null);
@@ -1069,7 +1024,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                 {/* Corner picker: only shown when a logo exists */}
                 {localLogoUrl && (
                   <>
-                    <div style={{ fontSize: 9, color: "var(--text-muted)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>
+                    <div style={{ fontSize: 12, color: "var(--text-muted)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>
                       Placement
                     </div>
 
@@ -1122,7 +1077,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                         <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", lineHeight: 1 }}>
                           {CORNER_LABELS[logoCorner]}
                         </div>
-                        <div style={{ fontSize: 9, color: "var(--text-muted)", marginTop: 5, letterSpacing: "0.04em" }}>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 5, letterSpacing: "0.04em" }}>
                           click tile to change
                         </div>
                       </div>
@@ -1134,7 +1089,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
               <button
                 type="button"
                 className="btn btn-ghost"
-                style={{ marginTop: 8, fontSize: 10, padding: "6px 12px" }}
+                style={{ marginTop: 8, fontSize: 12, padding: "6px 12px" }}
                 onClick={() => setShowLogoPanel(true)}
               >
                 + Add your logo
@@ -1143,61 +1098,43 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
           )}
         </div>
 
-        <div className="modal-footer" style={{ alignItems: "center", ...(!isDesktop && profile?.tier === "voice" ? { padding: 0, paddingBottom: "env(safe-area-inset-bottom, 0px)", gap: 0 } : {}) }}>
-          {profile?.tier === "voice" ? (
+        <div className="modal-footer" style={{ alignItems: "center", ...(!isDesktop && canSpeak ? { padding: 0, paddingBottom: "env(safe-area-inset-bottom, 0px)", gap: 0 } : {}) }}>
+          {canSpeak ? (
             isDesktop ? (
-              /* Desktop: small orb + label: mouse precision is fine */
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <button
-                  type="button"
-                  onClick={voiceRecording ? stopVoiceRecording : startVoiceRecording}
-                  disabled={voiceParsing}
-                  title={voiceRecording ? "Stop recording" : "Speak your invoice"}
-                  aria-label={voiceRecording ? "Stop recording" : "Speak your invoice"}
-                  style={{
-                    width: 36, height: 36, borderRadius: "50%", border: "none", flexShrink: 0,
-                    cursor: voiceParsing ? "not-allowed" : "pointer", padding: 0,
-                    background: voiceRecording
-                      ? "radial-gradient(circle, rgba(220,80,80,0.3) 0%, rgba(220,80,80,0.08) 100%)"
-                      : "radial-gradient(circle, rgba(77,216,224,0.22) 0%, rgba(77,216,224,0.06) 100%)",
-                    boxShadow: voiceRecording ? "0 0 0 2px rgba(220,80,80,0.5)" : "0 0 0 2px rgba(77,216,224,0.35)",
-                    animation: voiceRecording ? "voice-pulse 1.2s ease-in-out infinite" : voiceParsing ? "voice-spin 1.4s linear infinite" : "voice-breathe 3s ease-in-out infinite",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                  }}
-                >
-                  <span style={{ display: "block", width: voiceRecording ? 10 : 8, height: voiceRecording ? 10 : 8, borderRadius: "50%", background: voiceRecording ? "#e05555" : "#4dd8e0", transition: "all 0.2s" }} />
-                </button>
-                <span style={{ fontSize: 9, color: voiceRecording ? "var(--voided)" : "var(--voice-text)", letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>
-                  {voiceRecording ? "Tap to stop" : voiceParsing ? "Parsing..." : "Invoice Parser"}
-                </span>
-              </div>
-            ) : (
-              /* Mobile: full-width easy-to-tap button: no more tiny orb */
+              /* Desktop: a raised button next to the typed fill-in */
               <button
                 type="button"
+                className={`btn speak-btn speak-btn-desk${voiceRecording ? " is-recording" : ""}${voiceParsing ? " is-busy" : ""}`}
                 onClick={voiceRecording ? stopVoiceRecording : startVoiceRecording}
                 disabled={voiceParsing}
-                style={{
-                  flex: 1, height: 44, border: "none", borderRight: "1px solid var(--border)",
-                  background: voiceRecording ? "rgba(220,80,80,0.15)" : voiceParsing ? "rgba(77,216,224,0.05)" : "rgba(77,216,224,0.12)",
-                  color: voiceRecording ? "var(--voided)" : voiceParsing ? "var(--text-muted)" : "var(--voice-text)",
-                  cursor: voiceParsing ? "not-allowed" : "pointer",
-                  fontSize: 11, letterSpacing: "0.10em", textTransform: "uppercase", fontWeight: 700,
-                  display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-                }}
+                aria-busy={voiceParsing || undefined}
               >
-                <span style={{
-                  width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
-                  background: voiceRecording ? "#e05555" : voiceParsing ? "var(--text-muted)" : "#4dd8e0",
-                  animation: voiceRecording ? "voice-pulse 1.2s ease-in-out infinite" : voiceParsing ? "voice-spin 1.4s linear infinite" : "voice-breathe 3s ease-in-out infinite",
-                }} />
-                {voiceRecording ? "Stop Recording" : voiceParsing ? "Parsing..." : "Speak Invoice"}
+                {voiceRecording
+                  ? <><span className="speak-live" aria-hidden="true" /><Square size={12} fill="currentColor" aria-hidden="true" />Stop</>
+                  : voiceParsing
+                    ? <><Loader2 className="ai-spin" size={14} aria-hidden="true" />Filling in</>
+                    : <><Mic size={14} aria-hidden="true" />Speak it</>}
+              </button>
+            ) : (
+              /* Phone: full-width, easy to tap */
+              <button
+                type="button"
+                className={`speak-btn speak-btn-phone${voiceRecording ? " is-recording" : ""}${voiceParsing ? " is-busy" : ""}`}
+                onClick={voiceRecording ? stopVoiceRecording : startVoiceRecording}
+                disabled={voiceParsing}
+                aria-busy={voiceParsing || undefined}
+              >
+                {voiceRecording
+                  ? <><span className="speak-live" aria-hidden="true" /><Square size={12} fill="currentColor" aria-hidden="true" />Stop · {MAX_RECORDING_SECONDS - voiceSeconds}s</>
+                  : voiceParsing
+                    ? <><Loader2 className="ai-spin" size={16} aria-hidden="true" />Filling in</>
+                    : <><Mic size={16} aria-hidden="true" />Speak the job</>}
               </button>
             )
           ) : (
             <button className="btn btn-ghost" onClick={requestClose}>Cancel</button>
           )}
-          <button className="btn btn-primary" onClick={handleSubmit} style={!isDesktop && profile?.tier === "voice" ? { flex: "0 0 40%", height: 44, borderRadius: 0 } : {}}>{submitButtonLabel}</button>
+          <button className="btn btn-primary" onClick={handleSubmit} style={!isDesktop && canSpeak ? { flex: "0 0 40%", height: 44, borderRadius: 0 } : {}}>{submitButtonLabel}</button>
         </div>
       </div>
     </div>

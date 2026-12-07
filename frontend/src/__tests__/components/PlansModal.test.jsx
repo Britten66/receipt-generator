@@ -13,14 +13,16 @@
 
   WHAT WE VERIFY:
   ───────────────
-  1.  Free user sees both Pro and Voice AI cards
-  2.  Pro user sees only Voice AI card (Pro card hidden)
-  3.  Title is "Choose your plan" for free users
-  4.  Title is "Upgrade to Voice AI" for pro users
-  5.  CAD pricing shown by default
-  6.  USD pricing shown when currency="USD"
-  7.  "Get Pro" button calls onSelectPro
-  8.  "Get Voice AI" button calls onSelectVoice
+  Two plans are sold now: Free and Pro. Voice AI is part of Pro, so there is
+  no Voice AI card or button.
+
+  1.  Free user sees the Free and Pro cards, and no Voice AI card
+  2.  A paying user sees no buy button, and is pointed to Billing
+  3.  Title is "Choose your plan" for everyone
+  4.  CAD pricing shown whatever the invoice currency
+  5.  Prices are $0 and $4.99
+  6.  "Get Pro" button calls onSelectPro
+  7.  With the first month free available, the button says so
   9.  Close button calls onClose
   10. Backdrop click calls onClose
   ══════════════════════════════════════════════════════════════════════════════
@@ -59,10 +61,11 @@ function renderModal(profileTier = "free", currencyOverride = "CAD") {
 }
 
 describe("PlansModal: free user view", () => {
-  it("shows both Pro and Voice AI cards", () => {
+  it("shows the Free and Pro cards, and no Voice AI card", () => {
     renderModal("free");
+    expect(screen.getByText("Free")).toBeInTheDocument();
     expect(screen.getByText("Pro")).toBeInTheDocument();
-    expect(screen.getByText("Voice AI")).toBeInTheDocument();
+    expect(screen.queryByText("Voice AI")).not.toBeInTheDocument();
   });
 
   it("title is 'Choose your plan'", () => {
@@ -75,9 +78,11 @@ describe("PlansModal: free user view", () => {
     expect(screen.getByRole("button", { name: /get pro/i })).toBeInTheDocument();
   });
 
-  it("shows Get Voice AI button", () => {
+  it("sells Pro without AI: AI fill-in is a closed test, not part of Pro", () => {
     renderModal("free");
-    expect(screen.getByRole("button", { name: /get voice ai/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /voice ai/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/AI fills in the invoice/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Unlimited invoices and quotes/)).toBeInTheDocument();
   });
 });
 
@@ -87,14 +92,16 @@ describe("PlansModal: pro user view", () => {
     expect(screen.queryByRole("button", { name: /get pro/i })).not.toBeInTheDocument();
   });
 
-  it("still shows the Voice AI card", () => {
+  it("points a paying user to Billing instead of selling them anything", () => {
     renderModal("pro");
-    expect(screen.getByText("Voice AI")).toBeInTheDocument();
+    expect(screen.getByText(/Manage your plan in Billing/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /first month free/i })).not.toBeInTheDocument();
   });
 
-  it("title is 'Upgrade to Voice AI'", () => {
-    renderModal("pro");
-    expect(screen.getByText("Upgrade to Voice AI")).toBeInTheDocument();
+  it("treats a Voice AI subscriber as paying too", () => {
+    renderModal("voice");
+    expect(screen.queryByRole("button", { name: /get pro/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Choose your plan")).toBeInTheDocument();
   });
 });
 
@@ -111,10 +118,10 @@ describe("PlansModal: pricing", () => {
     expect(screen.queryByText(/INR \$/)).toBeNull();
   });
 
-  it("displays the Pro and Voice AI prices as plain dollar amounts", () => {
+  it("displays the Free and Pro prices as plain dollar amounts", () => {
     renderModal("free", "CAD");
-    expect(screen.getByText(/^\$9$/)).toBeInTheDocument();
-    expect(screen.getByText(/^\$12$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\$0$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\$4\.99$/)).toBeInTheDocument();
   });
 });
 
@@ -125,10 +132,11 @@ describe("PlansModal: callbacks", () => {
     expect(onSelectPro).toHaveBeenCalledTimes(1);
   });
 
-  it("Get Voice AI button calls onSelectVoice", () => {
-    const { onSelectVoice } = renderModal("free");
-    fireEvent.click(screen.getByRole("button", { name: /get voice ai/i }));
-    expect(onSelectVoice).toHaveBeenCalledTimes(1);
+  it("with the first month free available, the Pro button says so and still calls onSelectPro", () => {
+    const onSelectPro = vi.fn();
+    render(<PlansModal {...baseProps} onSelectPro={onSelectPro} profile={{ tier: "free", trial_available: true }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Get your first month free" }));
+    expect(onSelectPro).toHaveBeenCalledWith("month", null);
   });
 
   it("close button calls onClose", () => {

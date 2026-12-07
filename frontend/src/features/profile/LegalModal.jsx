@@ -86,13 +86,13 @@ export default function LegalModal({ type, onClose }) {
         <div className="modal-body" style={{ overflowY: "auto", flex: 1 }}>
           <style>{DOC_STYLES}</style>
           {state.meta && (
-            <p style={{ fontSize: 10, color: "var(--text-muted)", marginBottom: 12 }}>{state.meta}</p>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12 }}>{state.meta}</p>
           )}
           {state.status === "loading" && (
-            <p style={{ fontSize: 11, color: "var(--text-muted)" }}>Loading...</p>
+            <p style={{ fontSize: 12, color: "var(--text-muted)" }}>Loading...</p>
           )}
           {state.status === "error" && (
-            <p style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.7 }}>
+            <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.7 }}>
               This document could not be loaded here. Read it at{" "}
               <a href={info.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>{info.url.replace("https://", "")}</a>.
             </p>

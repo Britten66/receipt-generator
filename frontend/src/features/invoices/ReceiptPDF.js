@@ -422,8 +422,9 @@ export async function getPDFBlobUrl(receipt) {
 export async function getExamplePDFBlobUrl() {
   const example = {
     receipt_number: "INV-001042",
-    vendor_name: "Maple & Co. Creative",
-    customer_name: "Summit Tech Solutions",
+    // Made-up names only: a real business on a sample could read as an endorsement.
+    vendor_name: "Sample Design Studio",
+    customer_name: "Sample Client Co.",
     date: "2026-03-14",
     status: "sent",
     subtotal: 1930.00,

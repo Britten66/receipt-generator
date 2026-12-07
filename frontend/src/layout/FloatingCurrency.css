@@ -1,0 +1,57 @@
+/*
+  Floating currency behind the hero. The layer fills the hero and sits under
+  its content (.lv2-hero > * is lifted to z-index 1 in LandingPage.css).
+  Gold is the app's own: copper-gold on the light grey, --accent gold in dark.
+*/
+
+.fc-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  /* Size container so the keyframes below can travel exactly the hero's height (cqh). */
+  container-type: size;
+  --fc-gold: #a9822f;
+}
+
+[data-theme="dark"] .fc-layer { --fc-gold: var(--accent); }
+
+.fc-item {
+  position: absolute;
+  left: var(--x);
+  bottom: -60px;
+  font-family: var(--sans);
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--fc-gold);
+  opacity: 0;
+  filter: blur(var(--blur));
+  will-change: transform, opacity;
+  animation: fc-drift var(--d) linear var(--delay) infinite;
+}
+
+/* One straight line, bottom to top and a little to the right. Each symbol
+   fades in near the bottom and fades out before it reaches the top. */
+@keyframes fc-drift {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  12%  { opacity: var(--o); }
+  80%  { opacity: var(--o); }
+  100% { transform: translate3d(var(--drift), calc(-100cqh - 80px), 0); opacity: 0; }
+}
+
+@media (max-width: 768px) {
+  /* Fewer, smaller symbols on phones so the text stays the focus. */
+  .fc-item:nth-child(n + 9) { display: none; }
+  .fc-item { font-size: calc(var(--size) * 0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-item {
+    animation: none;
+    top: var(--y);
+    bottom: auto;
+    opacity: var(--o);
+  }
+}

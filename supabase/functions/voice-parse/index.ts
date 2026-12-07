@@ -1,8 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { captureWithConsent } from "../_shared/posthog.ts";
+import { AI_CLOSED_TEST_MESSAGE, aiLimitMessage, isAiTester, recordAiFill } from "../_shared/aiUsage.ts";
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB cap
-const DAILY_LIMIT = 20; // max voice parses per user per day
+// Spoken AI fill is part of Pro. The daily cap (20 spoken fills) lives in
+// _shared/aiUsage.ts, next to the typed one.
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   const corsHeaders = getCorsHeaders(origin);
@@ -52,29 +54,27 @@ Deno.serve(async (req) => {
   // bad model output), runs the finally block, so no recording is left
   // behind. Before this, any early return orphaned the file.
   try {
-    const { data: profile, error: profileError } = await adminClient.from("profiles").select("tier, business_name").eq("user_id", user.id).single();
+    const { data: profile, error: profileError } = await adminClient.from("profiles").select("tier, pro_grant_until, business_name, currency").eq("user_id", user.id).single();
+    // Who may use AI fill-in is decided by isAiTester below (closed test).
     console.log("tier-check:", user.id, "tier:", profile?.tier, "err:", profileError?.message);
-    if (profile?.tier !== "voice") {
-      return new Response(JSON.stringify({ error: "Voice parsing requires the Voice tier." }), { status: 403, headers: corsHeaders });
+    // AI fill-in is a closed test, not part of Pro (_shared/aiUsage.ts isAiTester).
+    if (!isAiTester(user.id, profile?.tier)) {
+      return new Response(JSON.stringify({ error: AI_CLOSED_TEST_MESSAGE }), { status: 403, headers: corsHeaders });
     }
 
-    // Daily rate limit. Insert-then-count to bound concurrent abuse on the Groq bill.
-    // The prior check-then-insert pattern lets N parallel requests all read the same
-    // pre-increment count and pass. Insert first, then count; if the post-insert total
-    // exceeds DAILY_LIMIT, abort before calling Groq.
+    // Daily cap on spoken fills, insert-then-count (see _shared/aiUsage.ts)
+    // so parallel requests can't slip past it. Checked before Groq is called.
     const adminIds = (Deno.env.get("ADMIN_USER_IDS") ?? "").split(",").map(s => s.trim()).filter(Boolean);
     const isAdmin = adminIds.includes(user.id);
     const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     if (!isAdmin) {
-      const { error: insertError } = await supabase.from("voice_usage").insert({ user_id: user.id, date: today });
-      if (insertError) {
-        console.error("voice_usage insert failed:", insertError);
+      const usage = await recordAiFill(supabase, user.id, "voice", today);
+      if (!usage.ok) {
+        console.error("voice_usage check failed:", usage.error);
         return new Response(JSON.stringify({ error: "Rate limit check failed" }), { status: 500, headers: corsHeaders });
       }
-      const { count } = await supabase.from("voice_usage").select("*", { count: "exact", head: true })
-        .eq("user_id", user.id).eq("date", today);
-      if ((count ?? 0) > DAILY_LIMIT) {
-        return new Response(JSON.stringify({ error: "Daily voice parsing limit reached. Try again tomorrow." }), {
+      if (usage.overLimit) {
+        return new Response(JSON.stringify({ error: aiLimitMessage("voice") }), {
           status: 429,
           headers: corsHeaders,
         });

@@ -1,16 +1,18 @@
 import { useRef } from "react";
 import { fmt, fmtDate, STATUS_CONFIG, isQuote } from "../../lib/constants";
 import StatusBadge from "./StatusBadge";
+import { whenText } from "./humanDates";
 
 // Everything a screen reader user needs to pick the right invoice or quote,
 // in the order a sighted user scans the card. The leading noun matches the
 // card's visible QUOTE tag, so a quote is announced as a quote.
-function cardLabel(r) {
+function cardLabel(r, today) {
   const parts = [
     `${isQuote(r) ? "Quote" : "Invoice"} ${r.receipt_number || "without number"}`,
     r.customer_name,
     fmt(r.total, r.currency),
     STATUS_CONFIG[r.status]?.label || r.status,
+    today ? whenText(r, today).text : "",
   ];
   return parts.filter(Boolean).join(", ");
 }
@@ -20,6 +22,8 @@ export default function InvoiceGrid({
   swipedId, setSwipedId,
   handleDelete, selectFull, openEditReceipt,
   viewMode = "grid",
+  emptyHint = null, // shown under "Nothing here yet", e.g. how to make a first invoice
+  today = null,     // YYYY-MM-DD, for "12 days late" and "Due in 9 days"
 }) {
   /*
     Swipe state tracked per touch sequence:
@@ -33,7 +37,12 @@ export default function InvoiceGrid({
   if (loading) return <div className="empty" role="status">Loading...</div>;
 
   if (filtered.length === 0) {
-    return <div className="empty" role="status" style={{ textAlign: "center", width: "100%" }}>Nothing here yet</div>;
+    return (
+      <div className="empty" role="status" style={{ textAlign: "center", width: "100%" }}>
+        Nothing here yet
+        {emptyHint && <p className="empty-hint">{emptyHint}</p>}
+      </div>
+    );
   }
 
   return (
@@ -134,7 +143,7 @@ export default function InvoiceGrid({
             <button
               type="button"
               className="card-open"
-              aria-label={cardLabel(r)}
+              aria-label={cardLabel(r, today)}
               aria-expanded={selectedReceipt?.id === r.id}
             />
             <div className="card-top-row">
@@ -147,7 +156,10 @@ export default function InvoiceGrid({
               >✕</button>
             </div>
             <div className="card-vendor">{r.customer_name}</div>
-            <div className="card-date">{fmtDate(r.date)}</div>
+            {(() => {
+              const when = today ? whenText(r, today) : { text: fmtDate(r.date), tone: "plain" };
+              return <div className={`card-date card-when-${when.tone}`}>{when.text}</div>;
+            })()}
             <div className="card-customer">{r.vendor_name}</div>
             <div className="card-footer">
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>

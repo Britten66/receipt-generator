@@ -10,13 +10,14 @@ import LegalModal          from "./features/profile/LegalModal";
 import BillingModal        from "./features/billing/BillingModal";
 import PlansModal          from "./features/billing/PlansModal";
 import UpgradeConfirmModal from "./features/billing/UpgradeConfirmModal";
-import WelcomeModal        from "./features/auth/WelcomeModal";
+import Tutorial            from "./features/onboarding/Tutorial";
 import ConsentModal        from "./features/auth/ConsentModal";
 import UpgradeThanksModal  from "./features/billing/UpgradeThanksModal";
 import ReferralModal       from "./features/referrals/ReferralModal";
 import posthog             from "posthog-js";
 import { startCheckout, notifyInterest } from "./api/billing";
 import { fetchProfile } from "./api/profile";
+import { trackTrialStarted } from "./api/trial";
 import { exportInvoicesCSV } from "./services/csvExport";
 import { applyPalette, clearPalette, PALETTE_KEYS, readPaletteFromStorage } from "./lib/themes";
 import { STATUS_CONFIG } from "./lib/constants";
@@ -27,6 +28,12 @@ import AppSidebar      from "./layout/AppSidebar";
 import InvoiceGrid     from "./features/invoices/InvoiceGrid";
 import InvoiceDetail   from "./features/invoices/InvoiceDetail";
 import TrashModal      from "./features/invoices/trash/TrashModal";
+import TaxSummaryModal from "./features/reports/TaxSummaryModal";
+import InsightsModal   from "./features/insights/InsightsModal";
+import ExpensesModal   from "./features/expenses/ExpensesModal";
+import { localDay }      from "./features/insights/insightsMath";
+import { moneySummary }  from "./features/invoices/humanDates";
+import HomeScreenTip from "./features/install/HomeScreenTip";
 import { isReprompt } from "./features/consent/legalVersions";
 import { useDialog } from "./lib/useDialog";
 import "./App.css";
@@ -48,7 +55,7 @@ export default function App() {
     preferredCurrency, handleCurrencyChange,
     profile, setProfile, profileLoading,
     showWelcome, setShowWelcome,
-    proIntentRef,
+    planIntent, setPlanIntent,
   } = useAuth();
 
   // ─── THEME ─────────────────────────────────────────────────────────────────
@@ -70,6 +77,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   const [showHelp, setShowHelp]                           = useState(false);
   const [showBilling, setShowBilling]                     = useState(false);
   const [showTrash, setShowTrash]                         = useState(false);
+  const [showTaxSummary, setShowTaxSummary]               = useState(false);
+  const [showInsights, setShowInsights]                   = useState(false);
+  const [showExpenses, setShowExpenses]                   = useState(false);
   const [showPlansModal, setShowPlansModal]               = useState(false);
   const [showUpgradeThanks, setShowUpgradeThanks]         = useState(false);
   const [legal, setLegal]                                 = useState(null);
@@ -78,6 +88,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   const [showReferralModal, setShowReferralModal]         = useState(false);
   const [upgradeAgreed, setUpgradeAgreed]                 = useState(false);
   const [upgradeTargetTier, setUpgradeTargetTier]         = useState("pro");
+  const [upgradeInterval, setUpgradeInterval]             = useState("month");
+  const [upgradeCommunity, setUpgradeCommunity]           = useState(null);
+  const [upgradeTrial, setUpgradeTrial]                   = useState(false);
   const [pdfPreviewUrl, setPdfPreviewUrl]                 = useState(null);
   const [toast, setToast]                                 = useState(null);
   const savedScrollY = useRef(0);
@@ -188,6 +201,22 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
     localStorage.setItem("backer_badge_2026_09", "1");
   }, [entered, profileLoading, profile?.legacy_unlimited_invoices]);
 
+  // One-time notice when a free Pro trial runs out: the old no-card trial
+  // (migration 024), or a card trial cancelled before its first charge. Without
+  // it, Send and the logo would just lock one morning and read as a bug: the
+  // exact worry migration 018 raised about time-limited Pro access.
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!entered || profileLoading || !userId || !profile?.pro_trial_ended) return;
+    const key = `trial_ended_notice_${userId}`;
+    if (localStorage.getItem(key)) return;
+    showToast(
+      "Your free Pro trial has ended. You're back on the Free plan, and all your invoices are still here.",
+      "promo"
+    );
+    localStorage.setItem(key, "1");
+  }, [entered, profileLoading, session?.user?.id, profile?.pro_trial_ended]);
+
   // Lock body scroll when any modal is open
   useEffect(() => {
     const anyOpen = showForm || showProfileModal || showHelp || showBilling || !!legal || !!upgradeLegal
@@ -225,6 +254,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
       const p = await fetchProfile();
       if (p?.tier === "pro" || p?.tier === "voice") {
         posthog.capture("plan_upgraded", { plan: p.tier, invoice_count: receipts.length });
+        // The webhook records stripe_trial_ends_at when the checkout started
+        // the card trial, the free first month (migration 026).
+        if (p.stripe_trial_ends_at) trackTrialStarted("checkout");
         setProfile(p);
         clearInterval(interval);
         if (session?.user?.id) {
@@ -253,11 +285,70 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
     }
   }
 
-  function openUpgradeConfirm(tier) {
+  // communityGroup: set only when PlansModal's Community discount claim was
+  // complete (group picked and "I confirm I qualify" ticked), else null.
+  // The trial flag is fixed here, when the consent screen opens, so the
+  // screen the person agrees to and the checkout request say the same thing
+  // (stripe-checkout refuses if its own eligibility check disagrees).
+  function openUpgradeConfirm(tier, interval = "month", communityGroup = null) {
     setUpgradeTargetTier(tier);
+    setUpgradeInterval(interval);
+    setUpgradeCommunity(communityGroup);
+    setUpgradeTrial(tier === "pro" && !!profile?.trial_available);
     setUpgradeAgreed(false);
     setShowUpgradeConfirm(true);
   }
+
+  // Continue to Payment on the consent screen: the only place the app sends
+  // anyone to Stripe.
+  function handleConfirmCheckout() {
+    setShowUpgradeConfirm(false);
+    startCheckout(upgradeTargetTier, profile?.currency, upgradeInterval, upgradeCommunity, upgradeTrial).catch(async (err) => {
+      if (err?.code === "TRIAL_CHANGED") {
+        // The trial became available or was used since the profile loaded.
+        // Reload it and show the plans again, so the next consent screen
+        // has the right terms.
+        const fresh = await fetchProfile().catch(() => null);
+        if (fresh?.user_id) setProfile(fresh);
+        showToast(err.message);
+        setShowPlansModal(true);
+        return;
+      }
+      showToast("Couldn't open checkout. Try again.");
+    });
+  }
+
+  // Every locked Pro control (features/billing/ProLock.jsx) ends up here, via
+  // the onUpgradeClick prop: one event name with a distinct source per
+  // control, then the plans, which offer the free trial first when the
+  // account can still start one. A click event can arrive in place of a
+  // source string from older callers, so only a string counts.
+  function promptUpgrade(source) {
+    posthog.capture("upgrade prompt shown", { source: typeof source === "string" ? source : "unspecified" });
+    setShowPlansModal(true);
+  }
+
+  // "Get your first month free" in Billing. The card trial starts at Stripe
+  // Checkout, so this only opens the plans (monthly or yearly, Community
+  // discount), then the consent screen, the same path as every other way to
+  // Stripe.
+  function openTrialFlow(source) {
+    posthog.capture("trial cta clicked", { location: typeof source === "string" ? source : "unspecified" });
+    setShowBilling(false);
+    setShowPlansModal(true);
+  }
+
+  // Someone chose Pro on the landing page (AuthContext planIntent). Once they
+  // are in, past the first-time consent screen, open the plans for them. The
+  // first-run tour waits for another time (Help can show it again), so two
+  // dialogs never compete.
+  useEffect(() => {
+    if (!planIntent || !entered || !session || profileLoading || showConsent) return;
+    setPlanIntent("");
+    setShowWelcome(false);
+    posthog.capture("upgrade prompt shown", { source: "landing" });
+    setShowPlansModal(true);
+  }, [planIntent, entered, session, profileLoading, showConsent]);
 
   async function handleExport() {
     try {
@@ -277,6 +368,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
                      : "Good evening";
   const greetingName = profile?.business_name || userEmail.split("@")[0] || "";
   const greeting     = greetingName ? `${salutation}, ${greetingName}` : salutation;
+  // Today's date and the plain-English money line at the top of the list.
+  const today        = localDay(new Date());
+  const moneyLine    = moneySummary(receipts, today);
 
   // ─── EARLY RETURNS ──────────────────────────────────────────────────────────
 
@@ -299,28 +393,21 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
             setEntered(true);
             if (!session) setShowAuthModal(true);
           }}
-          onEnterPro={() => {
-            posthog.capture("upgrade prompt shown", { source: "landing", tier: "pro" });
-            proIntentRef.current = "pro";
+          onStartTrial={() => {
+            // Pro on the landing page: sign up (or in), then the plans and the
+            // consent screen open in the app (planIntent). Nothing goes to
+            // Stripe from here.
+            posthog.capture("trial cta clicked", { location: "landing_pricing" });
+            setPlanIntent("pro");
             localStorage.setItem("app_entered", "1");
             setEntered(true);
-            if (session) { startCheckout("pro", preferredCurrency).catch(() => showToast("Couldn't open checkout. Try again.")); }
-            else         { setShowAuthModal(true); }
-          }}
-          onEnterVoice={() => {
-            posthog.capture("upgrade prompt shown", { source: "landing", tier: "voice" });
-            // Store intent so checkout fires immediately after sign-up if not yet signed in.
-            proIntentRef.current = "voice";
-            localStorage.setItem("app_entered", "1");
-            setEntered(true);
-            if (session) { startCheckout("voice", preferredCurrency).catch(() => showToast("Couldn't open checkout. Try again.")); }
-            else         { setShowAuthModal(true); }
+            if (!session) { setAuthModalMode("signup"); setShowAuthModal(true); }
           }}
         />
         {showAuthModal && (
           <AuthModal
             initialMode={authModalMode}
-            onBack={() => { setShowAuthModal(false); localStorage.removeItem("app_entered"); setEntered(false); }}
+            onBack={() => { setShowAuthModal(false); setPlanIntent(""); localStorage.removeItem("app_entered"); setEntered(false); }}
             onClose={() => setShowAuthModal(false)}
           />
         )}
@@ -346,6 +433,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
         setPalette={setPalette}
         setShowPlansModal={(v) => { if (v) posthog.capture("upgrade prompt shown", { source: "topbar" }); setShowPlansModal(v); }} setShowProfileModal={setShowProfileModal}
         setShowReferralModal={setShowReferralModal}
+        setShowBilling={setShowBilling} setShowHelp={setShowHelp} setShowTrash={setShowTrash}
+        userId={session?.user?.id} accountCreatedAt={session?.user?.created_at}
+        onUpgradeClick={promptUpgrade}
       />
 
       <AppSidebar
@@ -354,6 +444,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
         profile={profile} isFreeTier={isFreeTier && !isGrandfathered} atFreeLimit={atFreeLimit} monthlyInvoiceCount={monthlyInvoiceCount}
         setShowProfileModal={setShowProfileModal} openNewReceipt={openNewReceipt}
         setShowBilling={setShowBilling} setLegal={setLegal} setShowHelp={setShowHelp} setShowTrash={setShowTrash}
+        onOpenTaxSummary={() => setShowTaxSummary(true)} onUpgradeClick={promptUpgrade}
+        onOpenInsights={() => setShowInsights(true)}
+        onOpenExpenses={() => setShowExpenses(true)}
       />
 
       {/* ── MAIN ── toolbar greeting + receipt grid + detail panel */}
@@ -387,12 +480,20 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
               if (!e.target.closest(".receipt-card")) setSelected(null);
             }}
           >
+            <HomeScreenTip invoiceCount={receipts.length} />
+            {moneyLine && filter === "ALL" && (
+              <p className="money-summary">
+                {moneyLine.owed}{moneyLine.late && <> <span className="money-summary-late">{moneyLine.late}</span></>}
+              </p>
+            )}
             <InvoiceGrid
+              today={today}
               viewMode={invoiceView}
               loading={loading} filtered={filtered} selectedReceipt={selectedReceipt}
               swipedId={swipedId} setSwipedId={setSwipedId}
               handleDelete={handleDelete} selectFull={selectFull}
               openEditReceipt={openEditReceipt}
+              emptyHint={receipts.length === 0 ? "Your invoices and quotes will show up here. Use New invoice to make your first one, it takes about a minute." : null}
             />
           </div>
           <InvoiceDetail
@@ -400,6 +501,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
             setSelected={setSelected} openEditReceipt={openEditReceipt}
             handleDelete={handleDelete} handleStatusChange={handleStatusChange} handleConvertQuote={handleConvertQuote}
             setPdfPreviewUrl={setPdfPreviewUrl} showToast={showToast}
+            onUpgradeClick={promptUpgrade}
           />
         </div>
       </main>
@@ -416,7 +518,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
           profile={profile}
           userEmail={userEmail}
           onLogoUpdate={(url) => setProfile((p) => ({ ...p, logo_url: url }))}
-          onUpgradeClick={() => { posthog.capture("upgrade prompt shown", { source: "logo_gate_form" }); openUpgradeConfirm("pro"); }}
+          onUpgradeClick={promptUpgrade}
           onSubmit={handleSaveReceipt}
           onClose={handleDismissForm}
         />
@@ -434,13 +536,13 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
 
       {/* Help */}
       {showHelp && (
-        <HelpModal onClose={() => setShowHelp(false)} onLegal={setLegal} />
+        <HelpModal onClose={() => setShowHelp(false)} onLegal={setLegal} onShowTutorial={() => setShowWelcome(true)} aiTester={!!profile?.ai_tester} />
       )}
 
 
       {/* Billing */}
       {showBilling && (
-        <BillingModal profile={profile} onClose={() => setShowBilling(false)} onUpgrade={() => { posthog.capture("upgrade prompt shown", { source: "billing" }); setShowPlansModal(true); }} />
+        <BillingModal profile={profile} onClose={() => setShowBilling(false)} onUpgrade={() => { posthog.capture("upgrade prompt shown", { source: "billing" }); setShowPlansModal(true); }} onStartTrial={openTrialFlow} />
       )}
 
       {/* Profile / settings */}
@@ -450,20 +552,19 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
           userEmail={session?.user?.email}
           onSave={(p) => setProfile(p)}
           onClose={() => setShowProfileModal(false)}
-          onUpgradeClick={() => { posthog.capture("upgrade prompt shown", { source: "logo_gate_profile" }); setShowProfileModal(false); setShowPlansModal(true); }}
+          onUpgradeClick={(source) => { setShowProfileModal(false); promptUpgrade(source); }}
           onExport={handleExport}
         />
       )}
 
-      {/* Plans (choose Pro or Voice AI) */}
+      {/* Plans (Free and Pro) */}
       {showPlansModal && (
         <PlansModal
           profile={profile}
           darkMode={darkMode}
           currency={profile?.currency || preferredCurrency}
           onClose={() => setShowPlansModal(false)}
-          onSelectPro={()   => { posthog.capture("plan card clicked", { plan: "pro" });   notifyInterest("pro");   setShowPlansModal(false); openUpgradeConfirm("pro");   }}
-          onSelectVoice={()  => { posthog.capture("plan card clicked", { plan: "voice" }); notifyInterest("voice"); setShowPlansModal(false); openUpgradeConfirm("voice"); }}
+          onSelectPro={(interval, group) => { posthog.capture("plan card clicked", { plan: "pro", interval, community_group: group, trial: !!profile?.trial_available }); notifyInterest("pro"); setShowPlansModal(false); openUpgradeConfirm("pro", interval, group); }}
         />
       )}
 
@@ -471,10 +572,13 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
       {showUpgradeConfirm && (
         <UpgradeConfirmModal
           targetTier={upgradeTargetTier}
+          interval={upgradeInterval}
+          communityGroup={upgradeCommunity}
+          trial={upgradeTrial}
           agreed={upgradeAgreed}
           onAgreeChange={(e) => setUpgradeAgreed(e.target.checked)}
           onClose={() => setShowUpgradeConfirm(false)}
-          onConfirm={() => { setShowUpgradeConfirm(false); startCheckout(upgradeTargetTier, profile?.currency).catch(() => showToast("Couldn't open checkout. Try again.")); }}
+          onConfirm={handleConfirmCheckout}
           onOpenLegal={(type) => setUpgradeLegal(type)}
         />
       )}
@@ -497,11 +601,18 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
         />
       )}
 
-      {/* Welcome (new user, shown once). Waits for consent so two dialogs
-          never compete for focus, and for the profile so it does not flash
-          up for a frame before the consent screen. */}
+      {/* First-run tutorial (new user, shown once, or again from Help). Waits
+          for consent so two dialogs never compete for focus, and for the
+          profile so it does not flash up for a frame before the consent
+          screen. Its action buttons close it before opening their screen. */}
       {showWelcome && session && !profileLoading && !showConsent && (
-        <WelcomeModal onClose={() => setShowWelcome(false)} />
+        <Tutorial
+          profile={profile}
+          onClose={() => setShowWelcome(false)}
+          onOpenProfile={() => setShowProfileModal(true)}
+          onNewInvoice={() => openNewReceipt()}
+          onSeePlans={() => { posthog.capture("upgrade prompt shown", { source: "tutorial" }); setShowPlansModal(true); }}
+        />
       )}
 
       {/* Legal (terms / privacy). Rendered after everything that can open
@@ -519,8 +630,42 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
         />
       )}
 
+      {/* GST/HST summary (Pro). Free users are sent to the plans from the
+          sidebar, so the upgrade here only shows if Pro lapses while open. */}
+      {showTaxSummary && (
+        <TaxSummaryModal
+          profile={profile}
+          onClose={() => setShowTaxSummary(false)}
+          onUpgrade={() => { setShowTaxSummary(false); promptUpgrade("tax summary"); }}
+        />
+      )}
+
+      {/* Insights (Pro). Free users see a labelled Example preview with
+          the way to upgrade, so it opens for everyone. */}
+      {showInsights && (
+        <InsightsModal
+          receipts={receipts} loading={loading} profile={profile}
+          onClose={() => setShowInsights(false)}
+          onUpgrade={(source) => { setShowInsights(false); promptUpgrade(source); }}
+          onNewInvoice={() => { setShowInsights(false); openNewReceipt(); }}
+          onProfileChange={setProfile}
+          handleStatusChange={handleStatusChange}
+          showToast={showToast}
+        />
+      )}
+
+      {/* Expenses (adding and editing is Pro). Opens for everyone so saved
+          expenses stay viewable and downloadable after a plan ends. */}
+      {showExpenses && (
+        <ExpensesModal
+          profile={profile}
+          onClose={() => setShowExpenses(false)}
+          onUpgradeClick={(source) => { setShowExpenses(false); promptUpgrade(source); }}
+        />
+      )}
+
       {/* Upgrade thanks (post-checkout, shown once) */}
-      {showUpgradeThanks && <UpgradeThanksModal onClose={() => setShowUpgradeThanks(false)} />}
+      {showUpgradeThanks && <UpgradeThanksModal profile={profile} onClose={() => setShowUpgradeThanks(false)} />}
 
       {/* Feedback button: floating bottom-right, authenticated users only */}
       {session && (
@@ -598,7 +743,7 @@ function PdfPreview({ url, onClose }) {
   return (
     <div {...dialogProps} style={{ position: "fixed", inset: 0, zIndex: 600, display: "flex", flexDirection: "column", background: "#000", paddingTop: "env(safe-area-inset-top)" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", background: "var(--surface)", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
-        <span id={titleId} style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--text-dim)" }}>PDF Preview</span>
+        <span id={titleId} style={{ fontFamily: "var(--mono)", fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--text-dim)" }}>PDF Preview</span>
         <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose}>Close</button>
       </div>
       <iframe src={url} title="PDF Preview" style={{ flex: 1, border: "none", width: "100%" }} />

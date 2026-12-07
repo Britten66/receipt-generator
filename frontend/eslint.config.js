@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // public/ocr holds the vendored, minified tesseract.js files (see its LICENSE.md).
+  globalIgnores(['dist', 'public/ocr']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

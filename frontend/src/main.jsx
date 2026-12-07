@@ -31,7 +31,7 @@ function ErrorFallback() {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100vh", fontFamily: "monospace", color: "#5a5752", gap: 16 }}>
       <p style={{ fontSize: 13, letterSpacing: "0.08em" }}>Something went wrong. Please reload the page.</p>
-      <button onClick={() => window.location.reload()} style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", padding: "8px 18px", cursor: "pointer", background: "#1e1c18", color: "#f5f4f0", border: "none" }}>
+      <button onClick={() => window.location.reload()} style={{ fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", padding: "8px 18px", cursor: "pointer", background: "#1e1c18", color: "#f5f4f0", border: "none" }}>
         Reload
       </button>
     </div>

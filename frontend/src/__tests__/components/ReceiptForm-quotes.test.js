@@ -43,6 +43,7 @@ import ReceiptForm from "../../features/invoices/ReceiptForm";
 vi.mock("../../api/profile", () => ({ saveProfile: vi.fn() }));
 vi.mock("../../api/uploadLogo", () => ({ uploadLogo: vi.fn() }));
 vi.mock("../../api/aiParse", () => ({
+  AI_TEXT_MAX: 1000,
   parseText: vi.fn(),
   parseAudio: vi.fn(),
   mapParsedToForm: vi.fn(),

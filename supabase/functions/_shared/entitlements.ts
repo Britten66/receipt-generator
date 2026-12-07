@@ -3,7 +3,8 @@
 // overlays tier for the frontend.
 //
 // Paid access = a paying tier (pro or voice) OR an active temporary Pro grant
-// (referral reward, migration 012). legacy_unlimited_invoices is NOT paid
+// (referral reward, migration 012, or the 14-day trial, migration 024, which
+// extends the same pro_grant_until column). legacy_unlimited_invoices is NOT paid
 // access: it only exempts grandfathered users from the free invoice cap (018).
 
 export interface EntitlementProfile {

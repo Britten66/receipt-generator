@@ -37,7 +37,12 @@ const SEO_PAGES = [
   { path: "/free-invoice-generator.html",        title: /free invoice generator/i },
   { path: "/how-to-invoice-clients.html",        title: /how to invoice clients/i },
   { path: "/invoice-simple-alternative.html",    title: /invoice simple alternative/i },
-  { path: "/voice-invoicing.html",               title: /voice invoice generator/i },
+  { path: "/voice-invoicing.html",               title: /voice invoicing \(closed test/i },
+  { path: "/community-discount.html",            title: /community discount/i },
+  { path: "/trades-discount.html",               title: /trades and apprentices discount/i },
+  { path: "/firefighter-discount.html",          title: /firefighter discount/i },
+  { path: "/first-responder-discount.html",      title: /first responder discount/i },
+  { path: "/healthcare-worker-discount.html",    title: /healthcare worker discount/i },
 ];
 
 for (const { path, title } of SEO_PAGES) {

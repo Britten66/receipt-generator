@@ -143,7 +143,7 @@ export default function CookieBanner() {
         {customizing ? (
           <button type="button" className="cb-btn" onClick={() => decide(analytics)}>Save choices</button>
         ) : (
-          <button type="button" className="cb-btn" onClick={() => setCustomizing(true)}>Customize</button>
+          <button type="button" className="cb-btn cb-btn-link" onClick={() => setCustomizing(true)}>Customize</button>
         )}
         {stored && (
           <button type="button" className="cb-btn cb-btn-plain" onClick={close}>Close</button>

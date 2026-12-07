@@ -1,0 +1,343 @@
+/*
+  Insights view. Uses the app's theme tokens only, so light, dark and custom
+  palettes all work. Square corners, 1px borders, no shadows, mono for
+  labels and numbers, nothing under 12px. One column on phones.
+*/
+
+.insights-modal {
+  max-width: 880px;
+}
+
+.insights-body {
+  gap: 16px;
+}
+
+.insights-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.insights-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--voided);
+}
+
+/* Currency picker, only when the account uses more than one. */
+.insights-currency {
+  display: grid;
+  gap: 6px;
+  max-width: 320px;
+}
+
+/* Headline numbers: the sidebar's stat blocks in a bordered row. */
+.insights-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.insights-stat {
+  padding: 10px 12px;
+}
+
+.insights-stat + .insights-stat {
+  border-left: 1px solid var(--border-light);
+}
+
+/* Sections */
+.insights-section {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.insights-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.insights-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* Chart. Chart.js sizes the canvas to this box. */
+.insights-chart {
+  min-width: 0;
+}
+
+.insights-chart-box {
+  position: relative;
+  height: 240px;
+  width: 100%;
+}
+
+/* Insight cards */
+.insights-cards {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.insights-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-left: 2px solid var(--accent);
+  background: var(--surface);
+}
+
+.insights-card-label {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.insights-card-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+/* Overdue list */
+.insights-overdue {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.insights-overdue-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.insights-overdue-row:first-child {
+  padding-top: 0;
+}
+
+.insights-overdue-main,
+.insights-overdue-figures {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.insights-overdue-figures {
+  text-align: right;
+}
+
+.insights-overdue-client {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.insights-overdue-meta,
+.insights-overdue-late {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.insights-overdue-late {
+  color: var(--voided);
+}
+
+.insights-overdue-amount {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The action sits on its own line under the invoice, full width. */
+.insights-reminder-btn,
+.insights-reminder-form {
+  grid-column: 1 / -1;
+}
+
+.insights-reminder-btn {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.insights-reminder-form {
+  display: grid;
+  gap: 8px;
+}
+
+.insights-reminder-confirm {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.insights-reminder-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.insights-reminder-actions .btn {
+  flex: 1;
+  min-height: 44px;
+}
+
+.insights-show-all {
+  justify-self: start;
+  min-height: 44px;
+}
+
+/* Automatic reminders offer */
+.insights-auto {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.insights-auto-title {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.insights-auto-btn {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.insights-auto-done {
+  margin: 4px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* Empty state for a brand-new account */
+.insights-empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.insights-empty p {
+  margin: 0;
+}
+
+.insights-empty .btn {
+  min-height: 44px;
+}
+
+/* Free preview */
+.insights-example-banner {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.insights-example-banner p {
+  margin: 0;
+}
+
+.insights-example-banner .btn {
+  min-height: 44px;
+}
+
+.insights-example {
+  display: grid;
+  gap: 16px;
+}
+
+.insights-example-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: var(--surface-2);
+}
+
+@media (max-width: 768px) {
+  .insights-body {
+    padding: 16px;
+  }
+
+  .insights-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Two by two: a left rule between columns, a top rule between rows. */
+  .insights-stat + .insights-stat {
+    border-left: none;
+  }
+  .insights-stat:nth-child(even) {
+    border-left: 1px solid var(--border-light);
+  }
+  .insights-stat:nth-child(n + 3) {
+    border-top: 1px solid var(--border-light);
+  }
+
+  .insights-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .insights-chart-box {
+    height: 200px;
+  }
+
+  .insights-section {
+    padding: 10px;
+  }
+}

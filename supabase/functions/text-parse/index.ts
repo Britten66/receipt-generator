@@ -1,7 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { captureWithConsent } from "../_shared/posthog.ts";
-const DAILY_LIMIT = 20; // shared with voice-parse
+import { AI_CLOSED_TEST_MESSAGE, aiLimitMessage, isAiTester, recordAiFill } from "../_shared/aiUsage.ts";
+const MAX_TEXT_CHARS = 1000;
+// Typed AI fill is part of Pro. The daily cap (20 typed fills) lives in
+// _shared/aiUsage.ts, next to the spoken one.
 Deno.serve(async (req)=>{
   const origin = req.headers.get("Origin");
   const corsHeaders = getCorsHeaders(origin);
@@ -15,8 +18,8 @@ Deno.serve(async (req)=>{
     headers: corsHeaders
   });
   // Auth: verify JWT using user-scoped client
-  const supabase = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_ANON_KEY"), {
-    global: { headers: { Authorization: req.headers.get("Authorization") } }
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization")! } }
   });
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
@@ -25,42 +28,35 @@ Deno.serve(async (req)=>{
   }
 
   // Use service role client to fetch profile: bypasses RLS, safe because user is already verified above
-  const adminClient = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), {
+  const adminClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false }
   });
-  const { data: profile, error: profileError } = await adminClient.from("profiles").select("tier, business_name").eq("user_id", user.id).single();
+  // Who may use AI fill-in is decided by isAiTester below (closed test).
+  const { data: profile, error: profileError } = await adminClient.from("profiles").select("tier, pro_grant_until, business_name, currency").eq("user_id", user.id).single();
   console.log("tier-check:", user.id, "tier:", profile?.tier, "err:", profileError?.message);
-  const tier = profile?.tier ?? "free";
-
-  // Free tier has no text AI access
-  if (tier === "free") {
-    return new Response(JSON.stringify({ error: "Text AI requires the Pro plan or higher." }), { status: 403, headers: corsHeaders });
+  // AI fill-in is a closed test, not part of Pro (_shared/aiUsage.ts isAiTester).
+  if (!isAiTester(user.id, profile?.tier)) {
+    return new Response(JSON.stringify({ error: AI_CLOSED_TEST_MESSAGE }), { status: 403, headers: corsHeaders });
   }
 
-  // Rate limiting by tier: skip for admins
+  // Daily cap on typed fills, the same for every paid account, insert-then-
+  // count (see _shared/aiUsage.ts) so parallel requests can't slip past it.
+  // Resets at midnight UTC. Admins skip it.
   const adminIds = (Deno.env.get("ADMIN_USER_IDS") ?? "").split(",").map(s => s.trim()).filter(Boolean);
   const isAdmin = adminIds.includes(user.id);
   const today = new Date().toISOString().slice(0, 10);
 
   if (!isAdmin) {
-    if (tier === "pro") {
-      // Pro tier: 15 text parses per day, resets at midnight UTC.
-      // Insert-then-count to bound concurrent overshoot on the Groq bill.
-      // See send-invoice for the full rationale.
-      const { error: insertError } = await supabase.from("voice_usage").insert({ user_id: user.id, date: today });
-      if (insertError) {
-        console.error("voice_usage insert failed:", insertError);
-        return new Response(JSON.stringify({ error: "Rate limit check failed" }), { status: 500, headers: corsHeaders });
-      }
-      const { count } = await supabase.from("voice_usage").select("*", { count: "exact", head: true })
-        .eq("user_id", user.id).eq("date", today);
-      if ((count ?? 0) > 15) {
-        return new Response(JSON.stringify({
-          error: "Daily AI limit reached. Try again tomorrow."
-        }), { status: 429, headers: corsHeaders });
-      }
+    const usage = await recordAiFill(supabase, user.id, "text", today);
+    if (!usage.ok) {
+      console.error("voice_usage check failed:", usage.error);
+      return new Response(JSON.stringify({ error: "Rate limit check failed" }), { status: 500, headers: corsHeaders });
     }
-    // Voice AI tier: unlimited text parsing, logged at the bottom for analytics
+    if (usage.overLimit) {
+      return new Response(JSON.stringify({
+        error: aiLimitMessage("text")
+      }), { status: 429, headers: corsHeaders });
+    }
   }
   const groqKey = Deno.env.get("GROQ_API_KEY");
   if (!groqKey) return new Response(JSON.stringify({
@@ -87,6 +83,16 @@ Deno.serve(async (req)=>{
       error: "No text provided."
     }), {
       status: 422,
+      headers: corsHeaders
+    });
+  }
+  // Every fill is a paid model call, so a description is a few sentences, not
+  // a document. The app stops at the same length (api/aiParse.js AI_TEXT_MAX).
+  if (text.length > MAX_TEXT_CHARS) {
+    return new Response(JSON.stringify({
+      error: "That's too long. Describe the job in a few sentences."
+    }), {
+      status: 413,
       headers: corsHeaders
     });
   }
@@ -232,14 +238,8 @@ Examples:
       headers: corsHeaders
     });
   }
-  // Log usage for Voice tier (Pro already inserted up front for the rate-limit check).
-  // Admins are never logged.
-  if (!isAdmin && tier !== "pro") {
-    supabase.from("voice_usage").insert({
-      user_id: user.id,
-      date: today
-    }).then(()=>{});
-  }
+  // Usage was already recorded up front by recordAiFill, for every paid
+  // account, so there is nothing more to log here.
 
   await captureWithConsent(adminClient, user.id, {
     event: "text parse completed",

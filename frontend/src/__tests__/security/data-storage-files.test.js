@@ -58,8 +58,9 @@ describe("Voice recording cleanup", () => {
   });
 
   it("the tier check and the daily rate limit are inside the try, so their early returns clean up", () => {
-    const tierCheck = handler.indexOf('profile?.tier !== "voice"');
-    const rateLimit = handler.indexOf("Daily voice parsing limit reached");
+    // AI fill-in is a closed test (isAiTester), with a daily cap.
+    const tierCheck = handler.indexOf("!isAiTester(user.id, profile?.tier)");
+    const rateLimit = handler.indexOf('aiLimitMessage("voice")');
     expect(tierCheck).toBeGreaterThan(tryAt);
     expect(rateLimit).toBeGreaterThan(tryAt);
     expect(rateLimit).toBeLessThan(finallyAt);

@@ -140,6 +140,10 @@ Deno.serve(async (req) => {
   // Parse as local midnight, not UTC midnight, so any timezone west of UTC does not drop a day.
   const dateStr = date ? new Date(date + "T00:00:00").toLocaleDateString("en-CA") : "";
   const validUntilStr = isQuote && due_by ? new Date(due_by + "T00:00:00").toLocaleDateString("en-CA") : "";
+  // "Sent via InvoicePrepper" is free-tier branding. Paid senders get an email
+  // that carries only their own business. Sending is Pro-only, so in practice
+  // the line shows only when an admin sends from an account without Pro.
+  const showBranding = !isPro;
 
   const itemRows = ((line_items as Array<{ description: string; quantity: number; unit_price: number; total: number }>) ?? [])
     .map((li) => `
@@ -198,8 +202,8 @@ Deno.serve(async (req) => {
       ${safe.notes ? `<div style="margin-top:20px;font-size:11px;color:#908e8a;border-top:1px solid #e8e6e1;padding-top:16px;"><strong>Note:</strong> ${safe.notes}</div>` : ""}
       ${safePaymentUrl ? `<div style="text-align:center;margin-top:24px;"><a href="${safePaymentUrl}" style="display:inline-block;background:#1e1c18;color:#fff;text-decoration:none;padding:12px 28px;font-size:13px;font-weight:600;letter-spacing:0.04em;">Pay Now</a></div>` : ""}
     </div>
-    <div style="background:#f5f4f0;padding:10px 28px 6px;text-align:center;font-size:9px;color:#c4c0b8;">${isQuote ? `This is a quote, not a request for payment. Quote ID: #${safe.receipt_number}` : `This is an automatically generated invoice. Invoice ID: #${safe.receipt_number}`}</div>
-    <div style="background:#f5f4f0;padding:0 28px 16px;text-align:center;font-size:10px;color:#b4afa5;">Sent via <a href="https://invoiceprepper.com" style="color:#908e8a;text-decoration:none;font-weight:600;">InvoicePrepper</a></div>
+    <div style="background:#f5f4f0;padding:10px 28px ${showBranding ? "6px" : "16px"};text-align:center;font-size:9px;color:#c4c0b8;">${isQuote ? `This is a quote, not a request for payment. Quote ID: #${safe.receipt_number}` : `This is an automatically generated invoice. Invoice ID: #${safe.receipt_number}`}</div>
+    ${showBranding ? `<div style="background:#f5f4f0;padding:0 28px 16px;text-align:center;font-size:10px;color:#b4afa5;">Sent via <a href="https://invoiceprepper.com" style="color:#908e8a;text-decoration:none;font-weight:600;">InvoicePrepper</a></div>` : ""}
   </div>
 </body></html>`;
 
@@ -234,6 +238,24 @@ Deno.serve(async (req) => {
   if (!sendResult.ok) {
     console.error("Resend error:", sendResult.error);
     return new Response(JSON.stringify({ error: sendResult.error ?? `Failed to send ${docLabel.toLowerCase()}` }), { status: 500, headers: corsHeaders });
+  }
+
+  // Remember who this invoice went to: automatic reminders (send-reminders)
+  // only ever go to this address, so only emailed invoices get them.
+  //  - Service role, because users can't write receipts directly (migration
+  //    021). Still scoped to the caller's own row.
+  //  - Invoices only. If a quote's recipient were stored, converting the quote
+  //    would hand that address to an invoice nobody ever emailed.
+  //  - After the send, and a failure here is only logged: the email already
+  //    went, and an error would make the user send it twice.
+  if (!isQuote) {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+      auth: { persistSession: false },
+    });
+    const { error: recordError } = await admin.from("receipts")
+      .update({ last_sent_to: to })
+      .eq("id", receipt_id).eq("user_id", user.id);
+    if (recordError) console.error("send-invoice: could not record last_sent_to", recordError.message);
   }
 
   await captureWithConsent(supabase, user.id, {

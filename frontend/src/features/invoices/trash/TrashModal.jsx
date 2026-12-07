@@ -27,7 +27,7 @@ export default function TrashModal({ onClose, showToast, onRestored }) {
             </div>
           ) : (
             <>
-              <div style={{ padding: "10px 16px 6px", fontSize: 10, color: "var(--text-muted)", letterSpacing: "0.08em", borderBottom: "1px solid var(--border-light)" }}>
+              <div style={{ padding: "10px 16px 6px", fontSize: 12, color: "var(--text-muted)", letterSpacing: "0.08em", borderBottom: "1px solid var(--border-light)" }}>
                 Deleted invoices stay here until you restore them or delete them permanently.
               </div>
               {deleted.map((r) => (
@@ -40,20 +40,20 @@ export default function TrashModal({ onClose, showToast, onRestored }) {
                   }}
                 >
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--text)", letterSpacing: "0.06em" }}>
+                    <div style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--text)", letterSpacing: "0.06em" }}>
                       {r.receipt_number}
                     </div>
-                    <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {r.customer_name} · {fmt(r.total, r.currency)}
                     </div>
-                    <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>
+                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
                       Deleted {new Date(r.deleted_at).toLocaleDateString("en-CA")}
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                     <button
                       className="btn btn-ghost"
-                      style={{ fontSize: 10, padding: "5px 10px" }}
+                      style={{ fontSize: 12, padding: "5px 10px" }}
                       onClick={() => handleRestore(r.id)}
                       aria-label={`Restore invoice ${r.receipt_number}`}
                       disabled={!!working}
@@ -62,7 +62,7 @@ export default function TrashModal({ onClose, showToast, onRestored }) {
                     </button>
                     <button
                       className="btn btn-danger"
-                      style={{ fontSize: 10, padding: "5px 10px" }}
+                      style={{ fontSize: 12, padding: "5px 10px" }}
                       onClick={() => handlePurge(r.id, r.receipt_number)}
                       aria-label={`Delete invoice ${r.receipt_number} permanently`}
                       disabled={!!working}

@@ -24,6 +24,13 @@ import { supabase } from "../../lib/supabase";
 import LegalModal from "./LegalModal";
 import { useDialog } from "../../lib/useDialog";
 import { openCookieSettings } from "../consent/consentStore";
+import { ProLockedButton } from "../billing/ProLock";
+import { hasProAccess } from "../billing/proAccess";
+
+// Shown under the automatic reminders switch. Must match the schedule in
+// supabase/functions/_shared/reminders.ts (3 days, weekly, 3 reminders).
+const AUTO_REMINDER_SCHEDULE =
+  "Sent 3 days after the due date, then once a week, up to 3 reminders. Only for invoices you emailed from InvoicePrepper, and they stop when you mark the invoice paid.";
 
 export default function ProfileModal({ profile, userEmail, onSave, onClose, onUpgradeClick, onExport }) {
   const { dialogProps, titleId } = useDialog(onClose);
@@ -72,9 +79,10 @@ export default function ProfileModal({ profile, userEmail, onSave, onClose, onUp
 
   const [form, setForm] = useState(getInitialForm());
 
-  // voiceReadback: persisted in localStorage. Default on. Toggled instantly (no Save needed).
+  // voiceReadback: persisted in localStorage. Off unless turned on here (it
+  // reads the client's name aloud). Toggled instantly (no Save needed).
   const [voiceReadback, setVoiceReadback] = useState(
-    () => localStorage.getItem("voice_readback") !== "0"
+    () => localStorage.getItem("voice_readback") === "1"
   );
 
   function toggleVoiceReadback() {
@@ -97,6 +105,31 @@ export default function ProfileModal({ profile, userEmail, onSave, onClose, onUp
 
   // legal: either "terms" or "privacy" when a legal modal is open, or null when closed
   const [legal, setLegal] = useState(null);
+
+  // autoRemindersError: true when saving the automatic reminders switch failed
+  const [autoRemindersError, setAutoRemindersError] = useState(false);
+
+  /*
+    handleAutoRemindersChange(): saves the automatic reminders switch straight
+    away, like "Email me a copy". If the server doesn't keep the change, the
+    switch flips back and says so, so it never shows a setting that isn't saved.
+  */
+  async function handleAutoRemindersChange(event) {
+    const next = event.target.checked;
+    setAutoRemindersError(false);
+    onSave({ ...profile, auto_reminders_enabled: next });
+    let saved = false;
+    try {
+      const result = await saveProfile({ auto_reminders_enabled: next });
+      saved = !!result && !result.error;
+    } catch {
+      saved = false;
+    }
+    if (!saved) {
+      onSave({ ...profile, auto_reminders_enabled: !next });
+      setAutoRemindersError(true);
+    }
+  }
 
 const [logoUploading,   setLogoUploading]   = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -260,7 +293,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
   let resetPasswordElement;
   if (resetSent) {
     resetPasswordElement = (
-      <span style={{ fontSize: 10, color: "var(--paid)", letterSpacing: "0.05em" }}>
+      <span style={{ fontSize: 12, color: "var(--paid)", letterSpacing: "0.05em" }}>
         Reset link sent ✓
       </span>
     );
@@ -268,7 +301,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
     resetPasswordElement = (
       <button
         className="btn btn-ghost"
-        style={{ fontSize: 10, padding: "6px 12px", flexShrink: 0 }}
+        style={{ fontSize: 12, padding: "6px 12px", flexShrink: 0 }}
         onClick={handleResetPassword}
         disabled={resetLoading}
       >
@@ -311,11 +344,11 @@ const [logoUploading,   setLogoUploading]   = useState(false);
                 ? <img src={form.avatar_url} alt="Avatar" style={{ width: 36, height: 36, objectFit: "cover", borderRadius: "50%", border: "1px solid var(--border)" }} />
                 : <div style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--surface-2)", border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, color: "var(--text-muted)" }}>{(userEmail?.[0] ?? "?").toUpperCase()}</div>
               }
-              <button type="button" className="btn btn-ghost" style={{ fontSize: 10, padding: "6px 12px" }} onClick={() => avatarInputRef.current.click()} disabled={avatarUploading}>
+              <button type="button" className="btn btn-ghost" style={{ fontSize: 12, padding: "6px 12px" }} onClick={() => avatarInputRef.current.click()} disabled={avatarUploading}>
                 {avatarButtonLabel}
               </button>
               {form.avatar_url && (
-                <button type="button" className="btn-icon" style={{ fontSize: 11 }} onClick={async () => { setField("avatar_url", null); await saveProfile({ ...form, avatar_url: null }); onSave({ ...form, avatar_url: null }); }} aria-label="Remove avatar">✕</button>
+                <button type="button" className="btn-icon" style={{ fontSize: 12 }} onClick={async () => { setField("avatar_url", null); await saveProfile({ ...form, avatar_url: null }); onSave({ ...form, avatar_url: null }); }} aria-label="Remove avatar">✕</button>
               )}
               <input ref={avatarInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
             </div>
@@ -330,22 +363,30 @@ const [logoUploading,   setLogoUploading]   = useState(false);
                   {form.logo_url && (
                     <img src={form.logo_url} alt="Logo" style={{ height: 36, maxWidth: 80, objectFit: "contain", border: "1px solid var(--border)" }} />
                   )}
-                  <button type="button" className="btn btn-ghost" style={{ fontSize: 10, padding: "6px 12px" }} onClick={() => logoInputRef.current.click()} disabled={logoUploading}>
+                  <button type="button" className="btn btn-ghost" style={{ fontSize: 12, padding: "6px 12px" }} onClick={() => logoInputRef.current.click()} disabled={logoUploading}>
                     {logoButtonLabel}
                   </button>
                   {form.logo_url && (
-                    <button type="button" className="btn-icon" style={{ fontSize: 11 }} onClick={async () => { setField("logo_url", null); await saveProfile({ ...form, logo_url: null }); onSave({ ...form, logo_url: null }); }} aria-label="Remove logo">✕</button>
+                    <button type="button" className="btn-icon" style={{ fontSize: 12 }} onClick={async () => { setField("logo_url", null); await saveProfile({ ...form, logo_url: null }); onSave({ ...form, logo_url: null }); }} aria-label="Remove logo">✕</button>
                   )}
                   <input ref={logoInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleLogoUpload} />
                 </div>
-                <span style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
+                <span style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
                   PNG with transparent background recommended
                 </span>
               </>
             ) : (
-              <div style={{ fontSize: 11, color: "var(--text-muted)", padding: "8px 0" }}>
-                Pro feature. <button type="button" onClick={onUpgradeClick} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 11, textDecoration: "underline" }}>Upgrade to Pro</button> to add your logo to every invoice and PDF.
-              </div>
+              // Free users see the upload control in place, locked (billing/ProLock.jsx).
+              <>
+                <div role="group" aria-labelledby="profile-logo-label" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <ProLockedButton source="logo_gate_profile" onUpgrade={onUpgradeClick} style={{ fontSize: 12, padding: "6px 12px" }}>
+                    Upload Logo
+                  </ProLockedButton>
+                </div>
+                <span style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
+                  Pro puts your logo on every invoice and PDF.
+                </span>
+              </>
             )}
           </div>
 
@@ -362,7 +403,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
           <div className="field-group">
             <label className="field-label" htmlFor="profile-payment-url">Payment Link</label>
             <input id="profile-payment-url" className="field" placeholder="https://buy.stripe.com/... or paypal.me/..." value={form.payment_url} onChange={(e) => setField("payment_url", e.target.value)} />
-            <span style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
+            <span style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
               Paste your Stripe Payment Link or PayPal.me: a QR code will appear on unpaid invoices
             </span>
           </div>
@@ -397,7 +438,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
               />
             </div>
           </div>
-          <span style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
+          <span style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
             Applied to all new invoices. Leave blank for no tax.
           </span>
 
@@ -422,18 +463,21 @@ const [logoUploading,   setLogoUploading]   = useState(false);
           {/* ---- Preferences section ---- */}
           <div className="profile-section-label" style={{ marginTop: 16 }}>Preferences</div>
 
+          {/* Only for the AI fill-in closed test */}
+          {profile?.ai_tester && (
           <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", cursor: "pointer" }}>
             <input
               type="checkbox"
               checked={voiceReadback}
               onChange={toggleVoiceReadback}
-              style={{ width: 14, height: 14, accentColor: "var(--accent)", cursor: "pointer", flexShrink: 0 }}
+              style={{ width: 18, height: 18, accentColor: "var(--accent)", cursor: "pointer", flexShrink: 0 }}
             />
             <div>
-              <div style={{ fontSize: 11, color: "var(--text)", fontWeight: 500 }}>Read invoice back after AI parse</div>
-              <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>After voice or text AI fills in your invoice, the app reads it back to confirm.</div>
+              <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>Read the filled-in invoice out loud</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>After you speak or type a job, your device says who it's for and how many items. Off unless you turn it on.</div>
             </div>
           </label>
+          )}
 
           {/* Email-me-a-copy: BCCs the user on every outbound invoice so they have a paper trail.
               Default true; saved through profile PUT so it persists between sessions. */}
@@ -446,13 +490,53 @@ const [logoUploading,   setLogoUploading]   = useState(false);
                 onSave({ ...profile, copy_on_send: next });
                 await saveProfile({ copy_on_send: next });
               }}
-              style={{ width: 14, height: 14, accentColor: "var(--accent)", cursor: "pointer", flexShrink: 0 }}
+              style={{ width: 18, height: 18, accentColor: "var(--accent)", cursor: "pointer", flexShrink: 0 }}
             />
             <div>
-              <div style={{ fontSize: 11, color: "var(--text)", fontWeight: 500 }}>Email me a copy of every invoice I send</div>
-              <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>A blind copy lands in your inbox so you have a record of every invoice sent through the app.</div>
+              <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>Email me a copy of every invoice I send</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>A blind copy lands in your inbox so you have a record of every invoice sent through the app.</div>
             </div>
           </label>
+
+          {/* ---- Automatic reminders section ----
+              Pro only. Free users see the switch locked with a "Pro" label and
+              clicking it opens the plans. The lock is for clarity, not security:
+              send-reminders checks paid access every time it runs. */}
+          <div className="profile-section-label" style={{ marginTop: 16 }}>Automatic reminders</div>
+
+          {hasProAccess(profile) ? (
+            <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={profile?.auto_reminders_enabled === true}
+                onChange={handleAutoRemindersChange}
+                style={{ width: 18, height: 18, accentColor: "var(--accent)", cursor: "pointer", flexShrink: 0 }}
+              />
+              <div>
+                <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>Email clients a reminder when an invoice is overdue</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{AUTO_REMINDER_SCHEDULE}</div>
+              </div>
+            </label>
+          ) : (
+            <ProLockedButton
+              source="reminders_toggle"
+              onUpgrade={onUpgradeClick}
+              className=""
+              style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "8px 0", background: "none", border: "none", textAlign: "left", cursor: "pointer", color: "inherit", font: "inherit" }}
+            >
+              {/* Buttons may only hold inline content, so spans stand in for the checkbox and text. */}
+              <span aria-hidden="true" style={{ width: 14, height: 14, border: "1px solid var(--border)", borderRadius: 2, flexShrink: 0 }} />
+              <span style={{ display: "block", flex: 1 }}>
+                <span style={{ display: "block", fontSize: 12, color: "var(--text)", fontWeight: 500 }}>Email clients a reminder when an invoice is overdue</span>
+                <span style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{AUTO_REMINDER_SCHEDULE}</span>
+              </span>
+            </ProLockedButton>
+          )}
+          {autoRemindersError && (
+            <div role="alert" style={{ fontSize: 12, color: "var(--voided)", marginTop: 2 }}>
+              Couldn't save that change. Please try again.
+            </div>
+          )}
 
           {/* ---- Security section ---- */}
           <div className="profile-section-label" style={{ marginTop: 16 }}>Security</div>
@@ -464,38 +548,37 @@ const [logoUploading,   setLogoUploading]   = useState(false);
           */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0" }}>
             <div>
-              <div style={{ fontSize: 11, color: "var(--text)" }}>{userEmail}</div>
-              <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>Account email</div>
+              <div style={{ fontSize: 12, color: "var(--text)" }}>{userEmail}</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>Account email</div>
             </div>
             {resetPasswordElement}
           </div>
           {/* ---- Referral ---- */}
           <ReferralBlock />
 
-          {/* ---- Data (Pro+) ---- */}
-          {(profile?.tier === "pro" || profile?.tier === "voice") && (
-            <div style={{ marginTop: 20, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <div>
-                <div style={{ fontSize: 11, color: "var(--text)", fontWeight: 500 }}>Export my data</div>
-                <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>Download all invoices as a CSV. Opens in Excel and Google Sheets.</div>
-              </div>
-              <button className="btn btn-ghost" style={{ flexShrink: 0, fontSize: 10, padding: "6px 12px" }} onClick={onExport}>
-                Export
-              </button>
+          {/* ---- Data: every plan. People have a right to a copy of their
+                own data, so exporting is never locked behind Pro. ---- */}
+          <div style={{ marginTop: 20, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>Export my data</div>
+              <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>Download all invoices as a CSV. Opens in Excel and Google Sheets.</div>
             </div>
-          )}
+            <button className="btn btn-ghost" style={{ flexShrink: 0, fontSize: 12, padding: "6px 12px" }} onClick={onExport}>
+              Export invoices (CSV)
+            </button>
+          </div>
 
           {/* ---- Danger Zone ---- */}
           <div style={{ marginTop: 20, padding: "12px 14px", border: "1px solid var(--voided)", borderRadius: 4 }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--voided)", marginBottom: 8 }}>Danger Zone</div>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--voided)", marginBottom: 8 }}>Danger Zone</div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <div>
-                <div style={{ fontSize: 11, color: "var(--text)", fontWeight: 500 }}>Delete my account</div>
-                <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>Permanently deletes all invoices and account data. Cannot be undone.</div>
+                <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>Delete my account</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>Permanently deletes all invoices and account data. Cannot be undone.</div>
               </div>
               <button
                 className="btn btn-danger"
-                style={{ flexShrink: 0, fontSize: 10, padding: "6px 12px" }}
+                style={{ flexShrink: 0, fontSize: 12, padding: "6px 12px" }}
                 onClick={handleDeleteAccount}
                 disabled={deleting}
               >
@@ -513,17 +596,17 @@ const [logoUploading,   setLogoUploading]   = useState(false);
               {saveButtonLabel}
             </button>
           </div>
-          <div style={{ fontSize: 10, color: "var(--text-muted)", textAlign: "center" }}>
-            <button onClick={() => setLegal("terms")} style={{ background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer", fontSize: 10, padding: 0 }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", textAlign: "center" }}>
+            <button onClick={() => setLegal("terms")} style={{ background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer", fontSize: 12, padding: "6px 2px", minHeight: 24 }}>
               Terms of Service
             </button>
             {" · "}
-            <button onClick={() => setLegal("privacy")} style={{ background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer", fontSize: 10, padding: 0 }}>
+            <button onClick={() => setLegal("privacy")} style={{ background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer", fontSize: 12, padding: "6px 2px", minHeight: 24 }}>
               Privacy Policy
             </button>
             {" · "}
             {/* Closes the profile first so the two dialogs do not compete for focus. */}
-            <button onClick={() => { onClose(); openCookieSettings(); }} style={{ background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer", fontSize: 10, padding: 0 }}>
+            <button onClick={() => { onClose(); openCookieSettings(); }} style={{ background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer", fontSize: 12, padding: "6px 2px", minHeight: 24 }}>
               Cookie settings
             </button>
           </div>
@@ -591,7 +674,7 @@ function ReferralBlock() {
 
   return (
     <div style={{ marginTop: 24, padding: "14px 16px", border: "1px solid var(--border)", background: "var(--surface-2)" }}>
-      <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--text-dim)", marginBottom: 10 }}>
+      <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--text-dim)", marginBottom: 10 }}>
         Refer a friend
       </div>
       <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.5, marginBottom: 14 }}>
@@ -603,13 +686,13 @@ function ReferralBlock() {
         </code>
         <button
           className="btn btn-primary"
-          style={{ flexShrink: 0, fontSize: 11, padding: "10px 16px", letterSpacing: "0.04em" }}
+          style={{ flexShrink: 0, fontSize: 12, padding: "10px 16px", letterSpacing: "0.04em" }}
           onClick={handleShare}
         >
           {copied ? "Copied" : hasNativeShare ? "Share" : "Copy link"}
         </button>
       </div>
-      <div style={{ fontSize: 10, color: "var(--text-muted)", lineHeight: 1.5 }}>
+      <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5 }}>
         {info.friends_referred} friend{info.friends_referred === 1 ? "" : "s"} referred
         {monthsActive > 0 ? ` · ${monthsActive} day${monthsActive === 1 ? "" : "s"} of Pro remaining` : ""}
       </div>

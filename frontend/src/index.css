@@ -43,7 +43,7 @@ body {
   background: rgba(180, 130, 70, 0.07);
   border-radius: 0;
   font-family: "Satoshi", sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -78,7 +78,7 @@ body {
 /* Small status label badge */
 .status-tag {
   display: inline-block;
-  font-size: 8px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   font-weight: 600;
   padding: 2px 7px;

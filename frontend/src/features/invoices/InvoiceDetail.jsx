@@ -4,11 +4,19 @@ import posthog from "posthog-js";
 import StatusBadge from "./StatusBadge";
 import { STATUS_CONFIG, QUOTE_STATUSES, fmt, isQuote } from "../../lib/constants";
 import { useSendInvoice } from "./useSendInvoice";
+import { ProLockedButton } from "../billing/ProLock";
+import { hasProAccess } from "../billing/proAccess";
+
+// "Dec 5, 2026": the same on every screen size (was 2026-12-05).
+function readableDate(day) {
+  const d = new Date(String(day).slice(0, 10) + "T00:00:00");
+  return isNaN(d.getTime()) ? "-" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
 
 export default function InvoiceDetail({
   selectedReceipt, profile,
   setSelected, openEditReceipt, handleDelete, handleStatusChange, handleConvertQuote,
-  setPdfPreviewUrl, showToast,
+  setPdfPreviewUrl, showToast, onUpgradeClick,
 }) {
   const {
     sendInvoiceTarget, setSendInvoiceTarget,
@@ -74,8 +82,8 @@ export default function InvoiceDetail({
           <div className="inv-doc-head">
             <span className="inv-doc-title">{quote ? "QUOTE" : "INVOICE"}</span>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 8, color: "rgba(255,255,255,0.7)", letterSpacing: "0.12em", marginBottom: 2 }}>NO.</div>
-              <div style={{ fontSize: 11, color: "#fff", fontFamily: "var(--mono)", fontWeight: 600, letterSpacing: "0.06em" }}>
+              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", letterSpacing: "0.12em", marginBottom: 2 }}>NO.</div>
+              <div style={{ fontSize: 12, color: "#fff", fontFamily: "var(--mono)", fontWeight: 600, letterSpacing: "0.06em" }}>
                 {selectedReceipt.receipt_number}
               </div>
             </div>
@@ -92,20 +100,20 @@ export default function InvoiceDetail({
               {selectedReceipt.billing_period && (
                 <div style={{ marginTop: 4 }}>
                   <div className="inv-party-label">PERIOD</div>
-                  <div className="inv-party-name" style={{ fontSize: 10 }}>{selectedReceipt.billing_period}</div>
+                  <div className="inv-party-name" style={{ fontSize: 12 }}>{selectedReceipt.billing_period}</div>
                 </div>
               )}
             </div>
             <div className="inv-doc-party" style={{ textAlign: "right" }}>
               <div className="inv-party-label">DATE</div>
-              <div className="inv-party-name" style={{ fontFamily: "var(--mono)", fontSize: 11 }}>
-                {selectedReceipt.date ? new Date(selectedReceipt.date + "T00:00:00").toLocaleDateString("en-CA") : "-"}
+              <div className="inv-party-name" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>
+                {selectedReceipt.date ? readableDate(selectedReceipt.date) : "-"}
               </div>
               {selectedReceipt.due_by && (
-                <div style={{ marginTop: 4 }}>
+                <div className="inv-due" style={{ marginTop: 4 }}>
                   <div className="inv-party-label">{quote ? "VALID UNTIL" : "DUE"}</div>
-                  <div className="inv-party-name" style={{ fontFamily: "var(--mono)", fontSize: 11 }}>
-                    {new Date(selectedReceipt.due_by + "T00:00:00").toLocaleDateString("en-CA")}
+                  <div className="inv-party-name" style={{ fontFamily: "var(--mono)", fontSize: 12 }}>
+                    {readableDate(selectedReceipt.due_by)}
                   </div>
                 </div>
               )}
@@ -137,7 +145,7 @@ export default function InvoiceDetail({
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={4} style={{ color: "var(--text-muted)", paddingTop: 10, fontSize: 9, letterSpacing: "0.15em" }}>
+                    <td colSpan={4} style={{ color: "var(--text-muted)", paddingTop: 10, fontSize: 12, letterSpacing: "0.15em" }}>
                       No line items
                     </td>
                   </tr>
@@ -175,8 +183,8 @@ export default function InvoiceDetail({
 
           {selectedReceipt.notes && (
             <div style={{ padding: "10px 14px 14px", borderTop: "1px solid var(--border-light)" }}>
-              <div style={{ fontSize: 8, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 5 }}>Notes</div>
-              <div style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.55 }}>{selectedReceipt.notes}</div>
+              <div style={{ fontSize: 12, letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 5 }}>Notes</div>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.55 }}>{selectedReceipt.notes}</div>
             </div>
           )}
         </div>
@@ -209,7 +217,7 @@ export default function InvoiceDetail({
       {profile?.payment_url && !quote && !["paid", "voided"].includes(selectedReceipt.status) && (
         <div className="detail-section" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 14px" }}>
           <QRCodeSVG value={profile.payment_url} title="QR code for your payment link" size={130} bgColor="#ffffff" fgColor="#111110" level="M" />
-          <div style={{ fontSize: 10, color: "var(--text-muted)", textAlign: "center", letterSpacing: "0.05em" }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted)", textAlign: "center", letterSpacing: "0.05em" }}>
             Scan to pay · {fmt(selectedReceipt.total, selectedReceipt.currency)}
           </div>
         </div>
@@ -271,7 +279,7 @@ export default function InvoiceDetail({
         })()}
 
         <button
-          className="btn btn-download"
+          className="btn btn-primary btn-download"
           style={{ width: "100%", marginBottom: 6 }}
           onClick={async () => {
             const { downloadReceiptPDF } = await import("./ReceiptPDF");
@@ -335,19 +343,24 @@ export default function InvoiceDetail({
                 </div>
               )}
             </div>
+          ) : hasProAccess(profile) ? (
+            <button
+              className="btn btn-ghost"
+              style={{ width: "100%" }}
+              onClick={() => {
+                setSendInvoiceTarget(selectedReceipt);
+                setSendInvoiceEmail("");
+              }}
+            >
+              <span aria-hidden="true">✉ </span>Send to Client
+            </button>
           ) : (
-            (profile?.tier === "pro" || profile?.tier === "voice") && (
-              <button
-                className="btn btn-ghost"
-                style={{ width: "100%" }}
-                onClick={() => {
-                  setSendInvoiceTarget(selectedReceipt);
-                  setSendInvoiceEmail("");
-                }}
-              >
-                <span aria-hidden="true">✉ </span>Send to Client
-              </button>
-            )
+            // Free users see Send too, locked: emailing invoices is the main
+            // reason to upgrade, so it should be in view. send-invoice still
+            // answers a free caller with 403, whatever the UI shows.
+            <ProLockedButton source="send_invoice_locked" onUpgrade={onUpgradeClick} style={{ width: "100%" }}>
+              <span aria-hidden="true">✉ </span>Send to Client
+            </ProLockedButton>
           )}
         </div>
       </div>

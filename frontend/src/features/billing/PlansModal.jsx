@@ -1,28 +1,86 @@
 /*
   PlansModal.jsx: "Choose your plan" modal shown before Stripe checkout.
 
-  Shows Pro and Voice AI cards side by side (or just Voice if user is already Pro).
-  Clicking a plan card calls onSelectPro / onSelectVoice, which opens the consent
-  modal (UpgradeConfirmModal) before redirecting to Stripe.
+  Two plans: Free and Pro. Voice AI is no longer sold on its own; speaking a
+  job so AI fills in the invoice is part of Pro. Clicking the Pro button calls
+  onSelectPro, which opens the consent modal (UpgradeConfirmModal) before
+  anything goes to Stripe.
+
+  When the account can still start the card trial, Pro's first month free
+  (profile.trial_available, the same rule stripe-checkout uses), the Pro
+  button reads "Get your first month free", and the consent screen that
+  follows shows CAD $0.00 today. Otherwise it reads "Get Pro". Every locked Pro
+  control opens this modal, so that is where a free user meets the trial.
+
+  Community discount: ticking "I qualify for the Community discount" shows a
+  group picker and a required "I confirm I qualify" box, and the Pro card
+  switches to regular and discounted prices. The Pro button waits until both
+  are filled in, so a half-finished claim never reaches checkout.
 
   Props:
-    profile      : user profile object; used to decide which cards to show
+    profile      : user profile object; decides the Pro button and whether the
+                   person already pays
     darkMode     : boolean; drives the BorderGlow accent colours
     onClose      : called when user dismisses without selecting
-    onSelectPro  : called when user clicks "Get Pro"
-    onSelectVoice: called when user clicks "Get Voice AI"
+    onSelectPro  : called with ("month" | "year", communityGroup | null)
 */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import posthog from "posthog-js";
 import BorderGlow from "../../layout/BorderGlow";
 import { useDialog } from "../../lib/useDialog";
+import {
+  PLAN_PRICES_CENTS, COMMUNITY_PRICES_CENTS, COMMUNITY_DISCOUNT_PERCENT, COMMUNITY_GROUPS,
+  FREE_INVOICE_LIMIT, CARD_TRIAL_DAYS, formatCad, yearlySavingCents,
+} from "../../lib/constants";
 
-export default function PlansModal({ profile, darkMode, currency, onClose, onSelectPro, onSelectVoice }) {
-  const isProUser = profile?.tier === "pro";
+// Price line under the Pro card. Every number comes from the price
+// constants, and the yearly saving is the exact dollar difference, so the
+// copy stays true.
+function billingNote(billing, discounted) {
+  const billed = billing === "year" ? "Billed in CAD once a year." : "Billed in CAD.";
+  if (discounted) return `${billed} Community discount: ${COMMUNITY_DISCOUNT_PERCENT}% off for as long as you stay subscribed.`;
+  if (billing !== "year") return "Billed in CAD";
+  return `${billed} That's ${formatCad(yearlySavingCents("pro"))} less than 12 monthly payments.`;
+}
+
+// The Pro price. With the discount on, the regular price is struck through
+// beside the discounted one; screen readers hear which is which.
+function PlanPrice({ billing, discounted }) {
+  const unit = billing === "year" ? "/yr" : "/mo";
+  const regular = formatCad(PLAN_PRICES_CENTS.pro[billing]);
+  if (!discounted) return <div className="plans-modal-price">{regular}<span>{unit}</span></div>;
+  return (
+    <div className="plans-modal-price">
+      <s className="plans-modal-price-regular"><span className="sr-only">Regular price </span>{regular}</s>{" "}
+      <span className="sr-only">Community discount price </span>{formatCad(COMMUNITY_PRICES_CENTS.pro[billing])}
+      <span>{unit}</span>
+    </div>
+  );
+}
+
+export default function PlansModal({ profile, darkMode, currency, onClose, onSelectPro }) {
+  // profile.tier reads "pro" during a referral grant or an old no-card
+  // trial (the profile function's overlay), but those accounts pay nothing,
+  // so decide from what they actually pay for: stripe_tier.
+  const paidTier = profile?.stripe_tier ?? profile?.tier ?? "free";
+  const pays = paidTier === "pro" || paidTier === "voice";
+  const trialAvailable = !!profile?.trial_available && !pays;
+  const [billing, setBilling] = useState("month");
+  const [communityOn, setCommunityOn]               = useState(false);
+  const [communityGroup, setCommunityGroup]         = useState("");
+  const [communityConfirmed, setCommunityConfirmed] = useState(false);
+  // A claim counts only with a group picked AND the confirmation ticked.
+  // Until then the Pro button is disabled rather than quietly dropping the
+  // discount the person asked for.
+  const communityReady = communityOn && !!communityGroup && communityConfirmed;
+  const communityIncomplete = communityOn && !communityReady;
+  const selectedGroup = communityReady ? communityGroup : null;
+  const groupSelectId = useId();
+  const communityHintId = useId();
   const openedAt = useRef(Date.now());
   // Funnel step: the paywall is now on screen.
-  useEffect(() => { posthog.capture("plans viewed", { tier: profile?.tier ?? "free" }); }, []);
+  useEffect(() => { posthog.capture("plans viewed", { tier: profile?.tier ?? "free", trial_available: trialAvailable }); }, []);
 
   function handleClose() {
     posthog.capture("plans modal closed", { time_open_ms: Date.now() - openedAt.current, tier: profile?.tier ?? "free" });
@@ -41,80 +99,153 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
       <div className="modal plans-modal" {...dialogProps} style={{ maxWidth: 600 }}>
 
         <div className="modal-header">
-          <span className="modal-title" id={titleId}>{isProUser ? "Upgrade to Voice AI" : "Choose your plan"}</span>
+          <span className="modal-title" id={titleId}>Choose your plan</span>
           <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={handleClose} aria-label="Close">✕</button>
         </div>
 
         <div
           className="modal-body plans-modal-body"
-          style={{ display: "grid", gridTemplateColumns: isProUser ? "1fr" : "1fr 1fr", gap: 16, padding: 20 }}
+          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, padding: 20 }}
         >
 
-          {/* Pro card: only shown to free users */}
-          {(profile?.tier === "free" || !profile?.tier) && (
-            <BorderGlow
-              onMouseEnter={() => posthog.capture("plan card hovered", { plan: "pro" })}
-              borderRadius={0}
-              glowColor={darkMode ? "43 78 55" : "43 85 38"}
-              glowIntensity={darkMode ? 1.0 : 2.2}
-              glowRadius={darkMode ? 40 : 56}
-              edgeSensitivity={5}
-              coneSpread={35}
-              fillOpacity={darkMode ? 0.2 : 0.5}
-              colors={darkMode ? ["#E8B840", "#D4A030", "#C09020"] : ["#1a1814", "#252318", "#2e2c20"]}
-              backgroundColor="transparent"
-              className="plans-modal-glow"
-            >
-              <div className="plans-modal-card">
-                <div className="plans-modal-name">Pro</div>
-                <div className="plans-modal-price">$9<span>/mo</span></div>
-                <p style={{ fontSize: 10, color: "var(--text-muted)", margin: "0 0 8px" }}>Billed in CAD</p>
-                <ul className="plans-modal-features">
-                  <li className="plans-modal-includes">Unlimited invoices</li>
-                  <li>Send invoices to clients directly from the app</li>
-                  <li>Your logo on every invoice - look like a real business</li>
-                  <li>Invoice due dates and late flags</li>
-                  <li>CSV export for tax season</li>
-                  <li>Describe an invoice in a sentence, AI fills the form</li>
-                  <li>AI remembers your regular clients and their rates</li>
-                </ul>
-                <button className="plans-modal-btn plans-modal-btn-pro" onClick={onSelectPro}>
-                  Get Pro
+          {/* Monthly / yearly. The choice is passed on to checkout. */}
+          {!pays && (
+            <div className="plans-interval" role="group" aria-label="Billing period" style={{ gridColumn: "1 / -1" }}>
+              {[["month", "Monthly"], ["year", "Yearly"]].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`plans-interval-btn${billing === value ? " plans-interval-btn-active" : ""}`}
+                  aria-pressed={billing === value}
+                  onClick={() => { setBilling(value); posthog.capture("billing period toggled", { interval: value }); }}
+                >
+                  {label}
                 </button>
-              </div>
-            </BorderGlow>
+              ))}
+            </div>
           )}
 
-          {/* Voice AI card: shown to both free and pro users */}
+          {/* Community discount. Self-declared: the claim (group plus the
+              server's confirmation time) goes into Stripe metadata, and the
+              owner can ask for proof later. */}
+          {!pays && (
+            <div className="plans-community" style={{ gridColumn: "1 / -1" }}>
+              <label className="plans-community-check">
+                <input
+                  type="checkbox"
+                  checked={communityOn}
+                  onChange={(e) => { setCommunityOn(e.target.checked); posthog.capture("community discount toggled", { on: e.target.checked }); }}
+                />
+                <span>I qualify for the Community discount</span>
+              </label>
+              <div className="plans-community-copy">
+                {COMMUNITY_DISCOUNT_PERCENT}% off Pro, monthly or yearly, for as long as you stay subscribed.
+              </div>
+              {communityOn && (
+                <div className="plans-community-details">
+                  <label className="field-label" htmlFor={groupSelectId}>Your group</label>
+                  <select
+                    id={groupSelectId}
+                    className="field"
+                    value={communityGroup}
+                    required
+                    onChange={(e) => setCommunityGroup(e.target.value)}
+                  >
+                    <option value="">Choose your group</option>
+                    {COMMUNITY_GROUPS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+                  </select>
+                  <label className="plans-community-check">
+                    <input
+                      type="checkbox"
+                      checked={communityConfirmed}
+                      required
+                      onChange={(e) => setCommunityConfirmed(e.target.checked)}
+                    />
+                    <span>I confirm I qualify. InvoicePrepper may ask for proof and can remove the discount if I don't.</span>
+                  </label>
+                  {communityIncomplete && (
+                    <div id={communityHintId} className="plans-community-hint">
+                      Choose your group and tick the confirmation to use the discount, or untick it to see regular prices.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Free card: what every account has. No button, it is the default. */}
           <BorderGlow
-            onMouseEnter={() => posthog.capture("plan card hovered", { plan: "voice" })}
             borderRadius={0}
-            glowColor={darkMode ? "185 75 55" : "185 72 32"}
-            glowIntensity={darkMode ? 0.95 : 2.2}
-            glowRadius={darkMode ? 38 : 56}
-            edgeSensitivity={5}
-            coneSpread={32}
-            fillOpacity={darkMode ? 0.18 : 0.5}
-            colors={darkMode ? ["#4dd8e0", "#38c8d0", "#28b8c0"] : ["#0a1c1e", "#0e2226", "#1a1a1a"]}
+            glowColor={darkMode ? "220 12 70" : "220 20 18"}
+            glowIntensity={darkMode ? 0.9 : 2.2}
+            glowRadius={darkMode ? 36 : 56}
+            edgeSensitivity={8}
+            coneSpread={30}
+            fillOpacity={darkMode ? 0.15 : 0.5}
+            colors={darkMode ? ["#b8bcc8", "#a4a8b4", "#9094a0"] : ["#555866", "#464a58", "#383c4a"]}
             backgroundColor="transparent"
             className="plans-modal-glow"
           >
             <div className="plans-modal-card">
-              <div className="plans-modal-name">Voice AI</div>
-              <div className="plans-modal-price">$12<span>/mo</span></div>
-              <p style={{ fontSize: 10, color: "var(--text-muted)", margin: "0 0 8px" }}>Billed in CAD</p>
+              <div className="plans-modal-name">Free</div>
+              <div className="plans-modal-price">{formatCad(0)}</div>
+              <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "0 0 8px" }}>No card needed</p>
+              <p className="plans-modal-for">For a few invoices a month.</p>
               <ul className="plans-modal-features">
-                <li className="plans-modal-includes">Includes Pro Plan</li>
-                <li>Works on mobile, hands-free</li>
-                <li>Create invoices on the fly, anywhere</li>
-                <li className="lv2-plan-feature-voice">Speak your invoice, AI fills it in</li>
-                <li className="lv2-plan-feature-voice">Detects line items, prices, and clients</li>
-                <li className="lv2-plan-feature-voice">Remembers your regular clients and rates</li>
-                <li className="lv2-plan-feature-voice">Smart pricing: AI suggests rates from your history</li>
+                <li>{FREE_INVOICE_LIMIT} invoices or quotes a month</li>
+                <li>PDF download, no watermark</li>
+                <li>Track draft, sent and paid</li>
+                <li>Export invoices (CSV)</li>
               </ul>
-              <button className="plans-modal-btn plans-modal-btn-voice" onClick={onSelectVoice}>
-                Get Voice AI
-              </button>
+            </div>
+          </BorderGlow>
+
+          {/* Pro card */}
+          <BorderGlow
+            onMouseEnter={() => posthog.capture("plan card hovered", { plan: "pro" })}
+            borderRadius={0}
+            glowColor={darkMode ? "43 78 55" : "43 85 38"}
+            glowIntensity={darkMode ? 1.0 : 2.2}
+            glowRadius={darkMode ? 40 : 56}
+            edgeSensitivity={5}
+            coneSpread={35}
+            fillOpacity={darkMode ? 0.2 : 0.5}
+            colors={darkMode ? ["#E8B840", "#D4A030", "#C09020"] : ["#1a1814", "#252318", "#2e2c20"]}
+            backgroundColor="transparent"
+            className="plans-modal-glow"
+          >
+            <div className="plans-modal-card">
+              <div className="plans-modal-name">Pro</div>
+              {/* Someone already paying sees no list price: theirs may differ
+                  (an older price, Voice AI, a discount), and Billing shows it. */}
+              {!pays && <PlanPrice billing={billing} discounted={communityOn} />}
+              <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "0 0 8px" }}>
+                {pays ? "You already have Pro features. Manage your plan in Billing." : billingNote(billing, communityOn)}
+              </p>
+              <p className="plans-modal-for">For people who invoice every week.</p>
+              <ul className="plans-modal-features">
+                <li className="plans-modal-includes">Everything in Free, plus:</li>
+                <li>Unlimited invoices and quotes</li>
+                <li>Email invoices with your logo, and late clients get reminded automatically</li>
+                <li>GST/HST totals ready at tax time</li>
+                <li>Snap receipts and track expenses</li>
+                <li>Insights with graphs and late-payment alerts</li>
+              </ul>
+              {trialAvailable && (
+                <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
+                  First month free. Card required. Cancel in Billing before day {CARD_TRIAL_DAYS} and you are not charged.
+                </p>
+              )}
+              {!pays && (
+                <button
+                  className="plans-modal-btn plans-modal-btn-pro"
+                  onClick={() => onSelectPro(billing, selectedGroup)}
+                  disabled={communityIncomplete}
+                  aria-describedby={communityIncomplete ? communityHintId : undefined}
+                >
+                  {trialAvailable ? "Get your first month free" : "Get Pro"}
+                </button>
+              )}
             </div>
           </BorderGlow>
 

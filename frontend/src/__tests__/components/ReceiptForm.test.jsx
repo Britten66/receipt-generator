@@ -36,6 +36,7 @@ describe("Dashboard", () => {
 vi.mock("../../api/profile", () => ({ saveProfile: vi.fn() }));
 vi.mock("../../api/uploadLogo", () => ({ uploadLogo: vi.fn() }));
 vi.mock("../../api/aiParse", () => ({
+  AI_TEXT_MAX: 1000,
   parseText: vi.fn(),
   parseAudio: vi.fn(),
   mapParsedToForm: vi.fn(),
@@ -56,12 +57,12 @@ Object.defineProperty(window, "matchMedia", {
   })),
 });
 
-function renderForm(tier = "free", initialData = null) {
+function renderForm(tier = "free", initialData = null, extraProfile = {}) {
   const props = {
     onSubmit: vi.fn(),
     onClose: vi.fn(),
     initialData,
-    profile: { tier, business_name: "" },
+    profile: { tier, business_name: "", ...extraProfile },
     userEmail: "test@example.com",
     onLogoUpdate: vi.fn(),
     onUpgradeClick: vi.fn(),
@@ -136,20 +137,27 @@ describe("ReceiptForm: line items", () => {
   });
 });
 
-describe("ReceiptForm: AI tier gate", () => {
-  it("AI text input visible for pro user on desktop", () => {
+describe("ReceiptForm: AI fill-in closed test", () => {
+  it("shows for an account in the closed test", () => {
+    renderForm("pro", null, { ai_tester: true });
+    expect(screen.getByPlaceholderText(/describe the job/i)).toBeInTheDocument();
+  });
+
+  it("is hidden for an ordinary Pro account (AI is not part of Pro)", () => {
     renderForm("pro");
-    expect(screen.getByPlaceholderText(/invoice to john/i)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/describe the job/i)).not.toBeInTheDocument();
   });
 
-  it("AI text input visible for voice user on desktop", () => {
-    renderForm("voice");
-    expect(screen.getByPlaceholderText(/invoice to john/i)).toBeInTheDocument();
-  });
-
-  it("AI text input NOT visible for free user", () => {
+  it("is hidden for a free account", () => {
     renderForm("free");
-    expect(screen.queryByPlaceholderText(/invoice to john/i)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/describe the job/i)).not.toBeInTheDocument();
+  });
+
+  it("fill-in is a plain raised button, with no tones and no beta tag", () => {
+    renderForm("pro", null, { ai_tester: true });
+    expect(screen.getByRole("button", { name: "Fill in" })).toHaveClass("btn", "btn-primary");
+    expect(screen.queryByText(/^beta$/i)).toBeNull();
+    expect(screen.getByLabelText(/describe the job/i)).toHaveAttribute("maxLength", "1000");
   });
 });
 

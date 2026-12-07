@@ -35,3 +35,7 @@ verify_jwt = false
 [functions.send-broadcast]
 # Founder check happens in code (FOUNDER_EMAIL), same as admin-stats.
 verify_jwt = false
+
+[functions.send-reminders]
+# Called by pg_cron (migration 025), not a user; the CRON_SECRET header is the auth.
+verify_jwt = false

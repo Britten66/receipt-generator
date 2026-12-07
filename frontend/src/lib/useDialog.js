@@ -55,7 +55,10 @@ export function getFocusable(container) {
 }
 
 // Anything that looks like a modal layer, ours or not.
-const LAYER = ".modal-backdrop, [aria-modal='true']";
+// A modal layer that is on screen. A dialog kept in the page while hidden
+// (the landing page's video pop-up keeps aria-modal while aria-hidden) is not
+// on top of anything, so it must not take Escape or Tab away from a real one.
+const LAYER = ".modal-backdrop, [aria-modal='true']:not([aria-hidden='true'])";
 
 // Things rendered outside the dialog that still belong to it: Radix popovers
 // (the date picker calendar) and any other modal layer stacked on top.

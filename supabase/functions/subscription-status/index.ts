@@ -2,7 +2,8 @@
   subscription-status: returns current Stripe subscription state for the
   authenticated user, used by BillingModal to show next charge date.
 
-  Returns: { current_period_end: "April 30, 2026", cancel_at_period_end: false, status: "active" }
+  Returns: { current_period_end: "April 30, 2026", cancel_at_period_end: false, status: "active",
+             trial_end: "December 20, 2026" or null, ... }
   If no subscription: { status: "free" }
 */
 
@@ -56,6 +57,21 @@ Deno.serve(async (req) => {
       current_period_end: fmt(sub.current_period_end),
       cancel_at_period_end: sub.cancel_at_period_end,
       cancel_at: sub.cancel_at ? fmt(sub.cancel_at) : null,
+      // During the card trial, the free first month (status "trialing"), this is the day the
+      // trial ends and the first charge happens, unless cancelled before.
+      trial_end: sub.status === "trialing" && sub.trial_end ? fmt(sub.trial_end) : null,
+      // "month" or "year", so BillingModal shows the price actually charged.
+      interval: sub.items.data[0]?.price?.recurring?.interval ?? null,
+      // The price this subscription is actually on, in cents and currency,
+      // before any discount. After a price change, older subscribers keep
+      // their old price, so BillingModal shows this instead of the list price.
+      price_cents: sub.items.data[0]?.price?.unit_amount ?? null,
+      price_currency: sub.items.data[0]?.price?.currency ?? null,
+      // Discounts, for the same reason: the Community discount group (set in
+      // the subscription metadata by stripe-checkout), and whether any other
+      // discount, such as a trade association promotion code, is running now.
+      community_discount_group: sub.metadata?.community_discount_group ?? null,
+      has_discount: !!sub.discount,
     }), { headers: corsHeaders });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
