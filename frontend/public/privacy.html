@@ -1,10 +1,11 @@
 <!doctype html>
+<!-- Draft, pending legal review -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy | InvoicePrepper</title>
-  <meta name="description" content="InvoicePrepper Privacy Policy. What we collect, how we use it, your rights under GDPR, PIPEDA, and CCPA." />
+  <meta name="description" content="InvoicePrepper Privacy Policy. What we collect, why, which service providers receive it, how long we keep it, and how to access, correct, or delete it." />
   <link rel="canonical" href="https://invoiceprepper.com/privacy" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
   <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
@@ -12,14 +13,14 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://invoiceprepper.com/privacy" />
   <meta property="og:title" content="Privacy Policy | InvoicePrepper" />
-  <meta property="og:description" content="What InvoicePrepper collects, how it's used, and your rights under GDPR, PIPEDA, and CCPA." />
+  <meta property="og:description" content="What InvoicePrepper collects, who receives it, how long it is kept, and how to access, correct, or delete it." />
   <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
   <meta property="og:site_name" content="InvoicePrepper" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -37,11 +38,14 @@
     .section { margin-bottom: 36px; padding-bottom: 36px; border-bottom: 1px solid var(--border); }
     .section:last-child { border-bottom: none; }
     .section h2 { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 12px; letter-spacing: -0.01em; }
+    .section h3 { font-size: 13px; font-weight: 700; color: var(--text); margin: 16px 0 8px; }
     .section p { font-size: 13px; color: var(--text-dim); line-height: 1.7; margin-bottom: 10px; }
     .section p:last-child { margin-bottom: 0; }
-    .section a { color: var(--accent); }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    .section ul { margin: 0 0 10px 18px; }
+    .section li { font-size: 13px; color: var(--text-dim); line-height: 1.7; margin-bottom: 6px; }
+    .section a { color: var(--accent); text-decoration: underline; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
     @media (max-width: 640px) {
       nav { padding: 12px 20px; }
       .wrap { padding-left: 20px; padding-right: 20px; }
@@ -54,56 +58,186 @@
     <a href="https://invoiceprepper.com/?signup=1" class="nav-cta">Try It Free</a>
   </nav>
 
+  <main>
   <div class="wrap header">
     <p class="eyebrow">Legal</p>
     <h1>Privacy Policy</h1>
-    <div class="meta">Last updated: April 2026 &nbsp;·&nbsp; Operated by an individual in Canada</div>
+    <div class="meta">Version 2.0 &nbsp;·&nbsp; Last updated: 2026-10-12</div>
   </div>
 
-  <div class="wrap body">
+  <div class="wrap body" id="legal-body">
 
     <div class="section">
-      <h2>What We Collect</h2>
-      <p>InvoicePrepper is operated by an individual based in Canada. This policy applies to all users globally.</p>
-      <p><strong>Account:</strong> email and hashed password. Plaintext passwords are never stored.</p>
-      <p><strong>Profile:</strong> business name, address, contact details, payment link, and logo (only what you choose to enter).</p>
-      <p><strong>Invoices:</strong> client names, amounts, line items, dates, and notes.</p>
-      <p><strong>Billing:</strong> Stripe handles payment processing. We receive only a customer ID and subscription status, never your card number or bank details.</p>
-      <p><strong>Usage logs:</strong> IP address and request timestamps for security and debugging only. Not sold or used for advertising.</p>
-      <p><strong>AI data (Voice AI only):</strong> input submitted for parsing is sent to Groq and deleted immediately after. We store only a daily count for rate-limiting. Your stored invoices are never sent to Groq.</p>
+      <h2>1. Who we are and who is responsible</h2>
+      <p>InvoicePrepper is an invoicing app run by Christopher Britten, an individual in Nova Scotia, Canada. It is not a company. In this policy, "we" and "us" mean Christopher Britten operating InvoicePrepper.</p>
+      <p>Christopher Britten is accountable for the personal information InvoicePrepper handles and is the privacy contact. Email <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a> with any privacy question or request.</p>
+      <p>This policy covers the website invoiceprepper.com and the InvoicePrepper app. InvoicePrepper is for business use by people 18 or older. It is not meant for personal or household use, and it is not directed at anyone under 18.</p>
     </div>
 
     <div class="section">
-      <h2>How We Use It</h2>
-      <p>Solely to provide the Service: storing invoices, sending transactional emails, and (on paid plans) sending invoices to your clients. On Voice AI, past invoice history is used locally to personalise AI results and is never shared externally.</p>
-      <p>We use PostHog for product analytics to understand how features are used in aggregate. This helps us improve the app. We do not use your invoice content or client data for analytics.</p>
-      <p>We do not use your data for advertising or behavioural profiling. For EEA/UK users, processing is based on contract performance, legitimate interests (security), and consent for optional features.</p>
+      <h2>2. How we follow Canada's privacy principles</h2>
+      <p>Canada's federal privacy law (PIPEDA) sets out ten fair information principles. In plain words, here is how InvoicePrepper applies them:</p>
+      <ul>
+        <li><strong>Accountability:</strong> one named person, Christopher Britten, is responsible for your information.</li>
+        <li><strong>Identifying purposes:</strong> this policy says why we collect each kind of information.</li>
+        <li><strong>Consent:</strong> we ask for your agreement when you sign up, and we ask separately before turning on analytics. You can withdraw consent at any time, subject to what we need to run your account.</li>
+        <li><strong>Limiting collection:</strong> we collect only what the app needs to work, plus optional details you choose to add.</li>
+        <li><strong>Limiting use, disclosure and retention:</strong> we use information only for the purposes listed here, we share it only with the service providers listed below, we never sell it, and we delete it when it is no longer needed.</li>
+        <li><strong>Accuracy:</strong> you can view and edit your profile and invoices at any time.</li>
+        <li><strong>Safeguards:</strong> we protect information with encryption in transit and access rules, described in section 10.</li>
+        <li><strong>Openness:</strong> this policy explains our practices, and we will answer questions about them.</li>
+        <li><strong>Individual access:</strong> you can ask for a copy of the personal information we hold about you.</li>
+        <li><strong>Challenging compliance:</strong> you can complain to us, and to the Office of the Privacy Commissioner of Canada (section 13).</li>
+      </ul>
     </div>
 
     <div class="section">
-      <h2>Third Parties and Data Transfers</h2>
-      <p><strong>Supabase</strong> (database and auth, US, SOC 2 Type II), <strong>Stripe</strong> (payments, PCI-DSS Level 1), <strong>Resend</strong> (email delivery), <strong>Cloudflare</strong> (CDN and security), <strong>Groq, Inc.</strong> (Voice AI parsing only), <strong>PostHog</strong> (product analytics, EU servers), <strong>Sentry</strong> (error monitoring, US).</p>
-      <p>We do not sell your data to any third party or share it with advertisers.</p>
-      <p>Data may be processed in Canada and the United States. EEA/UK transfers are made under standard contractual clauses.</p>
+      <h2>3. What we collect</h2>
+      <ul>
+        <li><strong>Account:</strong> your email address and password. Passwords are stored only in hashed form by our database provider, and we never see them. If you sign in with Google, we receive the email address and basic profile details Google shares.</li>
+        <li><strong>Consent records:</strong> when you agreed to these policies, which version you agreed to, and your email preferences.</li>
+        <li><strong>Business profile (optional):</strong> business name, address, email, phone, website, bio, payment link, logo, profile picture, and default tax rate and currency.</li>
+        <li><strong>Invoices:</strong> client names, line items, quantities, prices, tax, totals, dates, notes, status, due dates and follow-up dates. When you email an invoice, the recipient's email address.</li>
+        <li><strong>AI input (Pro and Voice AI plans):</strong> text you type into the AI box, and on the Voice AI plan, voice recordings you make. See section 5.</li>
+        <li><strong>Billing:</strong> your Stripe customer ID, subscription ID and plan status. Card details are entered on Stripe's own checkout page and never reach us.</li>
+        <li><strong>Usage counts:</strong> a daily count of AI requests and emails sent, used to apply plan limits.</li>
+        <li><strong>Referral codes:</strong> your referral code and any code you signed up with.</li>
+        <li><strong>Technical data:</strong> IP address, browser and device details, and request times, recorded in the logs of our hosting and database providers, and error reports when something breaks.</li>
+        <li><strong>Analytics (only if you accept):</strong> pages viewed and features used in the app, linked to your account ID. See section 6.</li>
+        <li><strong>Messages to us:</strong> anything you send by email or through the feedback form.</li>
+      </ul>
     </div>
 
     <div class="section">
-      <h2>Your Rights and Data Retention</h2>
-      <p>You can access, correct, export, or delete your data at any time. Canadian users: PIPEDA. EU/UK users: GDPR (including portability and objection rights). California users: CCPA.</p>
-      <p>Data is retained while your account is active. You can permanently delete your account and all associated data at any time from your profile settings , no email required. Billing records may be retained as required by Stripe and applicable regulations.</p>
-      <p>Email <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a> to exercise any of these rights. We respond within 30 days.</p>
-      <p>Canadian users may also contact the <a href="https://www.priv.gc.ca" target="_blank" rel="noopener">Office of the Privacy Commissioner of Canada</a> if you believe your rights under PIPEDA have not been respected.</p>
+      <h2>4. Why we use it</h2>
+      <ul>
+        <li>To run your account and sign you in.</li>
+        <li>To create, store, and display your invoices, generate PDFs, and email invoices and reminders when you choose to send them.</li>
+        <li>To run the AI features you use.</li>
+        <li>To take payment for paid plans and apply plan limits.</li>
+        <li>To send account emails, such as a welcome email, password resets, and billing notices.</li>
+        <li>To keep the service secure, prevent abuse, and fix errors.</li>
+        <li>To understand which features are used so we can improve the app, using analytics only if you accept it.</li>
+        <li>To answer your questions and requests.</li>
+      </ul>
+      <p>We do not sell personal information, and we do not use it for advertising.</p>
     </div>
 
     <div class="section">
-      <h2>Security, Cookies and Contact</h2>
-      <p><strong>Security:</strong> All data is encrypted in transit (TLS 1.2+) and at rest. Row-level security ensures users can only access their own data.</p>
-      <p><strong>Cookies:</strong> We use functional cookies for authentication (session token) and analytics cookies via PostHog to understand how the app is used. No advertising or third-party tracking cookies are used. You can opt out of analytics by contacting us.</p>
-      <p><strong>Children:</strong> The Service is not directed at anyone under 16. Contact us to remove a minor's account.</p>
-      <p>Questions or data requests: <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a>. EU/UK residents may also contact their local data protection authority.</p>
+      <h2>5. AI features and Groq</h2>
+      <p>AI parsing is available on the Pro plan (type a description) and the Voice AI plan (type or speak). It is powered by Groq, Inc., an AI provider in the United States. When you use it:</p>
+      <ul>
+        <li><strong>Typed text:</strong> the text you submit is sent to Groq.</li>
+        <li><strong>Voice:</strong> your recording is uploaded to temporary storage with our database provider, sent to Groq to turn speech into text, and deleted from our storage after it is processed. The resulting transcript is then sent to Groq to fill in the form.</li>
+        <li><strong>Personalisation from your history:</strong> to recognise your regular clients and usual prices, we also send Groq your business name, up to about 12 recent client names, and up to 10 common line items with their average prices. These are taken from your 25 most recent invoices.</li>
+      </ul>
+      <p>Groq returns suggested invoice fields. Nothing is saved to your account until you review the form and save it. If Groq's reply cannot be read, only the length of the reply is written to our server error logs, not its content. If Groq returns an error instead of a reply, the error message Groq sends back is logged so we can fix the problem, and that message can include part of the reply.</p>
+      <p>Groq processes this information to return a result, under its own terms and privacy policy. Do not include information in AI requests that you would not put on an invoice.</p>
+    </div>
+
+    <div class="section">
+      <h2>6. Analytics</h2>
+      <p>We use PostHog for product analytics. PostHog stores data on servers in the United States (us.i.posthog.com).</p>
+      <p>In your browser, PostHog is not active: it collects and sends nothing until you accept analytics in the cookie banner. If you accept, it records pages viewed and features used, linked to your account ID, and sets a PostHog cookie. Session recording and automatic click capture are turned off. You can change your choice at any time from the "Cookie settings" link.</p>
+      <p>Our servers also send PostHog a small set of account events, such as sign-up, invoice created or sent, and plan changes. These are linked to your account ID and do not include your email address or your clients' names. Some include invoice totals and currency. They help us run and improve the service.</p>
+    </div>
+
+    <div class="section">
+      <h2>7. Service providers and where data is processed</h2>
+      <p>We use these providers to run InvoicePrepper. Each receives only what it needs for its job.</p>
+      <ul>
+        <li><strong>Supabase:</strong> database, sign-in, file storage, and server functions. Holds your account, profile, invoices, logo and avatar images, and temporary voice recordings.</li>
+        <li><strong>Stripe:</strong> payments for paid plans. Receives your email address and account ID, and your card details on its checkout page.</li>
+        <li><strong>Resend:</strong> email delivery. Sends account emails and the invoices you choose to email, including the recipient's address and the invoice PDF.</li>
+        <li><strong>Groq:</strong> AI parsing, as described in section 5.</li>
+        <li><strong>PostHog:</strong> product analytics, as described in section 6.</li>
+        <li><strong>Sentry:</strong> error monitoring. Receives technical details about errors in the app. It is set up not to send personal information by default.</li>
+        <li><strong>Cloudflare:</strong> website hosting and security. Processes IP addresses and request details for every visit.</li>
+        <li><strong>Google Fonts and Fontshare:</strong> fonts used by the app. Your browser downloads them directly, so these services receive your IP address and browser details when the app loads.</li>
+        <li><strong>Google:</strong> if you choose "Sign in with Google", Google handles that sign-in under its own privacy policy, and your Google profile picture may load from Google's servers.</li>
+        <li><strong>Unsplash:</strong> a few public guide pages show photos loaded from Unsplash, which receives your IP address when those pages load.</li>
+        <li><strong>ntfy.sh:</strong> a push notification service we use to alert the owner when someone signs up, shows interest in a paid plan, or starts a paid plan. These alerts contain an account ID and plan, never an email address.</li>
+        <li><strong>Tally:</strong> our feedback form. If you open the form and submit it, Tally receives what you type.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>8. Data stored outside Canada</h2>
+      <p>InvoicePrepper is run from Canada, but the providers above process personal information in the United States, and some may also use other countries. While it is there, it is subject to the laws of those countries and may be accessed by their courts, law enforcement, and national security authorities.</p>
+      <p>We choose providers with published security and privacy commitments, and we send each one only what it needs.</p>
+    </div>
+
+    <div class="section">
+      <h2>9. Your clients' information</h2>
+      <p>When you put a client's name, email address, or other details on an invoice, you decide what is collected and why. We process that information on your behalf, only to create, store, send, and track your invoices.</p>
+      <ul>
+        <li>You are responsible for having the right to share your clients' information with us and for telling them how you use it.</li>
+        <li>We do not contact your clients except to deliver invoices and reminders that you send, and we never market to them.</li>
+        <li>Client names and common line items may be used in AI requests for your own account, as described in section 5.</li>
+        <li>If one of your clients contacts us about their information, we will refer them to you and help you respond.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>10. Security</h2>
+      <p>All connections to InvoicePrepper use encryption in transit (HTTPS). Access rules in our database limit each account to its own data. Card details are handled only by Stripe.</p>
+      <p>Logo and profile images are stored at a public web address so they can appear on your invoices and PDFs. Anyone who has the link can view them, so do not upload anything private as a logo.</p>
+      <p>No system is perfectly secure. If a breach of your information creates a real risk of significant harm, we will tell you and the Office of the Privacy Commissioner of Canada, as the law requires.</p>
+    </div>
+
+    <div class="section">
+      <h2>11. How long we keep it</h2>
+      <ul>
+        <li><strong>Account, profile and invoices:</strong> kept while your account is open.</li>
+        <li><strong>Deleted invoices:</strong> go to Trash first. You can restore them or delete them permanently from Trash. Invoices stay in Trash until you delete them permanently or delete your account.</li>
+        <li><strong>Voice recordings:</strong> deleted from our storage after they are processed.</li>
+        <li><strong>When you delete your account:</strong> we cancel any subscription, delete your customer record at Stripe, and delete your invoices, line items, profile, logo, profile picture, voice recordings, usage counts, sign-in account, and analytics profile. Stripe keeps its own payment records as its legal obligations require.</li>
+        <li><strong>Our billing records:</strong> kept as long as Canadian tax law requires.</li>
+        <li><strong>Logs and backups:</strong> copies in provider logs and backups are deleted on those providers' own schedules.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>12. Your choices and rights</h2>
+      <ul>
+        <li><strong>Access:</strong> you can see your profile and invoices in the app at any time. Pro users can also export all invoices as a CSV file. To get a copy of everything we hold about you, email us.</li>
+        <li><strong>Correction:</strong> edit your profile and invoices in the app, or email us to correct anything else.</li>
+        <li><strong>Deletion:</strong> delete your account yourself in the app (Profile, then Delete account, then type DELETE to confirm). This cannot be undone. You can also ask us by email.</li>
+        <li><strong>Analytics:</strong> accept or refuse analytics, and change your mind at any time, from the "Cookie settings" link.</li>
+        <li><strong>Emails:</strong> marketing emails are sent only if you opt in. You can opt out at any time with the unsubscribe link in any marketing email, or by emailing us. Account emails such as password resets and billing notices are needed to run your account.</li>
+        <li><strong>Withdrawing consent:</strong> you can withdraw consent for anything optional. If you withdraw consent we need to run the service, the way to do that is to delete your account.</li>
+      </ul>
+      <p>Send requests to <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a> from the email address on your account, so we can confirm it is you. We answer within 30 days, at no cost.</p>
+    </div>
+
+    <div class="section">
+      <h2>13. Questions and complaints</h2>
+      <p>If you have a concern about how we handle your information, email <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a> first and we will look into it.</p>
+      <p>If you are not satisfied, you can complain to the <a href="https://www.priv.gc.ca" target="_blank" rel="noopener">Office of the Privacy Commissioner of Canada</a> (priv.gc.ca, 1-800-282-1376). Quebec residents may also contact the Commission d'accès à l'information du Québec. If you live outside Canada, you may also have rights under your local law; contact us and we will help.</p>
+    </div>
+
+    <div class="section">
+      <h2>14. Cookies and browser storage</h2>
+      <ul>
+        <li><strong>Strictly necessary:</strong> your sign-in session, kept in your browser's local storage by Supabase, and Stripe's own cookies on its checkout page.</li>
+        <li><strong>Preferences:</strong> settings such as dark mode, theme, currency, invoice view, and which notices you have seen, kept in your browser's local storage. They are not sent to anyone.</li>
+        <li><strong>Analytics (only if you accept):</strong> a PostHog cookie and local storage entry that identify your browser to PostHog.</li>
+      </ul>
+      <p>We do not use advertising cookies. The public guide pages and these legal pages do not load analytics.</p>
+    </div>
+
+    <div class="section">
+      <h2>15. Children</h2>
+      <p>InvoicePrepper is for business use by people 18 or older and is not directed at anyone under 18. If we learn that an account belongs to someone under 18, we will delete it. Contact us if you believe this has happened.</p>
+    </div>
+
+    <div class="section">
+      <h2>16. Changes to this policy</h2>
+      <p>When we change this policy, we will post the new version here with a new version number and date. If a change is significant, we will tell you by email or in the app before it takes effect.</p>
     </div>
 
   </div>
+  </main>
 
   <footer>
     <a href="https://invoiceprepper.com">invoiceprepper.com</a>

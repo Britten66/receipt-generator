@@ -26,12 +26,16 @@
   --text-dim: #3a3a38;     /* secondary text */
   --text-muted: #555553;   /* labels, placeholders: #555553 gives 5.4:1 on --bg (WCAG AA) */
   --paid: #1a5c3a;         /* green: paid status */
-  --sent: #2abcc8;         /* teal: sent status */
+  --sent: #17696f;         /* teal: sent status. Was #2abcc8 (2.02:1), now 5.6:1 on cards */
   --draft: #555552;        /* grey: draft status */
   --voided: #7a1a1a;       /* red: voided status */
-  --accent: #a06830;       /* warm copper: readable on light backgrounds */
+  --accent: #855628;       /* warm copper. Was #a06830 (3.39:1 on --bg), now 4.55:1 or better */
   --accent-dim: rgba(160, 104, 48, 0.12);
-  --voice-text: #0a8a96;   /* cyan text: readable on light backgrounds */
+  --voice-text: #086972;   /* cyan text. Was #0a8a96 (3.61:1), now 5.6:1 on surface-2 */
+  --on-accent: #ffffff;    /* text on an accent fill (selected day, upgrade toast) */
+  --field-border: #7c7c77; /* input edges: 3:1 against the field and the modal behind it (WCAG 1.4.11) */
+  --toast-success-bg: #1a5c3a; /* toast fills stay dark in both themes so white text keeps 7:1+ */
+  --toast-error-bg: #8a1f1f;
   --mono: ui-monospace, "Courier New", monospace;
   --sans: "Satoshi", sans-serif;
 }
@@ -46,13 +50,15 @@
   --text: #e8dcc8;         /* cream sand: primary text */
   --text-dim: #c4b99a;     /* secondary text */
   --text-muted: #989896;   /* labels, placeholders: #989896 gives 4.62:1 on dark --bg (WCAG AA) */
-  --paid: #2e9e5e;
+  --paid: #32ac66;        /* was #2e9e5e, lifted so it clears 4.5:1 on every dark surface */
   --sent: #4dd8e0;
-  --draft: #888884;
-  --voided: #c04a4a;
+  --draft: #989895;        /* was #888884 (4.11:1 on cards) */
+  --voided: #d38181;       /* was #c04a4a (3.01:1 on cards) */
   --accent: #D9B873;
   --accent-dim: rgba(217, 184, 115, 0.14);
   --voice-text: #4dd8e0;   /* bright cyan: readable on dark backgrounds */
+  --on-accent: #111110;   /* dark text on the light dark-mode accents */
+  --field-border: #737a82; /* 3:1 against dark fields and modal bodies */
 }
 
 /* Dark mode: cream button, dark text */
@@ -651,6 +657,16 @@ body,
   letter-spacing: 0.02em;
   padding: 10px 14px;
 }
+.btn-create-quote {
+  width: 100%;
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 8px 12px;
+}
 .sidebar-limit-hint {
   margin-top: 8px;
   font-size: 10px;
@@ -903,6 +919,15 @@ body,
 }
 .receipt-card:hover .card-delete {
   opacity: 1;
+}
+/* Keyboard users need to see it too, otherwise it is an invisible tab stop. */
+.receipt-card:focus-within .card-delete,
+.card-delete:focus-visible {
+  opacity: 1;
+}
+.card-delete {
+  position: relative; /* sits above the stretched .card-open button */
+  z-index: 1;
 }
 .card-delete:hover {
   color: var(--voided);
@@ -1474,6 +1499,39 @@ body,
   border-color: var(--text);
   color: var(--text);
 }
+/* Invoice / Quote switch at the top of a new document */
+.doc-type-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.doc-type-toggle .btn {
+  font-size: 10px;
+  padding: 6px 14px;
+  min-height: 32px;
+}
+.doc-type-toggle .doc-type-active {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 700;
+}
+.doc-type-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+/* Small QUOTE marker next to the number on cards */
+.quote-tag {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  margin-left: 6px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  vertical-align: middle;
+}
 .btn-icon {
   background: none;
   border: none;
@@ -1757,7 +1815,7 @@ body,
 */
 .field {
   background: #f5f0e8;
-  border: 1px solid rgba(60, 50, 30, 0.15);
+  border: 1px solid var(--field-border); /* was rgba(60,50,30,.15), 1.30:1 */
   color: #2a2520;
   font-family: var(--sans);
   font-size: 11px;
@@ -1768,18 +1826,21 @@ body,
 }
 .field:focus {
   border-color: var(--accent);
+  /* The border change alone is subtle, so add a second pixel of accent to make
+     the focused field obvious (WCAG 2.4.7). */
+  box-shadow: 0 0 0 1px var(--accent);
   outline: none;
 }
 .field::placeholder {
-  color: rgba(42, 37, 32, 0.35);
+  color: rgba(42, 37, 32, 0.68); /* was .35 (2.06:1), now 5:1 */
 }
 [data-theme="dark"] .field {
   background: var(--surface);
-  border-color: var(--border);
+  border-color: var(--field-border);
   color: var(--text);
 }
 [data-theme="dark"] .field::placeholder { color: var(--text-muted); }
-[data-theme="dark"] .field:focus        { border-color: rgba(180, 140, 90, 0.4); }
+[data-theme="dark"] .field:focus        { border-color: var(--accent); } /* was rgba(180,140,90,.4), 1.97:1 */
 /* Two-column layout for side-by-side fields (e.g. receipt number + date) */
 .field-row {
   display: grid;
@@ -1865,7 +1926,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     height: 100dvh;
     overflow: hidden;
     position: relative;
-    padding-bottom: 80px; /* space for the floating button at the bottom */
+    padding-bottom: calc(100px + env(safe-area-inset-bottom)); /* space for the fixed New Invoice / New Quote bar */
   }
 
   /* Topbar height on mobile: grows to clear iOS status bar in PWA mode */
@@ -2100,6 +2161,34 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   }
   .sidebar-cta .btn-primary:active {
     transform: scale(0.96);
+  }
+  /* Mobile bottom bar: New Invoice and New Quote side by side */
+  .sidebar-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sidebar-cta .btn-create {
+    flex: 2;
+    width: auto;
+  }
+  .sidebar-cta .btn-create-quote {
+    flex: 1;
+    width: auto;
+    margin-top: 0;
+    height: 48px;
+    border-radius: 0;
+    background: var(--bg);
+  }
+  .sidebar-cta .sidebar-limit-hint {
+    flex-basis: 100%;
+    margin-top: 0;
+  }
+  .sidebar-cta .btn-create-quote span {
+    white-space: nowrap;
+  }
+  .sidebar-cta .btn-create-quote {
+    padding: 0 8px;
   }
   .sidebar-footer {
     display: none;
@@ -2337,5 +2426,119 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   }
   .topbar-meta {
     font-size: 9px;
+  }
+}
+
+/* ── ACCESSIBILITY ─────────────────────────────────────────────────────────
+   Shared helpers and overrides from the WCAG 2.1 AA pass. Kept together at
+   the end so they win over the component rules above without !important.  */
+
+/* Text for screen readers only: visually hidden but still read out. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip link: off screen until a keyboard user tabs to it, then it appears in
+   the top-left corner above the top bar. */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -100px;
+  z-index: 1000;
+  padding: 8px 14px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: calc(8px + env(safe-area-inset-top));
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* One visible focus ring for every control that does not style its own.
+   :where() keeps specificity at zero so component rules still win. The
+   accent token is at least 4.5:1 on every surface in every palette, which
+   is comfortably above the 3:1 a focus indicator needs. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Containers that receive focus by script (dialogs, the preview panel, the
+   skip-link target) are not controls, so they do not need a ring of their
+   own. Their first control shows focus once the user tabs. */
+[role="dialog"]:focus,
+.detail-panel:focus,
+#main-content:focus {
+  outline: none;
+}
+
+/* Radix menu items had outline: none and only a faint background change
+   (about 1.1:1). Give keyboard focus a real ring. */
+.dropdown-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Invoice card open button: transparent, stretched over the whole card so the
+   card is one big target, but it is a real button for keyboard and screen
+   reader users. The delete button above it has z-index 1. */
+.card-open {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.card-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The upgrade toast is a button now; reset the browser button look so it
+   matches the other toasts (the rest comes from inline styles). */
+.toast-btn {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* Reduced motion: people who ask their OS for less motion get none of the
+   decorative slides, fades and pulses. Spinners stay (they carry meaning:
+   "still working"), which is why voice-spin is put back below. Durations
+   are set near zero instead of none so transitionend and animationend
+   handlers (the swipe snap-back, for one) still fire. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  [style*="voice-spin"] {
+    animation-duration: 1.4s !important;
+    animation-iteration-count: infinite !important;
   }
 }

@@ -98,7 +98,7 @@ describe("ReceiptForm: submit validation", () => {
     const { onSubmit } = renderForm();
     // Leave vendor_name empty, fill customer_name
     fireEvent.change(screen.getByPlaceholderText(/client name or company/i), { target: { value: "Alice" } });
-    fireEvent.click(screen.getByRole("button", { name: /generate receipt|save changes/i }));
+    fireEvent.click(screen.getByRole("button", { name: /create invoice|save changes/i }));
     expect(window.alert).toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -107,7 +107,7 @@ describe("ReceiptForm: submit validation", () => {
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByPlaceholderText(/business name/i), { target: { value: "My Biz" } });
     // Leave customer_name empty
-    fireEvent.click(screen.getByRole("button", { name: /generate receipt|save changes/i }));
+    fireEvent.click(screen.getByRole("button", { name: /create invoice|save changes/i }));
     expect(window.alert).toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -116,7 +116,7 @@ describe("ReceiptForm: submit validation", () => {
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByPlaceholderText(/business name/i), { target: { value: "My Biz" } });
     fireEvent.change(screen.getByPlaceholderText(/client name or company/i), { target: { value: "Alice" } });
-    fireEvent.click(screen.getByRole("button", { name: /generate receipt|save changes/i }));
+    fireEvent.click(screen.getByRole("button", { name: /create invoice|save changes/i }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

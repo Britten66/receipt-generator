@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Free Invoice App for Painters: Interior + Exterior, Labour + Paint on One PDF</title>
-  <meta name="description" content="Invoice painting jobs in under a minute. Labour, paint, and supplies on one clean PDF. Works for quotes too. GST/HST auto-applied. 3 free invoices a month, no credit card." />
+  <meta name="description" content="Invoice painting jobs in under a minute. Labour, paint, and supplies on one clean PDF. GST/HST calculated from the rate you enter. 3 free invoices or quotes a month, no credit card." />
   <link rel="canonical" href="https://invoiceprepper.com/invoice-for-painters" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
   <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://invoiceprepper.com/invoice-for-painters" />
   <meta property="og:title" content="Free Invoice App for Painters: Interior + Exterior, Labour + Paint on One PDF" />
-  <meta property="og:description" content="Invoice painting jobs in under a minute. Labour and supplies on one PDF. Works for quotes too. 3 free invoices a month." />
+  <meta property="og:description" content="Invoice painting jobs in under a minute. Labour and supplies on one PDF. 3 free invoices or quotes a month." />
   <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
   <meta property="og:site_name" content="InvoicePrepper" />
   <script type="application/ld+json">
@@ -21,7 +21,7 @@
     "@type": "WebPage",
     "name": "Invoice App for Painters",
     "url": "https://invoiceprepper.com/invoice-for-painters",
-    "description": "Invoice app for interior and exterior painters. Create quotes and invoices with labour and materials, apply GST or HST automatically.",
+    "description": "Invoice app for interior and exterior painters. Create invoices with labour and materials, and add GST or HST at the rate you enter.",
     "isPartOf": { "@type": "WebSite", "name": "InvoicePrepper", "url": "https://invoiceprepper.com" }
   }
   </script>
@@ -37,18 +37,13 @@
       },
       {
         "@type": "Question",
-        "name": "Can I use InvoicePrepper to create a painting quote or estimate?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Build the document the same way you would an invoice. Include labour, materials, and any terms. Download or email the PDF to your client as a quote, then convert it to a final invoice once the job is done." }
-      },
-      {
-        "@type": "Question",
         "name": "Does it handle GST and HST on painting invoices?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Enter your GST or HST rate once in your profile and it applies to every new invoice automatically. The invoice clearly shows the subtotal, tax amount, and total." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Enter your GST or HST rate on the invoice and the app calculates the tax amount and total. The invoice clearly shows the subtotal, tax amount, and total." }
       },
       {
         "@type": "Question",
         "name": "What does the free plan include for painters?",
-        "acceptedAnswer": { "@type": "Answer", "text": "The free plan includes 3 invoices a month and PDF download with no credit card required. The Pro plan at $9 per month CAD adds unlimited invoices, email sending, and your business logo on every invoice." }
+        "acceptedAnswer": { "@type": "Answer", "text": "The free plan includes 3 invoices or quotes a month and PDF download with no credit card required. The Pro plan at $9 per month CAD adds unlimited invoices, email sending, and your business logo on every invoice." }
       }
     ]
   }
@@ -57,7 +52,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -87,9 +82,9 @@
     .final-cta h2 { color: #f5f4f0; margin-bottom: 12px; }
     .final-cta p { color: #908e8a; font-size: 13px; margin-bottom: 28px; }
     .final-cta .cta-btn { background: #f5f4f0; color: var(--text); }
-    .final-cta .cta-sub { color: #6a6864; }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    .final-cta .cta-sub { color: #87847f; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
     @media (max-width: 640px) {
       nav { padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
       .nav-cta { font-size: 8px; padding: 6px 10px; }
@@ -104,6 +99,10 @@
       .final-cta { padding: 36px 20px; }
       .final-cta h2 { font-size: 20px; }
     }
+    .faq-list { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+    .faq-item { padding: 16px; border: 1px solid var(--border); background: var(--surface); }
+    .faq-q { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .faq-a { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -114,10 +113,10 @@
 
   <div class="wrap hero">
     <p class="eyebrow">For Painters</p>
-    <h1>Quote the job. Invoice when it is done. Get paid.</h1>
-    <p class="lead">InvoicePrepper gives painters a fast way to send professional invoices for interior and exterior jobs. Add labour, paint, supplies, and prep fees, apply GST or HST automatically, and email a clean PDF from your phone. Sign in with Google, no password needed.</p>
+    <h1>Finish the job. Send the invoice. Get paid.</h1>
+    <p class="lead">InvoicePrepper gives painters a fast way to send professional invoices for interior and exterior jobs. Add labour, paint, supplies, and prep fees, add GST or HST at your rate, and email a clean PDF from your phone. Sign in with Google, no password needed.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. No credit card required.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. No credit card required.</span>
   </div>
 
   <div class="wrap section">
@@ -145,7 +144,7 @@
       </div>
       <div class="card">
         <h3>GST and HST</h3>
-        <p>Your tax rate applies automatically to every invoice. The subtotal, tax amount, and total are shown clearly.</p>
+        <p>Enter your tax rate on the invoice and the app calculates the tax. The subtotal, tax amount, and total are shown clearly.</p>
       </div>
       <div class="card">
         <h3>PDF to email or print</h3>
@@ -170,11 +169,31 @@
     </div>
   </div>
 
+  <div class="wrap section faq-section">
+    <h2>Common questions</h2>
+    <!-- FAQ: visible copy of the FAQPage JSON-LD in the head. Edit both together. -->
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q">Can I itemize labour and paint materials on the same invoice?</div>
+        <div class="faq-a">Yes. Add separate line items for labour hours, primer, paint by the gallon, tape, drop sheets, caulking, and any other supplies. Each item has its own quantity and unit price, and the invoice calculates the total.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Does it handle GST and HST on painting invoices?</div>
+        <div class="faq-a">Yes. Enter your GST or HST rate on the invoice and the app calculates the tax amount and total. The invoice clearly shows the subtotal, tax amount, and total.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">What does the free plan include for painters?</div>
+        <div class="faq-a">The free plan includes 3 invoices or quotes a month and PDF download with no credit card required. The Pro plan at $9 per month CAD adds unlimited invoices, email sending, and your business logo on every invoice.</div>
+      </div>
+    </div>
+  </div>
+  <!-- /FAQ -->
+
   <div class="final-cta">
     <h2>Send your first painting invoice today</h2>
-    <p>3 free invoices a month. Works on any phone. No accounting background needed.</p>
+    <p>3 free invoices or quotes a month. Works on any phone. No accounting background needed.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. Upgrade when you are ready.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. Upgrade when you are ready.</span>
   </div>
 
   <footer>
@@ -182,7 +201,7 @@
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/?signup=1">Start Free</a>
     <br /><br />
-    <span style="color:#4a4844">Tools -</span>
+    <span style="color:#87847f">Tools -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/free-invoice-generator">Free Invoice Generator</a>
     &nbsp;·&nbsp;
@@ -191,7 +210,7 @@
     <a href="https://invoiceprepper.com/how-to-invoice-clients">How to Invoice Clients</a>
 
     <br /><br />
-    <span style="color:#4a4844">By trade -</span>
+    <span style="color:#87847f">By trade -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a>
     &nbsp;·&nbsp;

@@ -22,7 +22,9 @@
   }
 */
 
-import { createPostHogClient } from "../_shared/posthog.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { captureWithConsent } from "../_shared/posthog.ts";
+import { buildNtfyBody, notifyFounder } from "../_shared/ntfy.ts";
 
 const RESEND_FROM = "noreply@invoiceprepper.com";
 
@@ -50,7 +52,9 @@ Deno.serve(async (req) => {
   let payload: Record<string, unknown>;
   try {
     payload = await req.json();
-    console.log("notify-signup: payload received", JSON.stringify(payload).slice(0, 200));
+    // Only the event type: the raw payload holds the new user's email, and
+    // function logs are kept by Supabase outside our deletion flow.
+    console.log("notify-signup: payload received", String((payload as Record<string, unknown>)?.type ?? "unknown"));
   } catch (e) {
     console.error("notify-signup: JSON parse failed", e);
     return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400 });
@@ -106,8 +110,8 @@ Deno.serve(async (req) => {
               <span style="font-family:monospace;font-size:10px;font-weight:700;color:#a06830;letter-spacing:0.1em;">02</span>
             </td>
             <td style="padding:14px 0 14px 14px;border-top:1px solid #e0ddd6;">
-              <div style="font-size:13px;font-weight:600;color:#1e1c18;margin-bottom:3px;">Download or share the PDF</div>
-              <div style="font-size:12px;color:#7a7672;line-height:1.5;">Every invoice generates a clean PDF instantly. Download it or copy a share link to send to your client.</div>
+              <div style="font-size:13px;font-weight:600;color:#1e1c18;margin-bottom:3px;">Download or email the PDF</div>
+              <div style="font-size:12px;color:#7a7672;line-height:1.5;">Every invoice generates a clean PDF instantly. Download it, or email it to your client straight from the app.</div>
             </td>
           </tr>
           <tr>
@@ -135,19 +139,8 @@ Deno.serve(async (req) => {
       </div>
     </div>`;
 
-  // Push notification for new signup
-  const ntfyTopic = Deno.env.get("NTFY_TOPIC");
-  if (ntfyTopic) {
-    fetch(`https://ntfy.sh/${ntfyTopic}`, {
-      method: "POST",
-      headers: {
-        "Title": "New signup",
-        "Priority": "default",
-        "Tags": "wave",
-      },
-      body: email,
-    }).catch((e) => console.error("notify-signup: ntfy error", e));
-  }
+  // Push notification for new signup. No email: ntfy topics are public.
+  notifyFounder("notify-signup", "New signup", buildNtfyBody(userId, "free", "signed up"), "wave");
 
   // Send both emails concurrently
   const sends: Promise<Response>[] = [
@@ -181,23 +174,19 @@ Deno.serve(async (req) => {
     }
   }
 
-  // PostHog: only if configured, never blocks the response
-  const phKey = Deno.env.get("POSTHOG_API_KEY");
-  if (phKey && userId && userId !== "unknown") {
-    try {
-      const ph = createPostHogClient();
-      ph.identify({
-        distinctId: userId,
-        properties: {
-          $set: { email, tier: "free" },
-          $set_once: { created_at: createdAt },
-        },
-      });
-      ph.capture({ distinctId: userId, event: "user signed up", properties: { email } });
-      await Promise.race([ph.shutdown(), new Promise((r) => setTimeout(r, 2000))]);
-    } catch (e) {
-      console.error("notify-signup: posthog error", e);
-    }
+  // PostHog, consent-gated. A brand new account hasn't been asked about
+  // analytics yet (analytics_consent defaults to false), so in practice this
+  // sends nothing; it stays so the event appears if consent ever comes first.
+  // Identified by user id only: email never goes to PostHog.
+  if (userId && userId !== "unknown") {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+      auth: { persistSession: false },
+    });
+    await captureWithConsent(admin, userId, {
+      event: "user signed up",
+      set: { tier: "free" },
+      setOnce: { created_at: createdAt },
+    });
   }
 
   return new Response(JSON.stringify({ ok: true }), { status: 200 });

@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
-import { createPostHogClient, isPostHogConfigured, safeShutdown } from "../_shared/posthog.ts";
+import { captureWithConsent } from "../_shared/posthog.ts";
 const DAILY_LIMIT = 20; // shared with voice-parse
 Deno.serve(async (req)=>{
   const origin = req.headers.get("Origin");
@@ -185,7 +185,7 @@ Rules:
 - description: the item name only, never include the quantity in the description. "4 apples" → description "Apples", quantity 4.
 - unit_price: price PER UNIT. Extract from "at $85", "for 200", "90 each", "fifty bucks", "$10/unit". If a total price is given with a quantity, divide: "4 apples for $8" → unit_price 2.
 - currency: detect from explicit mentions like "USD", "US dollars", "Canadian dollars", "CAD", "euros", "pounds". Default to "CAD" if not mentioned.
-- tax_rate: extract the tax percentage if mentioned (e.g. "15% GST" → 15, "plus HST" → 13, "tax exempt" or "no tax" → 0). Return as a plain number (not a decimal). null if tax is not mentioned at all.
+- tax_rate: extract the tax percentage only when a number is stated (e.g. "5% GST" → 5, "14% HST" → 14, "tax exempt" or "no tax" → 0). If tax is named without a number (e.g. "plus HST", "plus tax"), return null: the rate depends on the province, so the user sets it. Return as a plain number (not a decimal). null if tax is not mentioned at all.
 - notes: payment terms, thank you messages, or extra info. Not item descriptions. Never put tax info in notes.
 - If a field is not mentioned set it to null or empty array.
 - Do not invent data not present in the description.
@@ -222,7 +222,9 @@ Examples:
     const match = raw.match(/\{[\s\S]*\}/);
     parsed = JSON.parse(match ? match[0] : raw);
   } catch  {
-    console.error("LLaMA JSON parse failed:", extractJson.choices?.[0]?.message?.content);
+    // Log the length, not the content: the model output contains client
+    // names and prices, and function logs aren't the place for those.
+    console.error("LLaMA JSON parse failed, output length:", String(extractJson.choices?.[0]?.message?.content ?? "").length);
     return new Response(JSON.stringify({
       error: "Could not parse invoice data. Please try again."
     }), {
@@ -239,16 +241,13 @@ Examples:
     }).then(()=>{});
   }
 
-  const ph = createPostHogClient();
-  ph.capture({
-    distinctId: user.id,
+  await captureWithConsent(adminClient, user.id, {
     event: "text parse completed",
     properties: {
       line_item_count: parsed?.line_items?.length ?? 0,
       has_rag_context: ragContext.length > 0,
     },
   });
-  await safeShutdown(ph);
 
   return new Response(JSON.stringify({
     parsed

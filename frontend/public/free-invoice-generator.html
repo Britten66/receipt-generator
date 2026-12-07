@@ -33,27 +33,32 @@
       {
         "@type": "Question",
         "name": "Is this invoice generator really free?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free plan includes 3 invoices a month, PDF download, and payment tracking with no trial period and no credit card required. Upgrade to Pro for unlimited invoices." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free plan includes 3 invoices or quotes a month, PDF download, and payment tracking. No trial period, no credit card needed. Upgrade to Pro for unlimited invoices." }
       },
       {
         "@type": "Question",
         "name": "Can I download invoices as a PDF?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every invoice generates a clean, professional PDF instantly on the free plan. You can download it or share the file directly with your client." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every invoice generates a clean, professional PDF on the free plan. Download it and send the file to your client yourself, or email it from the app on Pro." }
       },
       {
         "@type": "Question",
         "name": "Do I need to create an account?",
-        "acceptedAnswer": { "@type": "Answer", "text": "You need a free account to save your invoices. Sign up with just your email - no credit card required." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. You need a free account to save your invoices. Sign up with your email or Google account, no credit card required." }
       },
       {
         "@type": "Question",
         "name": "What does the Pro plan add?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Pro adds your business logo on every PDF, lets you email invoices directly to clients from your business name, unlocks dashboard themes, and CSV export. CAD $9 per month." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Pro adds unlimited invoices, your business logo on PDFs, emailing invoices directly to clients from your business name, dashboard themes, and CSV export of all invoices. CAD $9 per month." }
       },
       {
         "@type": "Question",
         "name": "Can I use voice AI to create invoices?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes, on the Voice AI plan. Speak your invoice out loud - the AI fills in the client name, line items, and prices automatically. CAD $12 per month." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes, on the Voice AI plan. Speak your invoice out loud and the AI fills in the client name, line items, and prices for you to review. CAD $12 per month." }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I cancel anytime?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Open Billing in the app, choose Cancel Subscription, and confirm. You keep access until the end of your billing period." }
       }
     ]
   }
@@ -62,7 +67,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -88,16 +93,16 @@
     .compare th { text-align: left; font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid var(--border); }
     .compare td { padding: 12px; border-bottom: 1px solid var(--border); color: var(--text-dim); vertical-align: top; }
     .compare td:first-child { font-weight: 600; color: var(--text); }
-    .yes { color: #4a7c4e; font-weight: 700; }
-    .no { color: #908e8a; }
+    .yes { color: #3f6e43; font-weight: 700; }
+    .no { color: #6c6a67; }
     hr { border: none; border-top: 1px solid var(--border); margin-bottom: 48px; }
     .final-cta { background: var(--text); text-align: center; padding: 48px 32px; }
     .final-cta h2 { color: #f5f4f0; margin-bottom: 12px; }
     .final-cta p { color: #908e8a; font-size: 13px; margin-bottom: 28px; }
     .final-cta .cta-btn { background: #f5f4f0; color: var(--text); }
-    .final-cta .cta-sub { color: #6a6864; }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    .final-cta .cta-sub { color: #87847f; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
     @media (max-width: 640px) {
       nav { padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
       .nav-cta { font-size: 8px; padding: 6px 10px; }
@@ -124,15 +129,15 @@
     <h1>Create professional invoices for free. No templates, no spreadsheets.</h1>
     <p class="lead">InvoicePrepper generates clean PDF invoices in under two minutes. Fill in the form on any device and download or share the PDF instantly.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Create Your First Invoice Free</a>
-    <span class="cta-sub">3 free invoices a month. No credit card required.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. No credit card required.</span>
   </div>
 
   <div class="wrap section">
     <h2>Everything you need. Nothing you don't.</h2>
     <div class="features">
       <div class="feature">
-        <h3>3 free invoices a month</h3>
-        <p>Try the full app with 3 free invoices a month, no credit card, no time limit. Upgrade to Pro for unlimited invoices.</p>
+        <h3>3 free invoices or quotes a month</h3>
+        <p>Try the full app with 3 free invoices or quotes a month, no credit card, no time limit. Upgrade to Pro for unlimited invoices.</p>
       </div>
       <div class="feature">
         <h3>PDF download</h3>
@@ -144,7 +149,7 @@
       </div>
       <div class="feature">
         <h3>Tax support</h3>
-        <p>Set your tax rate once in your profile. It applies to every new invoice automatically.</p>
+        <p>Enter your GST, HST, or other tax rate on the invoice. The app calculates the tax amount and total.</p>
       </div>
       <div class="feature">
         <h3>Multiple line items</h3>
@@ -168,7 +173,7 @@
       <tbody>
         <tr><td>PDF generation</td><td class="yes">Automatic</td><td class="no">Manual export</td></tr>
         <tr><td>Payment tracking</td><td class="yes">Built in</td><td class="no">Manual spreadsheet</td></tr>
-        <tr><td>Send to client</td><td class="yes">One tap (Pro)</td><td class="no">Attach and email manually</td></tr>
+        <tr><td>Send to client</td><td class="yes">From the app (Pro)</td><td class="no">Attach and email manually</td></tr>
         <tr><td>Invoice numbering</td><td class="yes">Automatic</td><td class="no">Manual</td></tr>
         <tr><td>Works on mobile</td><td class="yes">Yes</td><td class="no">Poor experience</td></tr>
         <tr><td>Voice AI</td><td class="yes">Available</td><td class="no">No</td></tr>
@@ -180,31 +185,44 @@
 
   <div class="wrap section">
     <h2>Common questions</h2>
-    <div style="display:flex;flex-direction:column;gap:20px;">
-      <div style="border-top:1px solid var(--border);padding-top:18px;">
-        <p style="font-size:14px;font-weight:600;margin-bottom:6px;">Is it really free?</p>
-        <p style="font-size:13px;color:var(--text-dim);">Yes. The free plan includes 3 invoices a month, PDF download, and payment tracking. No trial period, no credit card needed. Upgrade to Pro for unlimited invoices.</p>
+    <!-- FAQ: visible copy of the FAQPage JSON-LD in the head. Edit both together. -->
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q">Is this invoice generator really free?</div>
+        <div class="faq-a">Yes. The free plan includes 3 invoices or quotes a month, PDF download, and payment tracking. No trial period, no credit card needed. Upgrade to Pro for unlimited invoices.</div>
       </div>
-      <div style="border-top:1px solid var(--border);padding-top:18px;">
-        <p style="font-size:14px;font-weight:600;margin-bottom:6px;">What does Pro add?</p>
-        <p style="font-size:13px;color:var(--text-dim);">Pro adds your business logo to PDFs, lets you email invoices directly to clients from your business name, unlocks dashboard themes, and CSV export of all invoices. CAD $9 per month.</p>
+      <div class="faq-item">
+        <div class="faq-q">Can I download invoices as a PDF?</div>
+        <div class="faq-a">Yes. Every invoice generates a clean, professional PDF on the free plan. Download it and send the file to your client yourself, or email it from the app on Pro.</div>
       </div>
-      <div style="border-top:1px solid var(--border);padding-top:18px;">
-        <p style="font-size:14px;font-weight:600;margin-bottom:6px;">Can I cancel anytime?</p>
-        <p style="font-size:13px;color:var(--text-dim);">Yes. Cancel from inside the app in one tap. You keep access until the end of your billing period.</p>
+      <div class="faq-item">
+        <div class="faq-q">Do I need to create an account?</div>
+        <div class="faq-a">Yes. You need a free account to save your invoices. Sign up with your email or Google account, no credit card required.</div>
       </div>
-      <div style="border-top:1px solid var(--border);padding-top:18px;">
-        <p style="font-size:14px;font-weight:600;margin-bottom:6px;">Need help?</p>
-        <p style="font-size:13px;color:var(--text-dim);">Email <a href="mailto:support@invoiceprepper.com" style="color:var(--accent);">support@invoiceprepper.com</a> and we will get back to you.</p>
+      <div class="faq-item">
+        <div class="faq-q">What does the Pro plan add?</div>
+        <div class="faq-a">Pro adds unlimited invoices, your business logo on PDFs, emailing invoices directly to clients from your business name, dashboard themes, and CSV export of all invoices. CAD $9 per month.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can I use voice AI to create invoices?</div>
+        <div class="faq-a">Yes, on the Voice AI plan. Speak your invoice out loud and the AI fills in the client name, line items, and prices for you to review. CAD $12 per month.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can I cancel anytime?</div>
+        <div class="faq-a">Yes. Open Billing in the app, choose Cancel Subscription, and confirm. You keep access until the end of your billing period.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Need help?</div>
+        <div class="faq-a">Email <a href="mailto:support@invoiceprepper.com" style="color:var(--accent);">support@invoiceprepper.com</a> and we will get back to you.</div>
       </div>
     </div>
   </div>
 
   <div class="final-cta">
     <h2>Start sending invoices today</h2>
-    <p>3 free invoices a month. No setup. Your first invoice in under two minutes.</p>
+    <p>3 free invoices or quotes a month. No setup. Your first invoice in under two minutes.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Create Your First Invoice Free</a>
-    <span class="cta-sub">3 free invoices a month. Upgrade when you are ready.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. Upgrade when you are ready.</span>
   </div>
 
   <footer>
@@ -212,7 +230,7 @@
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/?signup=1">Start Free</a>
     <br /><br />
-    <span style="color:#4a4844">Tools -</span>
+    <span style="color:#87847f">Tools -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/free-invoice-generator">Free Invoice Generator</a>
     &nbsp;·&nbsp;
@@ -221,7 +239,7 @@
     <a href="https://invoiceprepper.com/how-to-invoice-clients">How to Invoice Clients</a>
 
     <br /><br />
-    <span style="color:#4a4844">By trade -</span>
+    <span style="color:#87847f">By trade -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a>
     &nbsp;·&nbsp;

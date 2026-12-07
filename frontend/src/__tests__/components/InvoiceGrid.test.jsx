@@ -14,7 +14,7 @@
   WHAT WE VERIFY:
   ───────────────
   1.  Shows "Loading..." when loading=true
-  2.  Shows "No invoices found" when filtered=[]
+  2.  Shows "Nothing here yet" when filtered=[]
   3.  Renders correct number of invoice cards
   4.  Displays invoice number and customer name on each card
   5.  Selected card has "selected" class
@@ -56,9 +56,9 @@ describe("InvoiceGrid: states", () => {
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
-  it("shows No invoices found when filtered is empty", () => {
+  it("shows Nothing here yet when filtered is empty", () => {
     renderGrid({ filtered: [] });
-    expect(screen.getByText("No invoices found")).toBeInTheDocument();
+    expect(screen.getByText("Nothing here yet")).toBeInTheDocument();
   });
 
   it("renders the correct number of cards", () => {

@@ -36,8 +36,8 @@ export function useNotifications({ receipts, profile }) {
           id: `due-${r.id}`,
           kind: "due",
           status: r.status,
-          title: `${r.receipt_number || "Invoice"} due`,
-          subtitle: ts < now ? "overdue" : reminderRelative(ts),
+          title: `${r.receipt_number || "Invoice"} ${r.document_type === "quote" ? "expires" : "due"}`,
+          subtitle: ts < now ? (r.document_type === "quote" ? "expired" : "overdue") : reminderRelative(ts),
           timestamp: r.due_by,
           ts,
         });

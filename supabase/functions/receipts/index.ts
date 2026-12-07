@@ -1,10 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
-import { createPostHogClient, isPostHogConfigured, safeShutdown } from "../_shared/posthog.ts";
+import { captureWithConsent } from "../_shared/posthog.ts";
 import { isSubjectToFreeLimit, startOfCurrentMonthISO } from "../_shared/freeLimit.ts";
 
 const ALLOWED_FIELDS  = ["vendor_name", "customer_name", "status", "date", "subtotal", "tax", "total", "notes", "currency", "logo_url", "logo_corner", "reminder_at", "due_by", "unit_label", "billing_period"];
 const VALID_STATUSES  = new Set(["draft", "sent", "paid", "voided"]);
+// A quote is never "paid": the client accepts it, and it becomes an invoice.
+const VALID_QUOTE_STATUSES = new Set(["draft", "sent", "voided"]);
+const VALID_DOCUMENT_TYPES = new Set(["invoice", "quote"]);
 const VALID_CORNERS   = new Set(["top-left", "top-right", "bottom-left", "bottom-right"]);
 const VALID_UNIT_LABELS = new Set(["Qty", "Hrs", "Days"]);
 const VALID_CURRENCIES = new Set(["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "CHF", "JPY", "MXN", "SGD", "HKD", "INR"]);
@@ -111,7 +114,9 @@ Deno.serve(async (req) => {
     const vendor_name   = str(body.vendor_name,   200);
     const customer_name = str(body.customer_name, 200);
     const notes         = str(body.notes,         2000);
-    const status        = VALID_STATUSES.has(body.status)    ? body.status    : "draft";
+    const document_type = VALID_DOCUMENT_TYPES.has(body.document_type) ? body.document_type : "invoice";
+    const isQuote       = document_type === "quote";
+    const status        = (isQuote ? VALID_QUOTE_STATUSES : VALID_STATUSES).has(body.status) ? body.status : "draft";
     const currency      = VALID_CURRENCIES.has(body.currency) ? body.currency : "CAD";
     const logo_corner   = VALID_CORNERS.has(body.logo_corner) ? body.logo_corner : null;
     const logo_url      = str(body.logo_url, 500);
@@ -128,12 +133,15 @@ Deno.serve(async (req) => {
 
     // Per-user atomic invoice sequence: each user's invoices count independently.
     // Floor of 1000 means first invoice = INV-001001, never revealing account age.
+    // Note: the BEFORE INSERT trigger trigger_set_receipt_number (020_quotes.sql)
+    // overrides this with the final number (6 digits, "Q-" prefix for quotes).
     const { data: seqData } = await supabase.rpc("increment_invoice_seq", { uid: user.id });
-    const receipt_number = `INV-${String((seqData ?? 1) + 1000).padStart(6, "0")}`;
+    const receipt_number = `${isQuote ? "Q" : "INV"}-${String((seqData ?? 1) + 1000).padStart(6, "0")}`;
 
     const { data: receipt, error } = await supabase.from("receipts").insert({
       vendor_name, customer_name,
       receipt_number,
+      document_type,
       status,
       date,
       due_by,
@@ -173,20 +181,20 @@ Deno.serve(async (req) => {
       await supabase.from("line_items").insert(items);
     }
 
-    const phCreate = createPostHogClient();
-    phCreate.capture({
-      distinctId: user.id,
+    await captureWithConsent(supabase, user.id, {
       event: "invoice created",
+      // Numbers and enums only. The total is kept as a plain number for
+      // revenue-style charts; the invoice number, client name and line item
+      // text never go to analytics.
       properties: {
         invoice_id: receipt.id,
-        receipt_number: receipt.receipt_number,
+        document_type: receipt.document_type,
         status: receipt.status,
         currency: receipt.currency,
         total: receipt.total,
         line_item_count: raw_items.length,
       },
     });
-    await safeShutdown(phCreate);
 
     return new Response(JSON.stringify(receipt), { status: 201, headers: corsHeaders });
   }
@@ -202,6 +210,46 @@ Deno.serve(async (req) => {
       .eq("id", queryId).eq("user_id", user.id);
     if (error) return new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers: corsHeaders });
     return new Response(JSON.stringify({ message: "Restored" }), { headers: corsHeaders });
+  }
+
+  // PATCH ?convert=1: client accepted a quote, turn it into an invoice in place.
+  // Same row, so no free-cap check (see 020_quotes.sql). The .eq on
+  // document_type makes this a no-op 404 for anything that isn't a quote.
+  if (req.method === "PATCH" && queryId && url.searchParams.get("convert") === "1") {
+    const { data: quote } = await supabase.from("receipts").select("receipt_number")
+      .eq("id", queryId).eq("user_id", user.id).eq("document_type", "quote")
+      .is("deleted_at", null).neq("status", "voided").single();
+    if (!quote) return new Response(JSON.stringify({ error: "Quote not found" }), { status: 404, headers: corsHeaders });
+
+    // Client sends its local date: a UTC date would stamp evening conversions in
+    // North America with tomorrow's date.
+    const convertBody = await req.json().catch(() => ({}));
+    const convertDate = typeof convertBody?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(convertBody.date)
+      ? convertBody.date
+      : new Date().toISOString().split("T")[0];
+
+    const { data, error } = await supabase.from("receipts").update({
+      document_type:  "invoice",
+      // The DB numbering trigger (020_quotes.sql) gives quotes "Q-" + the same
+      // 6-digit series invoices use, so dropping the prefix yields the invoice
+      // number.
+      receipt_number: String(quote.receipt_number ?? "").replace(/^Q-/, ""),
+      status:         "draft",
+      date:           convertDate,
+      due_by:         null,
+    }).eq("id", queryId).eq("user_id", user.id).eq("document_type", "quote")
+      .is("deleted_at", null).neq("status", "voided").select().single();
+    if (error?.code === "23505") {
+      return new Response(JSON.stringify({ error: "An invoice with this number already exists." }), { status: 409, headers: corsHeaders });
+    }
+    if (error || !data) return new Response(JSON.stringify({ error: "Quote not found" }), { status: 404, headers: corsHeaders });
+
+    await captureWithConsent(supabase, user.id, {
+      event: "quote converted",
+      properties: { invoice_id: queryId, total: data.total },
+    });
+
+    return new Response(JSON.stringify(data), { headers: corsHeaders });
   }
 
   // PATCH: update fields (whitelist enforced) + replace line items
@@ -242,11 +290,11 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "No valid fields to update" }), { status: 400, headers: corsHeaders });
     }
 
-    // Explicit user_id filter ensures ownership regardless of RLS UPDATE policy setup
-    const { data, error } = await supabase
-      .from("receipts").update(updates)
-      .eq("id", id).eq("user_id", user.id)
-      .select().single();
+    // Explicit user_id filter ensures ownership regardless of RLS UPDATE policy setup.
+    // A quote can't be marked paid; it has to be converted to an invoice first.
+    let updateQuery = supabase.from("receipts").update(updates).eq("id", id).eq("user_id", user.id);
+    if (updates.status === "paid") updateQuery = updateQuery.neq("document_type", "quote");
+    const { data, error } = await updateQuery.select().single();
     if (error || !data) return new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers: corsHeaders });
 
     // Replace line items if provided: delete old rows then insert fresh ones
@@ -266,9 +314,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const phUpdate = createPostHogClient();
-    phUpdate.capture({
-      distinctId: user.id,
+    await captureWithConsent(supabase, user.id, {
       event: "invoice updated",
       properties: {
         invoice_id: id,
@@ -276,7 +322,6 @@ Deno.serve(async (req) => {
         line_items_replaced: Array.isArray(body.line_items),
       },
     });
-    await safeShutdown(phUpdate);
 
     return new Response(JSON.stringify(data), { headers: corsHeaders });
   }
@@ -296,13 +341,10 @@ Deno.serve(async (req) => {
       if (error) return new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers: corsHeaders });
     }
 
-    const phDelete = createPostHogClient();
-    phDelete.capture({
-      distinctId: user.id,
+    await captureWithConsent(supabase, user.id, {
       event: purge ? "invoice purged" : "invoice deleted",
       properties: { invoice_id: id },
     });
-    await safeShutdown(phDelete);
 
     return new Response(JSON.stringify({ message: purge ? "Purged" : "Deleted" }), { headers: corsHeaders });
   }

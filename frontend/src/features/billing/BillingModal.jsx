@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { cancelSubscription, openBillingPortal, fetchSubscriptionStatus } from "../../api/billing";
 import { FileText, Mail, Image, Mic, BarChart2, Link } from "lucide-react";
-import { useModalEscape } from "../../lib/useModalEscape";
+import { useDialog } from "../../lib/useDialog";
 
 export default function BillingModal({ profile, onClose, onUpgrade }) {
-  useModalEscape(onClose);
+  const { dialogProps, titleId } = useDialog(onClose);
   const [status,        setStatus]        = useState(null);  // null = loading
   const [statusErr,     setStatusErr]     = useState(null);
   const [cancelling,    setCancelling]    = useState(false);
@@ -74,11 +74,11 @@ export default function BillingModal({ profile, onClose, onUpgrade }) {
         style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", zIndex: 299 }}
         onClick={onClose}
       />
-      <div className="modal" style={{ zIndex: 300, maxWidth: 380 }}>
+      <div className="modal" {...dialogProps} style={{ zIndex: 300, maxWidth: 380 }}>
 
         <div className="modal-header">
-          <span className="modal-title">Billing</span>
-          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose}>✕</button>
+          <span className="modal-title" id={titleId}>Billing</span>
+          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -95,7 +95,7 @@ export default function BillingModal({ profile, onClose, onUpgrade }) {
                     <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 3 }}>Loading billing info...</div>
                   )}
                   {statusErr && (
-                    <div style={{ fontSize: 10, color: "var(--voided)", marginTop: 3 }}>{statusErr}</div>
+                    <div role="alert" style={{ fontSize: 10, color: "var(--voided)", marginTop: 3 }}>{statusErr}</div>
                   )}
                   {dateLabel && (
                     <div style={{
@@ -147,7 +147,7 @@ export default function BillingModal({ profile, onClose, onUpgrade }) {
               )}
 
               {actionErr && (
-                <div style={{
+                <div role="alert" style={{
                   fontSize: 10, color: "var(--voided)",
                   padding: "8px 10px", background: "var(--surface-2)",
                   border: "1px solid var(--border-light)",
@@ -167,7 +167,7 @@ export default function BillingModal({ profile, onClose, onUpgrade }) {
               {/* What's included on free */}
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {[
-                  { icon: <FileText size={12} />, text: isGrandfathered ? "Unlimited invoices + PDF download" : "3 free invoices a month + PDF download" },
+                  { icon: <FileText size={12} />, text: isGrandfathered ? "Unlimited invoices + PDF download" : "3 free invoices or quotes a month + PDF download" },
                   { icon: <BarChart2 size={12} />, text: "Track Draft, Sent, and Paid" },
                   { icon: <Link size={12} />, text: "Payment link + QR code on PDFs" },
                 ].map(({ icon, text }) => (

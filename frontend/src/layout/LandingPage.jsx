@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef } from "react";
-import { Gift, Sparkles, Check, X, Minus } from "lucide-react";
+import { Gift, Sparkles, Check, Minus } from "lucide-react";
 import posthog from "posthog-js";
 import LegalModal from "../features/profile/LegalModal";
 import ReferralModal from "../features/referrals/ReferralModal";
 import BorderGlow from "./BorderGlow";
+import HeroVideo from "./HeroVideo";
 import Threads from "./Threads";
 import "./LandingPage.css";
+import { openCookieSettings } from "../features/consent/consentStore";
 
 export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignIn, onSignUp, darkMode, onToggleDark, currency, onCurrencyChange }) {
-  const prefersReducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [legal, setLegal] = useState(null);
   const [ctaVariant, setCtaVariant] = useState("control");
   const refCode = typeof localStorage !== "undefined" ? localStorage.getItem("pending_ref_code") : null;
@@ -122,7 +123,7 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
           }}>
             Make your first invoice free
           </button>
-          <p className="lv2-sub">Trusted by freelancers and small businesses · No credit card required</p>
+          <p className="lv2-sub">Built for freelancers and small businesses · No credit card required</p>
         </div>
 
         <div className="lv2-preview-wrap">
@@ -139,18 +140,7 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
             className="lv2-border-glow"
           >
             <div className="lv2-hero-preview" aria-label="Sample invoice preview">
-              <video
-                className="lv2-hero-video"
-                src="/hero.mp4"
-                poster="/hero-poster.jpg"
-                autoPlay={!prefersReducedMotion}
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                aria-label="Voice to invoice demo"
-                onLoadedMetadata={(e) => { e.currentTarget.playbackRate = 0.75; }}
-              />
+              <HeroVideo />
               <button
                 className="lv2-try-me-btn"
                 onClick={handleTryMe}
@@ -179,7 +169,7 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
           <div className="lv2-step">
             <div className="lv2-step-num">02</div>
             <div className="lv2-step-label">Download or send</div>
-            <p className="lv2-step-desc">Get a professional PDF instantly. Share the link, download it, or email it directly to your client from the app.</p>
+            <p className="lv2-step-desc">Get a professional PDF instantly. Download it, or on Pro, email it directly to your client from the app.</p>
           </div>
           <div className="lv2-step">
             <div className="lv2-step-num">03</div>
@@ -222,10 +212,10 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
               <div className="lv2-plan-price">Free</div>
               <p style={{ fontSize: 10, color: "var(--text-muted)", margin: "0 0 8px" }}>No credit card required</p>
               <ul className="lv2-plan-features">
-                <li>3 free invoices a month</li>
+                <li>3 free invoices or quotes a month</li>
                 <li>Clean PDF, no watermark</li>
-                <li>Download and share link</li>
-                <li>Pay Now button on invoices</li>
+                <li>PDF download</li>
+                <li>QR code for your own payment link</li>
                 <li>Draft, sent, paid tracking</li>
                 <li>Dark mode</li>
                 <li>No app to install. Works in any browser</li>
@@ -293,8 +283,6 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
                 <li className="lv2-plan-feature-voice">Detects line items, prices, and clients</li>
                 <li className="lv2-plan-feature-voice">Remembers your regular clients and rates</li>
                 <li className="lv2-plan-feature-voice">Smart pricing: AI suggests rates from your history</li>
-                <li className="lv2-plan-feature-voice">Translate invoices into your client's language</li>
-                <li className="lv2-plan-feature-voice">First access to new AI features</li>
               </ul>
               <button className="lv2-plan-btn lv2-plan-btn-voice" onClick={onEnterVoice}>Get Voice AI</button>
             </div>
@@ -313,8 +301,8 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
             enableMouseInteraction={false}
           />
         </div>
-        <p className="lv2-compare-eyebrow">How we compare</p>
-        <h2 className="lv2-compare-title">What other apps charge for. Plus AI they don't have.</h2>
+        <p className="lv2-compare-eyebrow">Compare plans</p>
+        <h2 className="lv2-compare-title">What each plan includes.</h2>
         <div className="lv2-compare-wrap">
           <table className="lv2-compare-table">
             <thead>
@@ -329,14 +317,12 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
                 <th className="lv2-cth-voice">
                   <button className="lv2-cth-btn lv2-cth-btn-voice" onClick={onEnterVoice}>Voice AI</button>
                 </th>
-                <th className="lv2-cth-wave">Other apps</th>
               </tr>
               <tr className="lv2-cth-price">
                 <td></td>
                 <td className="lv2-cth-basic">Free</td>
                 <td className="lv2-cth-pro">$9 / mo</td>
                 <td className="lv2-cth-voice">$12 / mo</td>
-                <td className="lv2-cth-wave">$15+ / mo</td>
               </tr>
             </thead>
             <tbody>
@@ -345,38 +331,31 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-pro" data-label="Pro"><Check size={16} strokeWidth={3} /></td>
                 <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-wave" data-label="Other apps"><Check size={13} strokeWidth={1.5} /></td>
               </tr>
-              {/* Pro essentials at price parity with competitors. The kicker is
-                  the header price row: same features for $9 vs their $15+. */}
               <tr>
                 <td>Email invoices to clients with your logo</td>
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-pro" data-label="Pro"><Check size={16} strokeWidth={3} /></td>
                 <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-wave" data-label="Other apps"><Check size={13} strokeWidth={1.5} /></td>
               </tr>
               <tr>
                 <td>Send payment reminders to clients</td>
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-pro" data-label="Pro"><Check size={16} strokeWidth={3} /></td>
                 <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-wave" data-label="Other apps"><Check size={13} strokeWidth={1.5} /></td>
               </tr>
-              {/* AI rows: the real moat. Verified ✗ on competitors. */}
+              {/* AI rows */}
               <tr>
                 <td>AI text parsing: describe, AI fills</td>
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-pro" data-label="Pro"><Check size={16} strokeWidth={3} /></td>
                 <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-x" data-label="Other apps"><X size={15} strokeWidth={2.5} /></td>
               </tr>
               <tr>
                 <td>AI learns from your invoices and remembers your details</td>
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-pro" data-label="Pro"><Check size={16} strokeWidth={3} /></td>
                 <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-x" data-label="Other apps"><X size={15} strokeWidth={2.5} /></td>
               </tr>
               {/* Pro exclusive: the viral growth perk. Voice subscribers already
                   have more than the Pro reward, so it doesn't apply at that tier. */}
@@ -385,38 +364,26 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-pro" data-label="Pro"><Check size={16} strokeWidth={3} /></td>
                 <td className="lv2-ct-no" data-label="Voice AI"><Minus size={14} strokeWidth={2} /></td>
-                <td className="lv2-ct-x" data-label="Other apps"><X size={15} strokeWidth={2.5} /></td>
               </tr>
-              {/* Voice AI exclusives: the four differentiators that justify $12.
-                  Audio input via Whisper, uncapped daily parsing (Pro is 15/day),
-                  smart pricing suggestions, and client-language translation. */}
+              {/* Voice AI rows: audio input via Whisper (20 voice parses a day),
+                  uncapped daily text parsing (Pro is 15 a day), and smart pricing. */}
               <tr>
                 <td>Voice AI: speak invoices hands-free, anywhere</td>
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-no" data-label="Pro"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-x" data-label="Other apps"><X size={15} strokeWidth={2.5} /></td>
               </tr>
               <tr>
-                <td>Unlimited daily AI parses for high-volume work</td>
+                <td>Unlimited daily text AI parses for high-volume work</td>
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-no" data-label="Pro"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-x" data-label="Other apps"><X size={15} strokeWidth={2.5} /></td>
               </tr>
               <tr>
                 <td>Smart pricing: AI suggests rates from your history</td>
                 <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-no" data-label="Pro"><Minus size={14} strokeWidth={2} /></td>
                 <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-x" data-label="Other apps"><X size={15} strokeWidth={2.5} /></td>
-              </tr>
-              <tr>
-                <td>Translate invoices into your client's language</td>
-                <td className="lv2-ct-no" data-label="Basic"><Minus size={14} strokeWidth={2} /></td>
-                <td className="lv2-ct-no" data-label="Pro"><Minus size={14} strokeWidth={2} /></td>
-                <td className="lv2-ct-voice" data-label="Voice AI"><Check size={16} strokeWidth={3} /></td>
-                <td className="lv2-ct-x" data-label="Other apps"><X size={15} strokeWidth={2.5} /></td>
               </tr>
             </tbody>
           </table>
@@ -434,7 +401,7 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
         <div className="lv2-faq-right">
           <div className="lv2-faq-item2">
             <h3 className="lv2-faq-q2">Is the free plan really free?</h3>
-            <p className="lv2-faq-a2">Yes, no credit card required. You get 3 invoices a month, no ads, no watermark. Upgrade to Pro whenever you need more.</p>
+            <p className="lv2-faq-a2">Yes, no credit card required. You get 3 invoices or quotes a month, no ads, no watermark. Upgrade to Pro whenever you need more.</p>
           </div>
           <div className="lv2-faq-item2">
             <h3 className="lv2-faq-q2">Can I download my invoices as PDFs?</h3>
@@ -442,7 +409,7 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
           </div>
           <div className="lv2-faq-item2">
             <h3 className="lv2-faq-q2">Can I email invoices directly to clients?</h3>
-            <p className="lv2-faq-a2">Pro users can send directly from the dashboard with their business name shown in the email. Free users can use the mobile share button to send via any app on their phone, same result, no cost.</p>
+            <p className="lv2-faq-a2">Pro users can send directly from the dashboard with their business name shown in the email. Free users can download the PDF and attach it to an email or message themselves.</p>
           </div>
           <div className="lv2-faq-item2">
             <h3 className="lv2-faq-q2">How do I track which invoices are paid?</h3>
@@ -458,7 +425,7 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
           </div>
           <div className="lv2-faq-item2">
             <h3 className="lv2-faq-q2">Can I cancel anytime?</h3>
-            <p className="lv2-faq-a2">Yes. Cancel from inside the app in one tap. You keep access until the end of your billing period. No fees, no questions.</p>
+            <p className="lv2-faq-a2">Yes. Open Billing in the app, choose Cancel Subscription, and confirm. You keep access until the end of your billing period. No cancellation fees.</p>
           </div>
           <div className="lv2-faq-item2">
             <h3 className="lv2-faq-q2">Need help?</h3>
@@ -470,7 +437,7 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
       {/* 9: Final CTA */}
       <section className="lv2-final-cta">
         <h2 className="lv2-final-cta-title">Ready to send your first invoice?</h2>
-        <p className="lv2-final-cta-sub">3 free invoices a month. No credit card. Takes two minutes.</p>
+        <p className="lv2-final-cta-sub">3 free invoices or quotes a month. No credit card. Takes two minutes.</p>
         <button className="lv2-cta" onClick={onEnter}>Start Invoicing Free</button>
       </section>
 
@@ -515,6 +482,8 @@ export default function LandingPage({ onEnter, onEnterPro, onEnterVoice, onSignI
               <h3 className="lv2-footer-h">Company</h3>
               <a href="/terms" className="lv2-footer-link">Terms</a>
               <a href="/privacy" className="lv2-footer-link">Privacy</a>
+              {/* Buttons do not inherit font by default; match the neighbouring links. */}
+              <button type="button" className="lv2-footer-link" style={{ fontFamily: "inherit", fontWeight: "inherit", letterSpacing: "inherit" }} onClick={openCookieSettings}>Cookie settings</button>
             </div>
           </div>
         </div>

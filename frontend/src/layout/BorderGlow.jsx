@@ -105,6 +105,9 @@ const BorderGlow = ({
 
   useEffect(() => {
     if (!animated || !cardRef.current) return;
+    // The intro sweep is decoration. Skip it for people who asked their OS for
+    // reduced motion; the card looks the same once the sweep would have ended.
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const card = cardRef.current;
     const angleStart = 110;
     const angleEnd = 465;

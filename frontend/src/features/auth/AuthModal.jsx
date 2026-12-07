@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 import LegalModal from "../profile/LegalModal";
+import { useDialog } from "../../lib/useDialog";
 import "./AuthModal.css";
 
 /*
@@ -35,12 +36,8 @@ export default function AuthModal({ onClose, onBack, initialMode = "signup" }) {
   const [legal, setLegal] = useState(null); // "terms" | "privacy" | null
   const emailRef = useRef(null);
 
-  // Close on Escape
-  useEffect(() => {
-    function onKey(e) { if (e.key === "Escape" && onClose) onClose(); }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // Escape, focus trap and focus return all come from the shared dialog hook.
+  const { dialogProps } = useDialog(onClose || null);
 
   // Move focus into the modal on open
   useEffect(() => { emailRef.current?.focus(); }, []);
@@ -127,7 +124,7 @@ export default function AuthModal({ onClose, onBack, initialMode = "signup" }) {
   return (
     <>
       <div className="modal-backdrop auth-backdrop" onClick={onClose}>
-        <div className="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-heading" onClick={e => e.stopPropagation()}>
+        <div className="auth-card" {...dialogProps} aria-labelledby="auth-heading" onClick={e => e.stopPropagation()}>
 
           {onBack && (
             <button className="auth-back-btn" onClick={onBack}>← Back</button>
@@ -140,8 +137,8 @@ export default function AuthModal({ onClose, onBack, initialMode = "signup" }) {
 
           {mode !== "forgot" && (
             <div className="auth-toggle">
-              <button className={mode === "signup" ? "active" : ""} onClick={() => switchMode("signup")}>Sign Up</button>
-              <button className={mode === "login"  ? "active" : ""} onClick={() => switchMode("login")}>Sign In</button>
+              <button aria-pressed={mode === "signup"} className={mode === "signup" ? "active" : ""} onClick={() => switchMode("signup")}>Sign Up</button>
+              <button aria-pressed={mode === "login"} className={mode === "login"  ? "active" : ""} onClick={() => switchMode("login")}>Sign In</button>
             </div>
           )}
 
@@ -224,8 +221,8 @@ export default function AuthModal({ onClose, onBack, initialMode = "signup" }) {
               </div>
             )}
 
-            {error   && <div className="auth-error">{error}</div>}
-            {message && <div className="auth-message">{message}</div>}
+            {error   && <div className="auth-error" role="alert">{error}</div>}
+            {message && <div className="auth-message" role="status">{message}</div>}
 
             <button className="auth-submit" type="submit" disabled={loading}>{submitLabel}</button>
 

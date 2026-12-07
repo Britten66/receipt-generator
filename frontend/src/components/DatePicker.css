@@ -8,7 +8,7 @@
   font-family: var(--sans);
   font-size: 13px;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border, var(--border)); /* 3:1 edge, WCAG 1.4.11 */
   color: var(--text);
   cursor: pointer;
   text-align: left;
@@ -33,19 +33,36 @@
   white-space: nowrap;
 }
 .datepicker-placeholder { color: var(--text-muted); }
+/* Wrapper so the clear button can sit over the trigger without being nested
+   inside it (a button inside a button is invalid and confuses screen readers). */
+.datepicker-wrap {
+  position: relative;
+  width: 100%;
+}
+.datepicker-wrap:has(.datepicker-clear) .datepicker-trigger { padding-right: 34px; }
 .datepicker-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  border: none;
   color: var(--text-muted);
   border-radius: 2px;
   cursor: pointer;
   transition: color 0.12s, background 0.12s;
 }
 .datepicker-clear:hover { color: var(--text); background: var(--surface); }
+.datepicker-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 
 /* Popover container */
 .datepicker-popover {
@@ -113,7 +130,7 @@
 
 .datepicker-popover .rdp-selected .rdp-day_button {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent, #fff); /* dark text on the light dark-mode accents */
   border-color: var(--accent);
 }
 .datepicker-popover .rdp-outside .rdp-day_button {

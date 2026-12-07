@@ -21,12 +21,12 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     [data-theme="dark"] {
       --bg: #1e1c18; --surface: #2a2824; --text: #f0ede6; --text-dim: #b8b4ac;
-      --text-muted: #6a6864; --border: #3a3830; --accent: #c8902a;
+      --text-muted: #9a9792; --border: #3a3830; --accent: #c8902a;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
     nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 32px; border-bottom: 1px solid var(--border); }
@@ -50,7 +50,7 @@
     .entry ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
     .entry li { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
     footer { border-top: 1px solid var(--border); margin-top: 32px; padding: 20px 32px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-    footer a { color: var(--text-muted); text-decoration: none; }
+    footer a { color: var(--text-muted); text-decoration: underline; }
     footer a:hover { color: var(--text); }
     @media (max-width: 600px) {
       nav { padding: 12px 20px; }
@@ -191,7 +191,7 @@
       <ul>
         <li>Tap the mic, describe the job, invoice fills in automatically.</li>
         <li>Works on mobile and desktop.</li>
-        <li>Audio deleted immediately after parsing. Nothing stored.</li>
+        <li>Audio deleted from our storage after parsing.</li>
         <li>Unlimited on the Voice AI plan.</li>
       </ul>
     </div>
@@ -200,7 +200,7 @@
       <div class="entry-date">Mar 24, 2026</div>
       <div class="entry-title">Trash, themes, and CSV export</div>
       <ul>
-        <li>Deleted invoices go to trash with 30 days to restore.</li>
+        <li>Deleted invoices go to trash and stay there until you restore or permanently delete them.</li>
         <li>Six dashboard colour themes, light and dark, saved between sessions.</li>
         <li>CSV export. One click downloads all invoices in a spreadsheet-ready file.</li>
       </ul>
@@ -232,7 +232,7 @@
       <div class="entry-title">Profile, tax settings, and mobile fixes</div>
       <ul>
         <li>Business profile includes address, phone, email, and bio. All appear on PDFs.</li>
-        <li>Tax rate and label configurable per account.</li>
+        <li>Tax rate and label set on each invoice.</li>
         <li>Currency preference: CAD or USD.</li>
         <li>Fixed notes field hidden behind the voice bar on mobile.</li>
       </ul>

@@ -213,7 +213,7 @@
 .auth-field {
   width: 100%;
   background: #f5f0e8;
-  border: 1px solid rgba(60, 50, 30, 0.15);
+  border: 1px solid var(--field-border, #7c7c77); /* 3:1 against the field, WCAG 1.4.11 */
   border-radius: 0;
   padding: 11px 14px;
   font-size: 16px;
@@ -222,8 +222,8 @@
   outline: none;
   transition: border-color 0.2s;
 }
-.auth-field:focus        { border-color: var(--accent); }
-.auth-field::placeholder { color: rgba(42, 37, 32, 0.35); }
+.auth-field:focus        { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.auth-field::placeholder { color: rgba(42, 37, 32, 0.68); } /* 5:1 on the cream field */
 
 /* Plain text-link button: "Forgot password?" / "Back to sign in" */
 .auth-text-btn {

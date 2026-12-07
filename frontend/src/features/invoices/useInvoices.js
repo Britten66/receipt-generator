@@ -1,6 +1,6 @@
-import { useState, useMemo } from "react";
-import { fetchReceipts, fetchReceiptById, createReceipt, updateReceipt, deleteReceipt } from "../../api/receipts";
-import { STATUS_CONFIG, STATUS_LABELS, FREE_INVOICE_LIMIT } from "../../lib/constants";
+import { useState, useMemo, useEffect } from "react";
+import { fetchReceipts, fetchReceiptById, createReceipt, updateReceipt, deleteReceipt, convertQuoteToInvoice } from "../../api/receipts";
+import { STATUS_CONFIG, STATUS_LABELS, FREE_INVOICE_LIMIT, isQuote } from "../../lib/constants";
 import posthog from "posthog-js";
 
 export function useInvoices({ session, profile, showToast, onLimitReached }) {
@@ -10,6 +10,7 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
   const [selected, setSelected]           = useState(null);
   const [showForm, setShowForm]           = useState(false);
   const [editingReceipt, setEditingReceipt] = useState(null);
+  const [newDocumentType, setNewDocumentType] = useState("invoice");
 
   const isFreeTier = !profile?.tier || profile.tier === "free";
   // Grandfathered users (signed up before the cap shipped, see migration 018) are
@@ -21,7 +22,12 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
   // slot within the same month. That's deliberate - an active-count cap can be beaten
   // by delete-then-recreate, which would make it useless as a conversion lever. The
   // count itself resets naturally next month since the window moves.
-  const monthlyInvoiceCount = profile?.monthly_invoice_count ?? 0;
+  // monthly_invoice_count only refreshes when the profile is refetched, so count
+  // creates from this session on top of it. A refetch brings a new base that
+  // already includes them, which resets the local counter.
+  const [createdSinceProfile, setCreatedSinceProfile] = useState(0);
+  useEffect(() => { setCreatedSinceProfile(0); }, [profile?.monthly_invoice_count]);
+  const monthlyInvoiceCount = (profile?.monthly_invoice_count ?? 0) + createdSinceProfile;
   const atFreeLimit = isFreeTier && !isGrandfathered && monthlyInvoiceCount >= FREE_INVOICE_LIMIT;
 
   async function loadReceipts() {
@@ -48,7 +54,7 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
         };
         setReceipts((prev) => prev.map((r) => (r.id === data.id ? updated : r)));
         setSelected(updated);
-        showToast("Invoice updated.", "success");
+        showToast(`${isQuote(updated) ? "Quote" : "Invoice"} updated.`, "success");
       } else {
         const result = await createReceipt(data);
         if (result?.code === "FREE_LIMIT_REACHED") {
@@ -64,12 +70,14 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
           billing_period: data.billing_period ?? result.billing_period ?? null,
         };
         setReceipts((prev) => [created, ...prev]);
+        setCreatedSinceProfile((n) => n + 1);
         posthog.capture("invoice_created", {
           invoice_count: receipts.length + 1,
           has_line_items: (data.line_items?.length ?? 0) > 0,
           currency: data.currency || "CAD",
+          document_type: created.document_type ?? "invoice",
         });
-        showToast("Invoice created.", "success");
+        showToast(`${isQuote(created) ? "Quote" : "Invoice"} created.`, "success");
       }
       setShowForm(false);
       setEditingReceipt(null);
@@ -82,7 +90,9 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
     await updateReceipt(id, { status });
     setReceipts((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
     if (selected && selected.id === id) setSelected((s) => ({ ...s, status }));
-    showToast(STATUS_LABELS[status] || "Status updated", "success");
+    const rec = receipts.find((r) => r.id === id);
+    const label = isQuote(rec) && status === "voided" ? "Quote voided" : STATUS_LABELS[status];
+    showToast(label || "Status updated", "success");
     if (status === "paid") {
       posthog.capture("invoice_marked_paid", {
         tier: profile?.tier ?? "free",
@@ -91,9 +101,28 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
     }
   }
 
+  async function handleConvertQuote(id) {
+    const rec = receipts.find((r) => r.id === id);
+    if (!window.confirm(`Convert ${rec?.receipt_number ?? "this quote"} into an invoice? It will be dated today and saved as a draft.`)) return;
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    let result;
+    try {
+      result = await convertQuoteToInvoice(id, localDate);
+    } catch {
+      showToast("Could not convert quote. Check your connection and try again.");
+      return;
+    }
+    if (!result || result.error) { showToast(result?.error || "Could not convert quote."); return; }
+    setReceipts((prev) => prev.map((r) => (r.id === id ? { ...r, ...result } : r)));
+    setSelected((s) => (s?.id === id ? { ...s, ...result } : s));
+    posthog.capture("quote_converted", { total: result.total });
+    showToast(`Converted to invoice ${result.receipt_number}.`, "success");
+  }
+
   async function handleDelete(id) {
     const rec = receipts.find((r) => r.id === id);
-    if (!window.confirm(`Delete invoice ${rec?.receipt_number ?? id}?`)) return;
+    if (!window.confirm(`Delete ${isQuote(rec) ? "quote" : "invoice"} ${rec?.receipt_number ?? id}?`)) return;
     try {
       await deleteReceipt(id);
       setReceipts((prev) => prev.filter((r) => r.id !== id));
@@ -114,8 +143,9 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
     setReceipts((prev) => prev.map((r) => (r.id === id ? full : r)));
   }
 
-  function openNewReceipt() {
+  function openNewReceipt(documentType = "invoice") {
     if (atFreeLimit) { onLimitReached?.(); return; }
+    setNewDocumentType(documentType === "quote" ? "quote" : "invoice");
     setEditingReceipt(null);
     setShowForm(true);
   }
@@ -151,6 +181,7 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
       }
       if (result?.error) throw new Error(result.error);
       setReceipts((prev) => [result, ...prev]);
+      setCreatedSinceProfile((n) => n + 1);
       showToast("Saved as draft.", "success");
     } catch {
       // Silent: don't block the user from leaving
@@ -167,27 +198,32 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
     setShowForm(true);
   }
 
-  // Derived values
+  // Derived values. Status counts and money stats are invoices only: a sent
+  // quote is not money owed, so it must never inflate Outstanding.
+  const invoices = useMemo(() => receipts.filter((r) => !isQuote(r)), [receipts]);
+
   const counts = useMemo(() => {
     const result = {};
     for (const status of Object.keys(STATUS_CONFIG)) {
-      result[status] = receipts.filter((r) => r.status === status).length;
+      result[status] = invoices.filter((r) => r.status === status).length;
     }
+    result.quotes = receipts.length - invoices.length;
     return result;
-  }, [receipts]);
+  }, [receipts, invoices]);
 
-  const revenue = receipts
+  const revenue = invoices
     .filter((r) => r.status === "paid")
     .reduce((sum, r) => sum + parseFloat(r.subtotal || 0), 0);
 
-  const outstanding = receipts
+  const outstanding = invoices
     .filter((r) => r.status === "sent")
     .reduce((sum, r) => sum + parseFloat(r.total || 0), 0);
 
   const filtered = useMemo(() => {
     if (filter === "ALL") return receipts;
-    return receipts.filter((r) => r.status === filter);
-  }, [receipts, filter]);
+    if (filter === "quotes") return receipts.filter(isQuote);
+    return invoices.filter((r) => r.status === filter);
+  }, [receipts, invoices, filter]);
 
   let selectedReceipt = null;
   if (selected) {
@@ -201,9 +237,9 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
     showForm, setShowForm,
     editingReceipt, setEditingReceipt,
     loadReceipts,
-    handleSaveReceipt, handleDismissForm, handleStatusChange, handleDelete,
-    selectFull, openNewReceipt, openEditReceipt,
-    counts, revenue, outstanding, filtered,
+    handleSaveReceipt, handleDismissForm, handleStatusChange, handleDelete, handleConvertQuote,
+    selectFull, openNewReceipt, openEditReceipt, newDocumentType,
+    counts, revenue, outstanding, filtered, invoiceCount: invoices.length,
     isFreeTier, atFreeLimit, monthlyInvoiceCount, isGrandfathered,
   };
 }

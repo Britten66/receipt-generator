@@ -16,7 +16,13 @@ export const NAV = [
   { key: "sent",   label: "Sent" },
   { key: "paid",   label: "Paid" },
   { key: "voided", label: "Voided" },
+  { key: "quotes", label: "Quotes" },
 ];
+
+// Quotes skip "paid": accepting a quote converts it into an invoice instead.
+export const QUOTE_STATUSES = ["draft", "sent", "voided"];
+
+export const isQuote = (r) => r?.document_type === "quote";
 
 export const STATUS_LABELS = {
   draft:  "Saved as draft",

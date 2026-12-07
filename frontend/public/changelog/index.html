@@ -21,12 +21,12 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     [data-theme="dark"] {
       --bg: #1e1c18; --surface: #2a2824; --text: #f0ede6; --text-dim: #b8b4ac;
-      --text-muted: #6a6864; --border: #3a3830; --accent: #c8902a;
+      --text-muted: #9a9792; --border: #3a3830; --accent: #c8902a;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
     nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 32px; border-bottom: 1px solid var(--border); }
@@ -42,7 +42,7 @@
     .eyebrow { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
     .page-title { font-size: clamp(24px, 4vw, 36px); font-weight: 700; letter-spacing: -0.02em; }
     .page-sub { margin-top: 14px; font-size: 13px; color: var(--text-dim); line-height: 1.6; }
-    .page-sub a { color: var(--accent); text-decoration: none; }
+    .page-sub a { color: var(--accent); text-decoration: underline; }
     .page-sub a:hover { text-decoration: underline; }
     .entry { padding: 36px 0; border-top: 1px solid var(--border); }
     .entry-date { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
@@ -50,7 +50,7 @@
     .entry ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
     .entry li { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
     footer { border-top: 1px solid var(--border); margin-top: 32px; padding: 20px 32px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-    footer a { color: var(--text-muted); text-decoration: none; }
+    footer a { color: var(--text-muted); text-decoration: underline; }
     footer a:hover { color: var(--text); }
     @media (max-width: 600px) {
       nav { padding: 12px 20px; }

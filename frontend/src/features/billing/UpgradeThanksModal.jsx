@@ -9,14 +9,17 @@
     onClose: called when user clicks "Got It" or the backdrop
 */
 
+import { useDialog } from "../../lib/useDialog";
+
 export default function UpgradeThanksModal({ onClose }) {
+  const { dialogProps, titleId } = useDialog(onClose);
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ maxWidth: 380 }}>
+      <div className="modal" {...dialogProps} style={{ maxWidth: 380 }}>
 
         <div className="modal-header">
-          <span className="modal-title">Thanks for upgrading!</span>
-          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose}>✕</button>
+          <span className="modal-title" id={titleId}>Thanks for upgrading!</span>
+          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 12 }}>

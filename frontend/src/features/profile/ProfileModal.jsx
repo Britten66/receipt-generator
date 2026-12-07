@@ -22,10 +22,11 @@ import { uploadLogo } from "../../api/uploadLogo";
 import { deleteAccount } from "../../api/account";
 import { supabase } from "../../lib/supabase";
 import LegalModal from "./LegalModal";
-import { useModalEscape } from "../../lib/useModalEscape";
+import { useDialog } from "../../lib/useDialog";
+import { openCookieSettings } from "../consent/consentStore";
 
 export default function ProfileModal({ profile, userEmail, onSave, onClose, onUpgradeClick, onExport }) {
-  useModalEscape(onClose);
+  const { dialogProps, titleId } = useDialog(onClose);
 
   /*
     form: the editable fields.
@@ -278,12 +279,12 @@ const [logoUploading,   setLogoUploading]   = useState(false);
 
   return (
     <div className="modal-backdrop" onClick={handleBackdropClick}>
-      <div className="modal" style={{ maxWidth: 440 }}>
+      <div className="modal" {...dialogProps} style={{ maxWidth: 440 }}>
 
         {/* Modal title bar */}
         <div className="modal-header">
-          <span className="modal-title">Profile</span>
-          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose}>✕</button>
+          <span className="modal-title" id={titleId}>Profile</span>
+          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <div className="modal-body">
@@ -292,8 +293,9 @@ const [logoUploading,   setLogoUploading]   = useState(false);
           <div className="profile-section-label">Business</div>
 
           <div className="field-group">
-            <label className="field-label">Business Name</label>
+            <label className="field-label" htmlFor="profile-business-name">Business Name</label>
             <input
+              id="profile-business-name"
               className="field"
               placeholder="Acme Co."
               value={form.business_name}
@@ -303,8 +305,8 @@ const [logoUploading,   setLogoUploading]   = useState(false);
 
           {/* Avatar upload: profile picture shown in the app topbar */}
           <div className="field-group">
-            <label className="field-label">Avatar</label>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span className="field-label" id="profile-avatar-label">Avatar</span>
+            <div role="group" aria-labelledby="profile-avatar-label" style={{ display: "flex", alignItems: "center", gap: 10 }}>
               {form.avatar_url
                 ? <img src={form.avatar_url} alt="Avatar" style={{ width: 36, height: 36, objectFit: "cover", borderRadius: "50%", border: "1px solid var(--border)" }} />
                 : <div style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--surface-2)", border: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, color: "var(--text-muted)" }}>{(userEmail?.[0] ?? "?").toUpperCase()}</div>
@@ -313,7 +315,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
                 {avatarButtonLabel}
               </button>
               {form.avatar_url && (
-                <button type="button" className="btn-icon" style={{ fontSize: 11 }} onClick={async () => { setField("avatar_url", null); await saveProfile({ ...form, avatar_url: null }); onSave({ ...form, avatar_url: null }); }}>✕</button>
+                <button type="button" className="btn-icon" style={{ fontSize: 11 }} onClick={async () => { setField("avatar_url", null); await saveProfile({ ...form, avatar_url: null }); onSave({ ...form, avatar_url: null }); }} aria-label="Remove avatar">✕</button>
               )}
               <input ref={avatarInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
             </div>
@@ -321,10 +323,10 @@ const [logoUploading,   setLogoUploading]   = useState(false);
 
           {/* Logo upload: Pro only */}
           <div className="field-group">
-            <label className="field-label">Business Logo (appears on PDF)</label>
+            <span className="field-label" id="profile-logo-label">Business Logo (appears on PDF)</span>
             {(profile?.tier === "pro" || profile?.tier === "voice") ? (
               <>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div role="group" aria-labelledby="profile-logo-label" style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   {form.logo_url && (
                     <img src={form.logo_url} alt="Logo" style={{ height: 36, maxWidth: 80, objectFit: "contain", border: "1px solid var(--border)" }} />
                   )}
@@ -332,7 +334,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
                     {logoButtonLabel}
                   </button>
                   {form.logo_url && (
-                    <button type="button" className="btn-icon" style={{ fontSize: 11 }} onClick={async () => { setField("logo_url", null); await saveProfile({ ...form, logo_url: null }); onSave({ ...form, logo_url: null }); }}>✕</button>
+                    <button type="button" className="btn-icon" style={{ fontSize: 11 }} onClick={async () => { setField("logo_url", null); await saveProfile({ ...form, logo_url: null }); onSave({ ...form, logo_url: null }); }} aria-label="Remove logo">✕</button>
                   )}
                   <input ref={logoInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleLogoUpload} />
                 </div>
@@ -348,18 +350,18 @@ const [logoUploading,   setLogoUploading]   = useState(false);
           </div>
 
           <div className="field-group">
-            <label className="field-label">Bio / Tagline</label>
-            <input className="field" placeholder="Owner · Your City" value={form.bio} onChange={(e) => setField("bio", e.target.value)} />
+            <label className="field-label" htmlFor="profile-bio">Bio / Tagline</label>
+            <input id="profile-bio" className="field" placeholder="Owner · Your City" value={form.bio} onChange={(e) => setField("bio", e.target.value)} />
           </div>
 
           <div className="field-group">
-            <label className="field-label">Website</label>
-            <input className="field" placeholder="https://yoursite.com" value={form.website} onChange={(e) => setField("website", e.target.value)} />
+            <label className="field-label" htmlFor="profile-website">Website</label>
+            <input id="profile-website" className="field" placeholder="https://yoursite.com" value={form.website} onChange={(e) => setField("website", e.target.value)} />
           </div>
 
           <div className="field-group">
-            <label className="field-label">Payment Link</label>
-            <input className="field" placeholder="https://buy.stripe.com/... or paypal.me/..." value={form.payment_url} onChange={(e) => setField("payment_url", e.target.value)} />
+            <label className="field-label" htmlFor="profile-payment-url">Payment Link</label>
+            <input id="profile-payment-url" className="field" placeholder="https://buy.stripe.com/... or paypal.me/..." value={form.payment_url} onChange={(e) => setField("payment_url", e.target.value)} />
             <span style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
               Paste your Stripe Payment Link or PayPal.me: a QR code will appear on unpaid invoices
             </span>
@@ -370,8 +372,9 @@ const [logoUploading,   setLogoUploading]   = useState(false);
 
           <div className="field-row">
             <div className="field-group">
-              <label className="field-label">Tax Label</label>
+              <label className="field-label" htmlFor="profile-tax-label">Tax Label</label>
               <input
+                id="profile-tax-label"
                 className="field"
                 placeholder="GST, VAT, HST, Sales Tax..."
                 value={form.tax_label}
@@ -379,8 +382,9 @@ const [logoUploading,   setLogoUploading]   = useState(false);
               />
             </div>
             <div className="field-group">
-              <label className="field-label">Rate (%)</label>
+              <label className="field-label" htmlFor="profile-tax-rate">Rate (%)</label>
               <input
+                id="profile-tax-rate"
                 className="field"
                 type="number"
                 inputMode="decimal"
@@ -401,18 +405,18 @@ const [logoUploading,   setLogoUploading]   = useState(false);
           <div className="profile-section-label" style={{ marginTop: 16 }}>Contact</div>
 
           <div className="field-group">
-            <label className="field-label">Address</label>
-            <input className="field" placeholder="123 Main St, City, Province/State" value={form.address} onChange={(e) => setField("address", e.target.value)} />
+            <label className="field-label" htmlFor="profile-address">Address</label>
+            <input id="profile-address" className="field" placeholder="123 Main St, City, Province/State" value={form.address} onChange={(e) => setField("address", e.target.value)} />
           </div>
 
           <div className="field-group">
-            <label className="field-label">Email</label>
-            <input className="field" type="email" placeholder="you@example.com" value={form.email} onChange={(e) => setField("email", e.target.value)} />
+            <label className="field-label" htmlFor="profile-email">Email</label>
+            <input id="profile-email" className="field" type="email" placeholder="you@example.com" value={form.email} onChange={(e) => setField("email", e.target.value)} />
           </div>
 
           <div className="field-group">
-            <label className="field-label">Phone</label>
-            <input className="field" placeholder="+1 555 000 0000" value={form.phone} onChange={(e) => setField("phone", e.target.value)} />
+            <label className="field-label" htmlFor="profile-phone">Phone</label>
+            <input id="profile-phone" className="field" placeholder="+1 555 000 0000" value={form.phone} onChange={(e) => setField("phone", e.target.value)} />
           </div>
 
           {/* ---- Preferences section ---- */}
@@ -516,6 +520,11 @@ const [logoUploading,   setLogoUploading]   = useState(false);
             {" · "}
             <button onClick={() => setLegal("privacy")} style={{ background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer", fontSize: 10, padding: 0 }}>
               Privacy Policy
+            </button>
+            {" · "}
+            {/* Closes the profile first so the two dialogs do not compete for focus. */}
+            <button onClick={() => { onClose(); openCookieSettings(); }} style={{ background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer", fontSize: 10, padding: 0 }}>
+              Cookie settings
             </button>
           </div>
         </div>

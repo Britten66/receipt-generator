@@ -19,6 +19,7 @@
 
 import { useState } from "react";
 import { supabase } from "../../lib/supabase";
+import { useDialog } from "../../lib/useDialog";
 
 // Same rules as AuthModal: 8+ chars and at least one number or symbol
 function checkPassword(pw) {
@@ -33,6 +34,9 @@ function checkPassword(pw) {
 }
 
 export default function PasswordUpdateModal({ onClose }) {
+  // No Escape here on purpose: this screen comes from a reset email and the
+  // old flow had no way to dismiss it either, so we keep that behaviour.
+  const { dialogProps, titleId } = useDialog(null);
   const [password, setPassword] = useState("");
   const [confirm,  setConfirm]  = useState("");
   const [error,    setError]    = useState("");
@@ -107,7 +111,7 @@ export default function PasswordUpdateModal({ onClose }) {
   if (done) {
     // Show a success message: the modal will close automatically after 2 seconds
     bodyContent = (
-      <p style={{ fontSize: 12, color: "var(--paid)", textAlign: "center", padding: "12px 0" }}>
+      <p role="status" style={{ fontSize: 12, color: "var(--paid)", textAlign: "center", padding: "12px 0" }}>
         Password updated ✓
       </p>
     );
@@ -117,8 +121,11 @@ export default function PasswordUpdateModal({ onClose }) {
       <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
 
         <div className="field-group">
-          <label className="field-label">New Password</label>
+          <label className="field-label" htmlFor="pw-new">New Password</label>
           <input
+            id="pw-new"
+            aria-describedby={password ? "pw-strength" : undefined}
+            autoComplete="new-password"
             className="field"
             type="password"
             placeholder="••••••••"
@@ -141,15 +148,17 @@ export default function PasswordUpdateModal({ onClose }) {
                     }} />
                   ))}
                 </div>
-                <span style={{ fontSize: 10, color, fontFamily: "var(--mono)", letterSpacing: "0.06em" }}>{s.msg}</span>
+                <span id="pw-strength" style={{ fontSize: 10, color, fontFamily: "var(--mono)", letterSpacing: "0.06em" }}>{s.msg}</span>
               </div>
             );
           })()}
         </div>
 
         <div className="field-group">
-          <label className="field-label">Confirm Password</label>
+          <label className="field-label" htmlFor="pw-confirm">Confirm Password</label>
           <input
+            id="pw-confirm"
+            autoComplete="new-password"
             className="field"
             type="password"
             placeholder="••••••••"
@@ -160,7 +169,7 @@ export default function PasswordUpdateModal({ onClose }) {
         </div>
 
         {/* Show the error message if validation or the API call failed */}
-        {error && <div className="auth-error">{error}</div>}
+        {error && <div className="auth-error" role="alert">{error}</div>}
 
         <div className="modal-footer" style={{ padding: 0, border: "none", background: "none" }}>
           <button
@@ -178,9 +187,9 @@ export default function PasswordUpdateModal({ onClose }) {
 
   return (
     <div className="modal-backdrop">
-      <div className="modal" style={{ maxWidth: 380 }}>
+      <div className="modal" {...dialogProps} style={{ maxWidth: 380 }}>
         <div className="modal-header">
-          <span className="modal-title">Set New Password</span>
+          <span className="modal-title" id={titleId}>Set New Password</span>
         </div>
         <div className="modal-body">
           {bodyContent}

@@ -1,11 +1,20 @@
 <!--
-  Referral launch email for InvoicePrepper.
-  Paste the body section into Resend > Broadcasts > New broadcast.
-  Replace {{REFERRAL_CODE}} with each user's actual code from the admin view, or use Resend's variable substitution.
+  Referral launch email for InvoicePrepper. This is a commercial electronic
+  message under CASL.
+
+  DO NOT paste this into Resend Broadcasts. Resend's audience doesn't know who
+  opted in inside InvoicePrepper and its unsubscribes never reach profiles.
+  Send it with the send-broadcast edge function instead
+  (supabase/functions/send-broadcast, rendered from referral-template.ts),
+  which only mails users with marketing consent, fills in the placeholders
+  below and adds List-Unsubscribe and List-Unsubscribe-Post headers.
+
+  This file is the human-readable copy of that template.
 
   Subject line: Your invoicing tool just got a referral perk
   From: Chris from InvoicePrepper <noreply@invoiceprepper.com>
   Reply-to: support@invoiceprepper.com
+  Placeholders: {{REFERRAL_CODE}}, {{MAILING_ADDRESS}}, {{UNSUBSCRIBE_URL}}
 -->
 
 <!doctype html>
@@ -72,7 +81,15 @@
 
           <tr>
             <td style="padding:16px 32px 24px;border-top:1px solid #d8d5cf;font-size:11px;color:#908e8a;line-height:1.5;">
-              You are receiving this because you have an account at InvoicePrepper. The referral perk applies to active accounts in good standing. Pro grants stack up to 90 days. One grant per friend referred.
+              The referral perk applies to active accounts in good standing. Pro grants stack up to 90 days. One grant per friend referred.
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:0 32px 28px;font-size:11px;color:#6b6862;line-height:1.6;">
+              Sent by Christopher Britten, InvoicePrepper, {{MAILING_ADDRESS}}. Contact: <a href="mailto:support@invoiceprepper.com" style="color:#6b6862;">support@invoiceprepper.com</a>.<br />
+              You're getting this because you agreed to hear from InvoicePrepper by email.
+              <a href="{{UNSUBSCRIBE_URL}}" style="color:#6b6862;">Unsubscribe</a>: one button, takes effect immediately.
             </td>
           </tr>
         </table>

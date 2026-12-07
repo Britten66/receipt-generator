@@ -472,6 +472,35 @@
   background: #1e2022;
 }
 
+/* Pause control for the hero video (WCAG 2.2.2). It sits on the video, which
+   is always dark, so it uses fixed light-on-dark colors instead of theme tokens
+   to keep its contrast the same in light and dark mode. Bottom left so it never
+   overlaps the sample invoice button on the right. */
+.lv2-hero-video-toggle {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: var(--mono);
+  color: #f0ede6;
+  background: rgba(20, 20, 20, 0.72);
+  border: 1px solid rgba(240, 237, 230, 0.6);
+  border-radius: 0;
+  cursor: pointer;
+}
+.lv2-hero-video-toggle:hover { border-color: #f0ede6; }
+.lv2-hero-video-toggle[aria-pressed="true"] { color: #1e2022; background: #f0ede6; border-color: #f0ede6; }
+.lv2-hero-video-toggle:focus-visible { outline: 2px solid #f0ede6; outline-offset: 2px; }
+
 /* ── PROBLEM SECTION ── */
 .lv2-problem {
   padding: 64px 64px;

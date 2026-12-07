@@ -15,11 +15,12 @@
 
   The fix cancels the Stripe subscription (via profile.stripe_subscription_id)
   BEFORE any Supabase rows are deleted, so the id is still available to look
-  up. It's best-effort: if the Stripe API call fails, the error is logged and
-  deletion proceeds anyway — a Stripe outage must never trap a user who wants
-  to delete their own account and never come back. The residual risk (a
-  failed cancel while acount data is gone) is an acceptable trade-off versus
-  blocking a GDPR/CCPA-style deletion request on a third-party API being up.
+  up. If the cancel fails, deletion STOPS and nothing is removed: the user
+  gets an error and can try again. An earlier version carried on regardless,
+  which could leave someone billed with no account to cancel from. Blocking
+  on Stripe is the lesser harm: the user is told, nothing is half-deleted,
+  and support can cancel by hand. An already cancelled or missing
+  subscription is treated as done, so a stale id never traps anyone.
 
   These tests model the actual operation sequence in
   supabase/functions/delete-account/index.ts as a pure function over mock
@@ -30,8 +31,8 @@
   ───────────────
   1. A user with an active subscription has it cancelled before deletion
   2. A user with no subscription id skips the Stripe call entirely (no crash)
-  3. A Stripe cancellation failure is logged but does NOT block the rest of
-     the deletion (best-effort, not best-effort-or-nothing)
+  3. A Stripe cancellation failure stops the deletion before anything is
+     removed
   4. Cancellation happens strictly before receipts/profile/auth-user deletion
   ══════════════════════════════════════════════════════════════════════════════
 */
@@ -49,8 +50,9 @@ async function runAccountDeletion({ subscriptionId, cancelSubscription, deleteRe
       await cancelSubscription(subscriptionId);
       steps.push("subscription_cancelled");
     } catch (err) {
+      // Blocking, exactly like the edge function: nothing else is deleted.
       steps.push("subscription_cancel_failed");
-      // best-effort: swallow and continue, exactly like the edge function
+      return steps;
     }
   }
 
@@ -119,8 +121,8 @@ describe("runAccountDeletion: users with no subscription skip the Stripe call", 
   });
 });
 
-describe("runAccountDeletion: a Stripe failure never blocks account deletion", () => {
-  it("continues deleting all data even when cancelSubscription throws", async () => {
+describe("runAccountDeletion: a Stripe cancel failure stops the deletion", () => {
+  it("deletes nothing when cancelSubscription throws", async () => {
     const deleteReceipts = vi.fn();
     const deleteProfile = vi.fn();
     const deleteAuthUser = vi.fn();
@@ -134,10 +136,10 @@ describe("runAccountDeletion: a Stripe failure never blocks account deletion", (
       deleteAuthUser,
     }, steps);
 
-    expect(steps).toContain("subscription_cancel_failed");
-    expect(deleteReceipts).toHaveBeenCalledTimes(1);
-    expect(deleteProfile).toHaveBeenCalledTimes(1);
-    expect(deleteAuthUser).toHaveBeenCalledTimes(1);
+    expect(steps).toEqual(["subscription_cancel_failed"]);
+    expect(deleteReceipts).not.toHaveBeenCalled();
+    expect(deleteProfile).not.toHaveBeenCalled();
+    expect(deleteAuthUser).not.toHaveBeenCalled();
   });
 
   it("does not throw out of runAccountDeletion when Stripe cancellation fails", async () => {

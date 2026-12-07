@@ -1,6 +1,19 @@
 import { useRef } from "react";
-import { fmt, fmtDate } from "../../lib/constants";
+import { fmt, fmtDate, STATUS_CONFIG, isQuote } from "../../lib/constants";
 import StatusBadge from "./StatusBadge";
+
+// Everything a screen reader user needs to pick the right invoice or quote,
+// in the order a sighted user scans the card. The leading noun matches the
+// card's visible QUOTE tag, so a quote is announced as a quote.
+function cardLabel(r) {
+  const parts = [
+    `${isQuote(r) ? "Quote" : "Invoice"} ${r.receipt_number || "without number"}`,
+    r.customer_name,
+    fmt(r.total, r.currency),
+    STATUS_CONFIG[r.status]?.label || r.status,
+  ];
+  return parts.filter(Boolean).join(", ");
+}
 
 export default function InvoiceGrid({
   loading, filtered, selectedReceipt,
@@ -17,19 +30,24 @@ export default function InvoiceGrid({
   */
   const touchState = useRef({ x: 0, y: 0, dragging: false, justSwiped: false });
 
-  if (loading) return <div className="empty">Loading...</div>;
+  if (loading) return <div className="empty" role="status">Loading...</div>;
 
   if (filtered.length === 0) {
-    return <div className="empty" style={{ textAlign: "center", width: "100%" }}>No invoices found</div>;
+    return <div className="empty" role="status" style={{ textAlign: "center", width: "100%" }}>Nothing here yet</div>;
   }
 
   return (
-    <div className={`receipt-grid${viewMode === "row" ? " view-row" : ""}`}>
+    <div className={`receipt-grid${viewMode === "row" ? " view-row" : ""}`} role="list" aria-label="Invoices and quotes">
       {filtered.map((r) => (
-        <div key={r.id} className="swipe-wrapper">
+        <div key={r.id} className="swipe-wrapper" role="listitem">
 
+          {/* Only reachable once the card is swiped open. Otherwise it sits
+              hidden behind the card and would be an invisible tab stop. */}
           <button
             className="swipe-delete-btn"
+            tabIndex={swipedId === r.id ? 0 : -1}
+            aria-hidden={swipedId === r.id ? undefined : "true"}
+            aria-label={`Delete ${isQuote(r) ? "quote" : "invoice"} ${r.receipt_number}`}
             onClick={(e) => { e.stopPropagation(); handleDelete(r.id); }}
           >
             Delete
@@ -37,6 +55,7 @@ export default function InvoiceGrid({
 
           <div
             className={`receipt-card${selectedReceipt?.id === r.id ? " selected" : ""}${swipedId === r.id ? " swiped" : ""}`}
+            data-invoice-id={r.id}
             onTouchStart={(e) => {
               touchState.current = {
                 x: e.touches[0].clientX,
@@ -104,19 +123,37 @@ export default function InvoiceGrid({
             }}
             onDoubleClick={() => openEditReceipt(r)}
           >
+            {/*
+              The card itself stays a plain div so the delete button inside it
+              is not a button nested in a button. This transparent button is
+              stretched over the whole card (see .card-open in App.css) and is
+              what keyboard and screen reader users land on. Enter and Space
+              fire a click that bubbles to the card's onClick above, so mouse,
+              touch and keyboard all go through the same code path.
+            */}
+            <button
+              type="button"
+              className="card-open"
+              aria-label={cardLabel(r)}
+              aria-expanded={selectedReceipt?.id === r.id}
+            />
             <div className="card-top-row">
               <span className="card-num">{r.receipt_number}</span>
               <button
                 className="card-delete"
                 onClick={(e) => { e.stopPropagation(); handleDelete(r.id); }}
                 title="Delete"
+                aria-label={`Delete ${isQuote(r) ? "quote" : "invoice"} ${r.receipt_number}`}
               >✕</button>
             </div>
             <div className="card-vendor">{r.customer_name}</div>
-            <div className="card-date" aria-label="Invoice date">{fmtDate(r.date)}</div>
+            <div className="card-date">{fmtDate(r.date)}</div>
             <div className="card-customer">{r.vendor_name}</div>
             <div className="card-footer">
-              <StatusBadge status={r.status} />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                {r.document_type === "quote" && <span className="quote-tag">Quote</span>}
+                <StatusBadge status={r.status} />
+              </span>
               <span className="card-total">{fmt(r.total, r.currency)}</span>
             </div>
           </div>

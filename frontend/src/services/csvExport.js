@@ -31,7 +31,7 @@ export async function exportInvoicesCSV(receipts) {
     "Invoice #", "Date", "Status", "Currency",
     "Issued By", "Billed To",
     "Item Description", "Qty", "Unit Price", "Item Total",
-    "Subtotal", "Tax", "Invoice Total",
+    "Subtotal", "Tax", "Document Total",
     "Notes",
   ];
 
@@ -42,7 +42,7 @@ export async function exportInvoicesCSV(receipts) {
     const base = [
       cell(r.receipt_number || ""),
       cell(r.date || ""),
-      cell(r.status || ""),
+      cell(r.document_type === "quote" ? `quote (${r.status || "draft"})` : (r.status || "")),
       cell(r.currency || "CAD"),
       cell(r.vendor_name || ""),
       cell(r.customer_name || ""),

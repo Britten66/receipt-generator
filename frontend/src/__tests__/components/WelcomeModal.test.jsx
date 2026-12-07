@@ -52,7 +52,7 @@ describe("WelcomeModal: content", () => {
 describe("WelcomeModal: dismiss paths", () => {
   it("close button (✕) calls onClose", () => {
     const { onClose } = renderModal();
-    fireEvent.click(screen.getByRole("button", { name: /✕/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^close$/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

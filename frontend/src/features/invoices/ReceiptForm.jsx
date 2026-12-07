@@ -7,7 +7,7 @@
     initialData         : if editing an existing receipt, this is the receipt object to pre-fill.
                            if creating a new receipt, this is null/undefined.
     profile             : the user's profile, used to pre-fill the "Issued By" business name field.
-    userEmail           : the user's email address, used to build the logo storage path.
+    userEmail           : the user's email address. No longer used for the logo storage path (uploadLogo keys files by user id).
     onLogoUpdate(url)   : called after a logo is uploaded so App can update profile state globally.
 
   The form manages two pieces of state:
@@ -20,6 +20,7 @@ import DatePicker from "../../components/DatePicker";
 import { saveProfile } from "../../api/profile";
 import { uploadLogo } from "../../api/uploadLogo";
 import { parseText, parseAudio, mapParsedToForm } from "../../api/aiParse";
+import { useDialog } from "../../lib/useDialog";
 
 /*
   EMPTY_ITEM is the default shape of a new blank line item.
@@ -35,6 +36,9 @@ const EMPTY_ITEM = {
 };
 
 const UNIT_LABELS = ["Qty", "Hrs", "Days"];
+// Spoken names for the unit column, so a screen reader says "line 1 hours"
+// rather than "line 1 H R S".
+const UNIT_WORDS = { Qty: "quantity", Hrs: "hours", Days: "days" };
 
 // Default tax rate is 0: users set their own rate per invoice (GST, VAT, HST, etc.)
 const DEFAULT_TAX_RATE = 0;
@@ -48,7 +52,7 @@ const CORNER_LABELS = {
   "bottom-left":  "Bottom Left",
 };
 
-export default function ReceiptForm({ onSubmit, onClose, initialData, profile, userEmail, onLogoUpdate, onUpgradeClick }) {
+export default function ReceiptForm({ onSubmit, onClose, initialData, documentType = "invoice", profile, userEmail, onLogoUpdate, onUpgradeClick }) {
 
   /*
     form: the main fields of the receipt.
@@ -84,6 +88,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
       currency: localStorage.getItem("lastCurrency") || "CAD",
       notes: "",
       unit_label: "Qty",
+      document_type: initialData?.document_type ?? documentType,
       id: null,
     };
   });
@@ -163,6 +168,10 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
     onClose({ ...form, line_items: items });
   }
 
+  // Escape goes through requestClose too, so the unsaved-changes prompt still
+  // protects edits however the user tries to leave.
+  const { dialogProps, titleId } = useDialog(requestClose);
+
   function playChime(type = "start") {
     try {
       if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
@@ -210,9 +219,10 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
     if (!window.speechSynthesis) return;
     const customer = parsed.customer_name || "your client";
     const count    = parsed.line_items?.length ?? 0;
+    const noun     = form.document_type === "quote" ? "Quote" : "Invoice";
     const text     = count > 1
-      ? `Invoice for ${customer}, ${count} items. Review the form.`
-      : `Invoice for ${customer}. Review the form.`;
+      ? `${noun} for ${customer}, ${count} items. Review the form.`
+      : `${noun} for ${customer}. Review the form.`;
     const utter = new SpeechSynthesisUtterance(text);
     utter.volume = 0.85;
     utter.rate   = 1.05;
@@ -376,6 +386,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
       currency: initialData.currency || "CAD",
       notes: initialData.notes || "",
       unit_label: initialData.unit_label || "Qty",
+      document_type: initialData.document_type || "invoice",
       id: initialData.id,
     });
 
@@ -523,7 +534,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
   */
   function handleSubmit() {
     if (!form.vendor_name || !form.customer_name) {
-      alert("Missing Information: Please fill in both 'Issued By' and 'Billed To'.");
+      alert(`Missing Information: Please fill in both 'Issued By' and '${form.document_type === "quote" ? "Prepared For" : "Billed To"}'.`);
       return;
     }
 
@@ -560,14 +571,16 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
     creating a new receipt or editing an existing one.
     form.id is null for new receipts, and the receipt's UUID when editing.
   */
+  const isQuoteDoc = form.document_type === "quote";
+  const docNoun = isQuoteDoc ? "Quote" : "Invoice";
   let modalTitle;
   let submitButtonLabel;
   if (form.id) {
-    modalTitle = "Edit Invoice";
+    modalTitle = `Edit ${docNoun}`;
     submitButtonLabel = "Save Changes";
   } else {
-    modalTitle = "New Invoice";
-    submitButtonLabel = "Create Invoice";
+    modalTitle = `New ${docNoun}`;
+    submitButtonLabel = `Create ${docNoun}`;
   }
 
   /*
@@ -593,10 +606,10 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
         if (e.target === e.currentTarget) requestClose();
       }}
     >
-      <div className={`modal receipt-form-modal${!isDesktop && profile?.tier === "voice" ? " receipt-form-voice" : ""}`}>
+      <div {...dialogProps} className={`modal receipt-form-modal${!isDesktop && profile?.tier === "voice" ? " receipt-form-voice" : ""}`}>
         <div className="modal-header">
-          <span className="modal-title">{modalTitle}</span>
-          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={requestClose}>✕</button>
+          <span className="modal-title" id={titleId}>{modalTitle}</span>
+          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={requestClose} aria-label="Close">✕</button>
         </div>
 
         {/* Text AI entry: Pro and Voice AI tiers only. Voice recording status shown on mobile for voice tier. */}
@@ -608,6 +621,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
             <>
               <input
                 type="text"
+                aria-label="Describe the invoice and AI fills in the form"
                 value={voiceText}
                 onChange={(e) => { setVoiceText(e.target.value); setVoiceError(""); setVoiceTranscript(""); }}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); parseVoiceText(voiceText); } }}
@@ -615,9 +629,10 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                 disabled={voiceParsing}
                 style={{
                   flex: 1, minWidth: 0, fontSize: 11, padding: "5px 10px",
-                  borderRadius: 6, border: "1px solid rgba(77,216,224,0.3)",
+                  // Solid voice-text border so the box edge clears 3:1, and no
+                  // outline override so the global focus ring shows.
+                  borderRadius: 6, border: "1px solid var(--voice-text)",
                   background: "rgba(77,216,224,0.05)", color: "var(--text)",
-                  outline: "none",
                 }}
               />
               <button
@@ -635,9 +650,14 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
               >
                 {voiceParsing ? "Parsing..." : "Parse"}
               </button>
-              {(voiceError || voiceTranscript) && (
-                <span style={{ fontSize: 10, flexShrink: 0, color: voiceError ? "var(--voided)" : "var(--voice-text)", fontWeight: 600 }}>
-                  {voiceError || "Done. Review below."}
+              {voiceError && (
+                <span role="alert" style={{ fontSize: 10, flexShrink: 0, color: "var(--voided)", fontWeight: 600 }}>
+                  {voiceError}
+                </span>
+              )}
+              {!voiceError && voiceTranscript && (
+                <span aria-hidden="true" style={{ fontSize: 10, flexShrink: 0, color: "var(--voice-text)", fontWeight: 600 }}>
+                  Done. Review below.
                 </span>
               )}
             </>
@@ -650,20 +670,26 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                 </span>
               )}
               {voiceRecording && (
-                <span style={{ fontSize: 10, color: "#e05555", fontWeight: 600 }}>Listening... {MAX_RECORDING_SECONDS - voiceSeconds}s</span>
+                <span style={{ fontSize: 10, color: "var(--voided)", fontWeight: 600 }}>Listening... {MAX_RECORDING_SECONDS - voiceSeconds}s</span>
               )}
               {voiceParsing && (
                 <span style={{ fontSize: 10, color: "var(--voice-text)" }}>Filling in your invoice...</span>
               )}
               {voiceTranscript && !voiceRecording && !voiceParsing && !voiceError && (
-                <span style={{ fontSize: 10, color: "#4dd8e0", fontWeight: 600 }}>Done. Review below.</span>
+                <span style={{ fontSize: 10, color: "var(--voice-text)", fontWeight: 600 }}>Done. Review below.</span>
               )}
               {voiceError && (
-                <span style={{ fontSize: 10, color: "var(--voided)" }}>{voiceError}</span>
+                <span role="alert" style={{ fontSize: 10, color: "var(--voided)" }}>{voiceError}</span>
               )}
             </div>
           )}
 
+          {/* One live region that is always in the DOM, so screen readers
+              reliably hear when parsing starts and finishes. Errors use
+              role="alert" above instead. */}
+          <span className="sr-only" role="status">
+            {voiceParsing ? "Filling in your invoice" : (!voiceError && voiceTranscript ? "Done. Review the form below." : "")}
+          </span>
           <span style={{ fontSize: 8, padding: "1px 5px", background: "rgba(77,216,224,0.12)", border: "1px solid rgba(77,216,224,0.25)", borderRadius: 2, letterSpacing: "0.08em", fontWeight: 700, textTransform: "uppercase", color: "var(--voice-text)", flexShrink: 0 }}>beta</span>
           <button
             type="button"
@@ -675,11 +701,42 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
 
         <div className="modal-body">
 
+          {/* Invoice vs quote: only chosen at creation. Converting a quote later is a separate action. */}
+          {/* Labelled like the other fields: a visible label names the group, each
+              option is a toggle button with aria-pressed, and the quote hint is
+              tied to the group with aria-describedby so it is read out too. */}
+          {!form.id && (
+            <div className="field-group doc-type-field">
+              <span className="field-label" id="rf-doctype-label">Document Type</span>
+              <div
+                className="doc-type-toggle"
+                role="group"
+                aria-labelledby="rf-doctype-label"
+                aria-describedby={isQuoteDoc ? "rf-doctype-hint" : undefined}
+              >
+                {["invoice", "quote"].map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={`btn ${form.document_type === t ? "btn-status doc-type-active" : "btn-ghost"}`}
+                    aria-pressed={form.document_type === t}
+                    onClick={() => setField("document_type", t)}
+                  >
+                    {t === "quote" ? "Quote" : "Invoice"}
+                  </button>
+                ))}
+                {isQuoteDoc && <span id="rf-doctype-hint" className="doc-type-hint">Not a bill. Convert it to an invoice once the client says yes.</span>}
+              </div>
+            </div>
+          )}
+
           {/* Top row: Issued By (your business) and Billed To (the client) */}
           <div className="field-row">
             <div className="field-group">
-              <label className="field-label">Issued By (Your Business) *</label>
+              <label className="field-label" htmlFor="rf-vendor">Issued By (Your Business) *</label>
               <input
+                id="rf-vendor"
+                aria-required="true"
                 className="field"
                 placeholder="Business Name"
                 value={form.vendor_name}
@@ -687,8 +744,10 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
               />
             </div>
             <div className="field-group">
-              <label className="field-label">Billed To (Client) *</label>
+              <label className="field-label" htmlFor="rf-customer">{isQuoteDoc ? "Prepared For (Client) *" : "Billed To (Client) *"}</label>
               <input
+                id="rf-customer"
+                aria-required="true"
                 className="field"
                 placeholder="Client Name or Company"
                 value={form.customer_name}
@@ -700,8 +759,9 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
           {/* Second row: Receipt number, issue date, currency */}
           <div className="field-row field-row-meta">
             <div className="field-group">
-              <label className="field-label">Invoice #</label>
+              <label className="field-label" htmlFor="rf-number">{docNoun} #</label>
               <input
+                id="rf-number"
                 className="field"
                 value={form.receipt_number}
                 onChange={(e) => setField("receipt_number", e.target.value)}
@@ -709,8 +769,9 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
               />
             </div>
             <div className="field-group">
-              <label className="field-label">Issue Date</label>
+              <label className="field-label" id="rf-date-label">Issue Date</label>
               <DatePicker
+                labelledBy="rf-date-label"
                 value={form.date}
                 onChange={(v) => setField("date", v)}
                 placeholder="Pick a date"
@@ -718,16 +779,18 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
               />
             </div>
             <div className="field-group">
-              <label className="field-label">Due Date <span style={{ fontWeight: 400, color: "var(--text-muted)", textTransform: "none", letterSpacing: 0 }}>(optional)</span></label>
+              <label className="field-label" id="rf-due-label">{isQuoteDoc ? "Valid Until" : "Due Date"} <span style={{ fontWeight: 400, color: "var(--text-muted)", textTransform: "none", letterSpacing: 0 }}>(optional)</span></label>
               <DatePicker
+                labelledBy="rf-due-label"
                 value={form.due_by}
                 onChange={(v) => setField("due_by", v)}
-                placeholder="No due date"
+                placeholder={isQuoteDoc ? "No expiry" : "No due date"}
               />
             </div>
             <div className="field-group">
-              <label className="field-label">Billing Period <span style={{ fontWeight: 400, color: "var(--text-muted)", textTransform: "none", letterSpacing: 0 }}>(optional)</span></label>
+              <label className="field-label" htmlFor="rf-period">Billing Period <span style={{ fontWeight: 400, color: "var(--text-muted)", textTransform: "none", letterSpacing: 0 }}>(optional)</span></label>
               <input
+                id="rf-period"
                 className="field"
                 type="text"
                 placeholder="e.g. May 1-31 2026"
@@ -736,8 +799,9 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
               />
             </div>
             <div className="field-group">
-              <label className="field-label">Currency</label>
+              <label className="field-label" htmlFor="rf-currency">Currency</label>
               <select
+                id="rf-currency"
                 className="field"
                 value={form.currency}
                 onChange={(e) => setField("currency", e.target.value)}
@@ -757,6 +821,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
               <span>Description</span>
               <span>
                 <select
+                  aria-label="Quantity unit"
                   value={form.unit_label}
                   onChange={(e) => setField("unit_label", e.target.value)}
                   style={{ fontSize: 11, fontFamily: "var(--sans)", textTransform: "none", letterSpacing: 0, background: "none", border: "none", cursor: "pointer", padding: 0, color: "var(--text-muted)" }}
@@ -772,6 +837,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
               <div key={i} className="line-item-row" style={{ marginBottom: 6 }}>
                 <input
                   className="field"
+                  aria-label={`Line ${i + 1} description`}
                   placeholder="Item or service description"
                   value={item.description}
                   onChange={(e) => setItem(i, "description", e.target.value)}
@@ -783,6 +849,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                   step={form.unit_label === "Qty" ? "1" : "0.25"}
                   min="0"
                   placeholder={form.unit_label}
+                  aria-label={`Line ${i + 1} ${UNIT_WORDS[form.unit_label] || "quantity"}`}
                   value={item.quantity}
                   onChange={(e) => setItem(i, "quantity", e.target.value)}
                   onFocus={(e) => e.target.select()}
@@ -793,6 +860,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                   inputMode="decimal"
                   step="0.01"
                   placeholder="0.00"
+                  aria-label={`Line ${i + 1} ${form.unit_label === "Qty" ? "price" : "rate"}`}
                   value={item.unit_price}
                   onChange={(e) => setItem(i, "unit_price", e.target.value)}
                   onFocus={(e) => e.target.select()}
@@ -801,11 +869,12 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                 <input
                   className="field"
                   readOnly
+                  aria-label={`Line ${i + 1} total`}
                   value={item.total && item.total !== "0.00" ? `$${item.total}` : ""}
                   placeholder="$0.00"
                   style={{ color: "var(--text-dim)", backgroundColor: "transparent" }}
                 />
-                <button className="btn-icon" onClick={() => removeItem(i)}>✕</button>
+                <button type="button" className="btn-icon" onClick={() => removeItem(i)} aria-label={`Remove line ${i + 1}`}>✕</button>
               </div>
             ))}
             <button
@@ -832,6 +901,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                 type="button"
                 className={`btn ${form.isTaxExempt ? "btn-status" : "btn-ghost"}`}
                 onClick={() => setField("isTaxExempt", !form.isTaxExempt)}
+                aria-pressed={form.isTaxExempt}
                 style={{ fontSize: 10, padding: "6px 10px", flexShrink: 0, color: form.isTaxExempt ? "var(--voided)" : "var(--text-muted)" }}
               >
                 {form.isTaxExempt ? "✓ EXEMPT" : "TAX EXEMPT"}
@@ -840,6 +910,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                 <div className="tax-input-row" style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, justifyContent: "flex-end" }}>
                   <input
                     className="field tax-label-input"
+                    aria-label="Tax label"
                     placeholder="Tax label (GST, VAT…)"
                     value={form.taxLabel}
                     onChange={(e) => setField("taxLabel", e.target.value)}
@@ -847,6 +918,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                   />
                   <input
                     className="field tax-rate-input"
+                    aria-label="Tax rate, percent"
                     type="number"
                     inputMode="decimal"
                     step="0.01"
@@ -882,17 +954,19 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
           {showNotes ? (
             <div className="field-group" style={{ marginTop: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                <label className="field-label">Note</label>
+                <label className="field-label" htmlFor="rf-notes">Note</label>
                 <button
                   type="button"
                   className="btn-icon"
                   style={{ fontSize: 11, color: "var(--text-muted)" }}
                   onClick={() => { setShowNotes(false); setField("notes", ""); }}
+                  aria-label="Remove note"
                 >
                   ✕
                 </button>
               </div>
               <textarea
+                id="rf-notes"
                 className="field"
                 rows={2}
                 autoFocus
@@ -943,6 +1017,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                     className="btn-icon"
                     style={{ fontSize: 11, color: "var(--text-muted)" }}
                     onClick={() => setShowLogoPanel(false)}
+                    aria-label="Hide logo options"
                   >
                     ✕
                   </button>
@@ -971,6 +1046,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                       type="button"
                       className="btn-icon"
                       style={{ fontSize: 11, color: "var(--text-muted)" }}
+                      aria-label="Remove logo"
                       onClick={() => {
                         setLocalLogoUrl(null);
                         saveProfile({ ...(profile || {}), logo_url: null });
@@ -1001,10 +1077,14 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
 
                       {/* Mini document tile: click to cycle */}
-                      <div
+                      <button
+                        type="button"
                         onClick={cycleCorner}
                         title="Click to change corner"
+                        aria-label={`Logo position: ${CORNER_LABELS[logoCorner]}. Activate to move it to the next corner.`}
                         style={{
+                          padding: 0,
+                          display: "block",
                           width: 66,
                           height: 52,
                           border: "1px solid var(--accent)",
@@ -1035,7 +1115,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                             : logoCorner === "bottom-right" ? { bottom: 8, right: 2 }
                             :                                 { bottom: 8, left:  2 }),
                         }} />
-                      </div>
+                      </button>
 
                       {/* Current corner label + hint */}
                       <div>
@@ -1073,6 +1153,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                   onClick={voiceRecording ? stopVoiceRecording : startVoiceRecording}
                   disabled={voiceParsing}
                   title={voiceRecording ? "Stop recording" : "Speak your invoice"}
+                  aria-label={voiceRecording ? "Stop recording" : "Speak your invoice"}
                   style={{
                     width: 36, height: 36, borderRadius: "50%", border: "none", flexShrink: 0,
                     cursor: voiceParsing ? "not-allowed" : "pointer", padding: 0,
@@ -1086,7 +1167,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                 >
                   <span style={{ display: "block", width: voiceRecording ? 10 : 8, height: voiceRecording ? 10 : 8, borderRadius: "50%", background: voiceRecording ? "#e05555" : "#4dd8e0", transition: "all 0.2s" }} />
                 </button>
-                <span style={{ fontSize: 9, color: voiceRecording ? "#e05555" : "var(--voice-text)", letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>
+                <span style={{ fontSize: 9, color: voiceRecording ? "var(--voided)" : "var(--voice-text)", letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 600 }}>
                   {voiceRecording ? "Tap to stop" : voiceParsing ? "Parsing..." : "Invoice Parser"}
                 </span>
               </div>
@@ -1099,7 +1180,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, profile, u
                 style={{
                   flex: 1, height: 44, border: "none", borderRight: "1px solid var(--border)",
                   background: voiceRecording ? "rgba(220,80,80,0.15)" : voiceParsing ? "rgba(77,216,224,0.05)" : "rgba(77,216,224,0.12)",
-                  color: voiceRecording ? "#e05555" : voiceParsing ? "var(--text-muted)" : "var(--voice-text)",
+                  color: voiceRecording ? "var(--voided)" : voiceParsing ? "var(--text-muted)" : "var(--voice-text)",
                   cursor: voiceParsing ? "not-allowed" : "pointer",
                   fontSize: 11, letterSpacing: "0.10em", textTransform: "uppercase", fontWeight: 700,
                   display: "flex", alignItems: "center", justifyContent: "center", gap: 8,

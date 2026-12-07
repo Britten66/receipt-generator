@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { buildNtfyBody, notifyFounder } from "../_shared/ntfy.ts";
 
 /*
   notify-interest: fires an ntfy push when a signed-in user clicks a plan
@@ -34,18 +35,9 @@ Deno.serve(async (req) => {
   const plan = body?.plan === "voice" ? "voice" : "pro";
   const label = plan === "voice" ? "Voice AI" : "Pro";
 
-  const ntfyTopic = Deno.env.get("NTFY_TOPIC");
-  if (ntfyTopic) {
-    fetch(`https://ntfy.sh/${ntfyTopic}`, {
-      method: "POST",
-      headers: {
-        "Title": `\u{1F440} ${label} card clicked`,
-        "Priority": "default",
-        "Tags": "eyes",
-      },
-      body: `${user.email ?? user.id} clicked ${label}`,
-    }).catch((e) => console.error("notify-interest: ntfy error", e));
-  }
+  // User id prefix and plan only. ntfy topics are public, so the email
+  // that used to go here was readable by anyone with the topic name.
+  notifyFounder("notify-interest", `\u{1F440} ${label} card clicked`, buildNtfyBody(user.id, plan, `clicked ${label}`), "eyes");
 
   return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsHeaders });
 });

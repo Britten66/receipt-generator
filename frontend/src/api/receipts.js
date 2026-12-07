@@ -40,6 +40,13 @@ export const updateReceipt = async (id, data) =>
     body: JSON.stringify(data),
   }).then(r => r.json());
 
+export const convertQuoteToInvoice = async (id, date) =>
+  fetch(`${BASE}/receipts?id=${id}&convert=1`, {
+    method: "PATCH",
+    headers: await headers(),
+    body: JSON.stringify({ date }),
+  }).then(r => r.json());
+
 export const deleteReceipt = async (id) =>
   fetch(`${BASE}/receipts?id=${id}`, {
     method: "DELETE",

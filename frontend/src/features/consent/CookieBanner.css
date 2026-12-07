@@ -1,0 +1,162 @@
+/*
+  CookieBanner.css
+
+  Square, flat, bordered, like the rest of the app. Fallback colours are
+  given because the banner can render before App.css has defined the
+  theme tokens.
+
+  z-index 190 keeps it above page chrome and the mobile tab bar but below
+  the modal backdrop (200), so it never sits on top of a dialog's buttons.
+*/
+
+.cb-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 190;
+  max-width: 560px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  background: var(--surface-2, #f0f0ed);
+  color: var(--text, #111110);
+  border: 1px solid var(--border, #a8a8a4);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--sans, sans-serif);
+  animation: cb-in 0.18s ease-out;
+}
+
+@keyframes cb-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-banner { animation: none; }
+}
+
+.cb-title {
+  margin: 0 0 8px;
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text, #111110);
+}
+
+.cb-title:focus { outline: none; }
+.cb-title:focus-visible { outline: 2px solid var(--accent, #a06830); outline-offset: 2px; }
+
+.cb-text {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim, #3a3a38);
+}
+
+.cb-link {
+  color: var(--text, #111110);
+  text-decoration: underline;
+}
+
+.cb-categories {
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+}
+
+.cb-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cb-category {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-light, #c4c4c0);
+}
+
+.cb-category input { margin-top: 3px; flex-shrink: 0; }
+
+.cb-cat-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text, #111110);
+  cursor: pointer;
+}
+
+.cb-cat-desc {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim, #3a3a38);
+}
+
+.cb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Every choice uses the same button so none of them is visually favoured. */
+.cb-btn {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 8px 14px;
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--surface, #e8e8e5);
+  color: var(--text, #111110);
+  border: 1px solid var(--text, #111110);
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.cb-btn:hover { background: var(--bg, #dcdcda); }
+.cb-btn:focus-visible { outline: 2px solid var(--accent, #a06830); outline-offset: 2px; }
+
+.cb-btn-plain {
+  flex: 0 0 auto;
+  border-color: var(--border, #a8a8a4);
+  font-weight: 400;
+}
+
+/*
+  Phones: keep it compact, with the three choices on one row, and capped
+  in height so most of the screen stays usable before a choice is made.
+*/
+@media (max-width: 480px) {
+  .cb-banner { left: 8px; right: 8px; bottom: 8px; padding: 12px; max-height: 55vh; }
+  .cb-text { font-size: 12px; margin-bottom: 10px; }
+  .cb-btn { flex: 1 1 0; padding: 8px 6px; letter-spacing: 0.04em; }
+  .cb-btn-plain { flex: 1 1 100%; }
+}
+
+/*
+  Inside the app on mobile, "+ New Invoice" is a fixed bar along the bottom
+  (App.css, .sidebar-cta, up to about 100px when the free-limit hint shows). Sit above it
+  so the main action is never hidden behind the banner.
+*/
+@media (max-width: 768px) {
+  body:has(.sidebar-cta) .cb-banner {
+    bottom: calc(108px + env(safe-area-inset-bottom));
+    max-height: calc(100vh - 128px - env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 480px) {
+  body:has(.sidebar-cta) .cb-banner { max-height: 45vh; }
+}

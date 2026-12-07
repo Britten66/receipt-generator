@@ -16,7 +16,7 @@ import UpgradeThanksModal  from "./features/billing/UpgradeThanksModal";
 import ReferralModal       from "./features/referrals/ReferralModal";
 import posthog             from "posthog-js";
 import { startCheckout, notifyInterest } from "./api/billing";
-import { fetchProfile, saveProfile } from "./api/profile";
+import { fetchProfile } from "./api/profile";
 import { exportInvoicesCSV } from "./services/csvExport";
 import { applyPalette, clearPalette, PALETTE_KEYS, readPaletteFromStorage } from "./lib/themes";
 import { STATUS_CONFIG } from "./lib/constants";
@@ -27,6 +27,8 @@ import AppSidebar      from "./layout/AppSidebar";
 import InvoiceGrid     from "./features/invoices/InvoiceGrid";
 import InvoiceDetail   from "./features/invoices/InvoiceDetail";
 import TrashModal      from "./features/invoices/trash/TrashModal";
+import { isReprompt } from "./features/consent/legalVersions";
+import { useDialog } from "./lib/useDialog";
 import "./App.css";
 
 // ─── 3. APP COMPONENT ────────────────────────────────────────────────────────
@@ -78,7 +80,6 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   const [upgradeTargetTier, setUpgradeTargetTier]         = useState("pro");
   const [pdfPreviewUrl, setPdfPreviewUrl]                 = useState(null);
   const [toast, setToast]                                 = useState(null);
-  const [showConsent, setShowConsent]                     = useState(false);
   const savedScrollY = useRef(0);
 
   // ─── INVOICES (from useInvoices hook) ──────────────────────────────────────
@@ -93,9 +94,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
     showForm, setShowForm,
     editingReceipt,
     loadReceipts,
-    handleSaveReceipt, handleDismissForm, handleStatusChange, handleDelete,
-    selectFull, openNewReceipt, openEditReceipt,
-    counts, revenue, outstanding, filtered,
+    handleSaveReceipt, handleDismissForm, handleStatusChange, handleDelete, handleConvertQuote,
+    selectFull, openNewReceipt, openEditReceipt, newDocumentType,
+    counts, revenue, outstanding, filtered, invoiceCount,
     isFreeTier, atFreeLimit, monthlyInvoiceCount, isGrandfathered,
   } = useInvoices({
     session, profile, showToast,
@@ -113,19 +114,23 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
     loadReceipts();
   }, [session]);
 
-  // Show consent modal for users who have not yet agreed (covers Google OAuth users)
-  useEffect(() => {
-    if (!session || profileLoading) return;
-    if (!profile?.terms_agreed_at) setShowConsent(true);
-  }, [session, profile, profileLoading]);
+  // First-time consent only: accounts with no acceptance on file at all
+  // (new email signups and Google OAuth users). Re-prompts after a policy
+  // change belong to ConsentReprompt (mounted in main.jsx), so the two never
+  // stack. Derived rather than stored, so it closes the moment the profile
+  // has an acceptance. terms_agreed_at exists with or without migration 022,
+  // so accepting always sticks and nobody can be caught in a loop.
+  const showConsent = !!session && !profileLoading && !isReprompt(profile);
 
+  // ConsentModal has already saved the full record by the time this runs
+  // (and merged it into the shared profile), so only mirror it locally.
   async function handleConsentAccept({ optIn }) {
     const consentAt = new Date().toISOString();
-    await saveProfile({ terms_agreed_at: consentAt, email_marketing_ok: optIn });
-    localStorage.setItem("consent_at", consentAt);
-    localStorage.setItem("email_opt_in", optIn ? "1" : "0");
-    setProfile((p) => ({ ...p, terms_agreed_at: consentAt, email_marketing_ok: optIn }));
-    setShowConsent(false);
+    try {
+      localStorage.setItem("consent_at", consentAt);
+      localStorage.setItem("email_opt_in", optIn ? "1" : "0");
+    } catch { /* storage blocked: the profile copy is what counts */ }
+    setProfile((p) => ({ ...(p || {}), terms_agreed_at: p?.terms_agreed_at || consentAt, email_marketing_ok: optIn }));
   }
 
   // Dark mode
@@ -150,7 +155,11 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   // Escape closes the detail preview.
   useEffect(() => {
     if (!selectedReceipt) return;
-    function onKey(e) { if (e.key === "Escape") setSelected(null); }
+    function onKey(e) {
+      // A dialog on top (the invoice form, say) handles its own Escape and
+      // marks the event, so one press does not also close the preview.
+      if (e.key === "Escape" && !e.defaultPrevented) setSelected(null);
+    }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [selectedReceipt, setSelected]);
@@ -167,13 +176,13 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   }, [entered, loading, receipts.length]);
 
   // One-time notice for grandfathered users: the free plan now caps new
-  // signups at 3 invoices a month, but accounts that existed before that
+  // signups at 3 invoices or quotes a month, but accounts that existed before that
   // change are permanently exempt. Not a Pro trial, no expiry to explain later.
   useEffect(() => {
     if (!entered || profileLoading || !profile?.legacy_unlimited_invoices) return;
     if (localStorage.getItem("backer_badge_2026_09")) return;
     showToast(
-      "You're a startup backer: unlimited invoices, forever, no monthly cap. This isn't Pro (no email sending or logo), just our thanks for being here early.",
+      "You're a startup backer: unlimited invoices with no monthly cap, as our thanks for joining early. This isn't Pro (no email sending or logo), just our thanks for being here early.",
       "promo"
     );
     localStorage.setItem("backer_badge_2026_09", "1");
@@ -324,6 +333,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   return (
     <div className="app-shell">
 
+      {/* First tab stop: lets keyboard users jump past the top bar and sidebar. */}
+      <a href="#main-content" className="skip-link">Skip to invoices</a>
+
       <AppTopbar
         darkMode={darkMode} setDarkMode={setDarkMode}
         profile={profile} profileLoading={profileLoading}
@@ -337,7 +349,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
       />
 
       <AppSidebar
-        receipts={receipts} revenue={revenue} outstanding={outstanding} counts={counts}
+        receipts={receipts} invoiceCount={invoiceCount} revenue={revenue} outstanding={outstanding} counts={counts}
         filter={filter} setFilter={setFilter}
         profile={profile} isFreeTier={isFreeTier && !isGrandfathered} atFreeLimit={atFreeLimit} monthlyInvoiceCount={monthlyInvoiceCount}
         setShowProfileModal={setShowProfileModal} openNewReceipt={openNewReceipt}
@@ -345,13 +357,15 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
       />
 
       {/* ── MAIN ── toolbar greeting + receipt grid + detail panel */}
-      <main className="main">
+      <main className="main" id="main-content" tabIndex={-1}>
 
         {/* Toolbar: greeting, count, view toggle. */}
         <div className="toolbar">
           <span className="toolbar-greeting">{greeting}</span>
           <span className="toolbar-title">
-            {filter === "ALL" ? "All" : STATUS_CONFIG[filter]?.label}: {filtered.length} invoice{filtered.length !== 1 ? "s" : ""}
+            {filter === "quotes"
+              ? `Quotes: ${filtered.length}`
+              : `${filter === "ALL" ? "All" : STATUS_CONFIG[filter]?.label}: ${filtered.length} ${filter === "ALL" ? "document" : "invoice"}${filtered.length !== 1 ? "s" : ""}`}
           </span>
           <button
             type="button"
@@ -384,7 +398,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
           <InvoiceDetail
             selectedReceipt={selectedReceipt} profile={profile}
             setSelected={setSelected} openEditReceipt={openEditReceipt}
-            handleDelete={handleDelete} handleStatusChange={handleStatusChange}
+            handleDelete={handleDelete} handleStatusChange={handleStatusChange} handleConvertQuote={handleConvertQuote}
             setPdfPreviewUrl={setPdfPreviewUrl} showToast={showToast}
           />
         </div>
@@ -398,6 +412,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
       {showForm && (
         <ReceiptForm
           initialData={editingReceipt}
+          documentType={newDocumentType}
           profile={profile}
           userEmail={userEmail}
           onLogoUpdate={(url) => setProfile((p) => ({ ...p, logo_url: url }))}
@@ -419,11 +434,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
 
       {/* Help */}
       {showHelp && (
-        <HelpModal onClose={() => setShowHelp(false)} isPro={profile?.tier === "pro" || profile?.tier === "voice"} onLegal={setLegal} />
+        <HelpModal onClose={() => setShowHelp(false)} onLegal={setLegal} />
       )}
 
-      {/* Legal (terms / privacy) */}
-      {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}
 
       {/* Billing */}
       {showBilling && (
@@ -470,16 +483,13 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
 
       {/* In-app PDF preview overlay (Android mobile only) */}
       {pdfPreviewUrl && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 600, display: "flex", flexDirection: "column", background: "#000", paddingTop: "env(safe-area-inset-top)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", background: "var(--surface)", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
-            <span style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--text-dim)" }}>Invoice Preview</span>
-            <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={() => { URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(null); }}>Close</button>
-          </div>
-          <iframe src={pdfPreviewUrl} title="Invoice Preview" style={{ flex: 1, border: "none", width: "100%" }} />
-        </div>
+        <PdfPreview
+          url={pdfPreviewUrl}
+          onClose={() => { URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(null); }}
+        />
       )}
 
-      {/* Consent (Google OAuth users who skipped signup form, shown once) */}
+      {/* First-time consent (any account with no acceptance on file) */}
       {showConsent && (
         <ConsentModal
           onAccept={handleConsentAccept}
@@ -487,8 +497,16 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
         />
       )}
 
-      {/* Welcome (new user, shown once) */}
-      {showWelcome && <WelcomeModal onClose={() => setShowWelcome(false)} />}
+      {/* Welcome (new user, shown once). Waits for consent so two dialogs
+          never compete for focus, and for the profile so it does not flash
+          up for a frame before the consent screen. */}
+      {showWelcome && session && !profileLoading && !showConsent && (
+        <WelcomeModal onClose={() => setShowWelcome(false)} />
+      )}
+
+      {/* Legal (terms / privacy). Rendered after everything that can open
+          it, consent included, so it always lands on top. */}
+      {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}
 
       {/* Referral program */}
       {showReferralModal && <ReferralModal onClose={() => setShowReferralModal(false)} onCopy={() => showToast("Thanks for participating in our promo! Your feedback is welcome and will help make this a better tool for your work.", "promo")} />}
@@ -519,13 +537,22 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
       )}
 
 
-      {/* Toast: success (green) / upgrade (accent copper) / promo (surface) / error (red) */}
+      {/*
+        Toast: success (green) / upgrade (accent copper) / promo (surface) / error (red).
+        The wrapper is always mounted as a polite live region, because screen
+        readers often miss a region that appears with its text already inside.
+        Errors get role="alert" so they interrupt. Background and text use the
+        --toast-* tokens, which keep at least 4.5:1 in light and dark themes.
+      */}
+      <div className="toast-region" role="status" aria-live="polite" aria-atomic="true">
       {toast && (
-        <div
+        <ToastBody
+          toast={toast}
+          onUpgrade={() => openUpgradeConfirm("pro")}
           style={{
             position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)",
-            background: toast.type === "success" ? "var(--paid)" : toast.type === "upgrade" ? "var(--accent)" : toast.type === "promo" ? "var(--surface)" : "var(--voided)",
-            color: toast.type === "promo" ? "var(--text)" : "#fff",
+            background: toast.type === "success" ? "var(--toast-success-bg)" : toast.type === "upgrade" ? "var(--accent)" : toast.type === "promo" ? "var(--surface)" : "var(--toast-error-bg)",
+            color: toast.type === "promo" ? "var(--text)" : toast.type === "upgrade" ? "var(--on-accent)" : "#fff",
             padding: toast.type === "promo" ? "14px 22px" : "10px 20px",
             fontSize: toast.type === "promo" ? 12 : 10,
             letterSpacing: toast.type === "promo" ? "0.02em" : "0.15em",
@@ -538,12 +565,43 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
             lineHeight: toast.type === "promo" ? 1.5 : undefined,
             cursor: toast.type === "upgrade" ? "pointer" : "default",
           }}
-          onClick={toast.type === "upgrade" ? () => openUpgradeConfirm("pro") : undefined}
-        >
-          {toast.msg}{toast.type === "upgrade" ? " →" : ""}
-        </div>
+        />
       )}
+      </div>
 
+    </div>
+  );
+}
+
+// The upgrade toast is clickable, so it is a real button and keyboard users
+// can reach it. Every other toast is plain text.
+function ToastBody({ toast, style, onUpgrade }) {
+  if (toast.type === "upgrade") {
+    return (
+      <button type="button" className="toast-btn" style={style} onClick={onUpgrade}>
+        {toast.msg}<span aria-hidden="true"> →</span>
+      </button>
+    );
+  }
+  return (
+    <div role={toast.type === "error" ? "alert" : undefined} style={style}>
+      {toast.msg}
+    </div>
+  );
+}
+
+// Full-screen PDF preview used on Android. It covers the whole app, so it is
+// a modal dialog like the others: focus goes in, Escape closes it, and focus
+// returns to the Preview button afterwards.
+function PdfPreview({ url, onClose }) {
+  const { dialogProps, titleId } = useDialog(onClose);
+  return (
+    <div {...dialogProps} style={{ position: "fixed", inset: 0, zIndex: 600, display: "flex", flexDirection: "column", background: "#000", paddingTop: "env(safe-area-inset-top)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", background: "var(--surface)", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
+        <span id={titleId} style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--text-dim)" }}>PDF Preview</span>
+        <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose}>Close</button>
+      </div>
+      <iframe src={url} title="PDF Preview" style={{ flex: 1, border: "none", width: "100%" }} />
     </div>
   );
 }

@@ -9,14 +9,17 @@
     onClose: called when user clicks "Get Started" or the backdrop
 */
 
+import { useDialog } from "../../lib/useDialog";
+
 export default function WelcomeModal({ onClose }) {
+  const { dialogProps, titleId } = useDialog(onClose);
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ maxWidth: 380 }}>
+      <div className="modal" {...dialogProps} style={{ maxWidth: 380 }}>
 
         <div className="modal-header">
-          <span className="modal-title">Welcome to InvoicePrepper</span>
-          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose}>✕</button>
+          <span className="modal-title" id={titleId}>Welcome to InvoicePrepper</span>
+          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -26,7 +29,7 @@ export default function WelcomeModal({ onClose }) {
           </div>
 
           <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.7 }}>
-            Invoices you create are saved to your account. You can download them as PDFs, share a link, or email them directly to clients (Pro).
+            Invoices you create are saved to your account. You can download them as PDFs, or email them directly to clients (Pro).
           </div>
 
           <div style={{ fontSize: 11, color: "var(--text-muted)", lineHeight: 1.6, borderTop: "1px solid var(--border)", paddingTop: 10 }}>

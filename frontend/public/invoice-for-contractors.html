@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Invoice Software for Contractors in Canada: Free, Mobile, GST/HST Ready</title>
-  <meta name="description" content="Invoice software built for Canadian contractors. Bill labour and materials, apply GST or HST, send PDFs from your phone the same day. 3 free invoices a month, no credit card." />
+  <meta name="description" content="Invoice software built for Canadian contractors. Bill labour and materials, apply GST or HST, send PDFs from your phone the same day. 3 free invoices or quotes a month, no credit card." />
   <link rel="canonical" href="https://invoiceprepper.com/invoice-for-contractors" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
   <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://invoiceprepper.com/invoice-for-contractors" />
   <meta property="og:title" content="Invoice Software for Contractors in Canada: Free, Mobile, GST/HST Ready" />
-  <meta property="og:description" content="Bill labour and materials, apply GST or HST, send PDFs from your phone. 3 free invoices a month." />
+  <meta property="og:description" content="Bill labour and materials, apply GST or HST, send PDFs from your phone. 3 free invoices or quotes a month." />
   <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
   <meta property="og:site_name" content="InvoicePrepper" />
   <script type="application/ld+json">
@@ -47,23 +47,23 @@
       },
       {
         "@type": "Question",
-        "name": "Does it handle GST and HST automatically?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Set your tax rate once in your profile and it applies to every new invoice automatically. The invoice shows the subtotal, tax amount, and total clearly." }
+        "name": "Does it handle GST and HST?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Enter your GST or HST rate on the invoice and the app calculates the tax amount and total. The invoice shows the subtotal, tax amount, and total clearly. You choose the rate, so check which one applies to your work." }
       },
       {
         "@type": "Question",
         "name": "What needs to be on a contractor invoice in Canada?",
-        "acceptedAnswer": { "@type": "Answer", "text": "A Canadian contractor invoice needs your business name and address, the client name and address, an invoice number, an invoice date, an itemized list of labour and materials with prices, the subtotal, the tax amount with your GST or HST number if you are registered, the total, and your payment terms. InvoicePrepper auto-formats every one of these on the PDF." }
+        "acceptedAnswer": { "@type": "Answer", "text": "A Canadian contractor invoice needs your business name and address, the client name and address, an invoice number, an invoice date, an itemized list of labour and materials with prices, the subtotal, the tax amount with your GST or HST number if you are registered, the total, and your payment terms. InvoicePrepper lays these out on the PDF. There is no separate GST or HST number field yet, so add your number to the invoice notes." }
       },
       {
         "@type": "Question",
         "name": "When do I need to register for GST or HST as a contractor?",
-        "acceptedAnswer": { "@type": "Answer", "text": "In Canada you must register for GST or HST once your business hits $30,000 in revenue over four consecutive calendar quarters. Below that threshold registration is optional. If you register, your GST or HST number must appear on every invoice. InvoicePrepper has a field for it in your profile so it shows up on every invoice automatically." }
+        "acceptedAnswer": { "@type": "Answer", "text": "In Canada you must register for GST or HST once your business hits $30,000 in revenue over four consecutive calendar quarters. Below that threshold registration is optional. If you register, your GST or HST number must appear on your invoices. In InvoicePrepper, add it to the notes on each invoice so it prints on the PDF." }
       },
       {
         "@type": "Question",
         "name": "Can I take a deposit before the job starts?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Create a deposit invoice with a single line item like \"50 percent deposit on kitchen renovation,\" send it before work begins, and mark it paid when received. When the job wraps, create the final invoice for the remaining balance with the deposit subtracted as a separate line item." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Create a deposit invoice with a single line item like \"50 percent deposit on kitchen renovation,\" send it before work begins, and mark it paid when received. When the job wraps, create the final invoice for the remaining balance and note the deposit already paid." }
       },
       {
         "@type": "Question",
@@ -77,7 +77,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -107,9 +107,9 @@
     .final-cta h2 { color: #f5f4f0; margin-bottom: 12px; }
     .final-cta p { color: #908e8a; font-size: 13px; margin-bottom: 28px; }
     .final-cta .cta-btn { background: #f5f4f0; color: var(--text); }
-    .final-cta .cta-sub { color: #6a6864; }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    .final-cta .cta-sub { color: #87847f; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
     @media (max-width: 640px) {
       nav { padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
       .nav-cta { font-size: 8px; padding: 6px 10px; }
@@ -124,6 +124,10 @@
       .final-cta { padding: 36px 20px; }
       .final-cta h2 { font-size: 20px; }
     }
+    .faq-list { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+    .faq-item { padding: 16px; border: 1px solid var(--border); background: var(--surface); }
+    .faq-q { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .faq-a { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -137,7 +141,7 @@
     <h1>Invoice your clients fast. Get paid faster.</h1>
     <p class="lead">InvoicePrepper is built for people who work by the job. Create invoices on site, send them the same day, and track exactly what is still outstanding. No accounting software, no steep learning curve.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. No credit card required.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. No credit card required.</span>
   </div>
 
   <div class="wrap section">
@@ -161,7 +165,7 @@
       </div>
       <div class="card">
         <h3>Tax built in</h3>
-        <p>Set your GST, HST, or sales tax rate once. It applies to every invoice automatically.</p>
+        <p>Enter your GST, HST, or sales tax rate on the invoice. The app calculates the tax and total.</p>
       </div>
       <div class="card">
         <h3>Send the PDF</h3>
@@ -206,11 +210,11 @@
       </div>
       <div style="padding:18px;border:1px solid var(--border);background:var(--surface);">
         <strong style="color:var(--text);display:block;margin-bottom:6px;font-size:14px;">2. Missing GST or HST number</strong>
-        <span style="font-size:13px;color:var(--text-dim);line-height:1.6;">If you are registered for GST or HST and the number is not on the invoice, your business client cannot claim the input tax credit. They will withhold payment, ask for a corrected invoice, and you wait another two weeks. InvoicePrepper has a tax number field in your profile that auto-prints on every invoice.</span>
+        <span style="font-size:13px;color:var(--text-dim);line-height:1.6;">If you are registered for GST or HST and the number is not on the invoice, your business client cannot claim the input tax credit. They will withhold payment, ask for a corrected invoice, and you wait another two weeks. InvoicePrepper does not have a separate tax number field yet, so add your number to the notes on each invoice and it prints on the PDF.</span>
       </div>
       <div style="padding:18px;border:1px solid var(--border);background:var(--surface);">
         <strong style="color:var(--text);display:block;margin-bottom:6px;font-size:14px;">3. No payment terms</strong>
-        <span style="font-size:13px;color:var(--text-dim);line-height:1.6;">An invoice without terms is a suggestion. Net 14 or net 30 puts a deadline in writing. Late fees of 1.5 percent per month after the due date are standard and legal in Canada if disclosed up front. Add the line "Net 14. 1.5% per month on overdue balances." to your default invoice notes and watch how much faster cheques arrive.</span>
+        <span style="font-size:13px;color:var(--text-dim);line-height:1.6;">An invoice without terms is a suggestion. Net 14 or net 30 puts a deadline in writing. If you charge interest on overdue balances, agree on it before the work starts and show the yearly rate, not just the monthly one. Under the federal Interest Act, a rate stated only per month can limit what you can collect. Add a line like "Net 14. Interest of 1.5% per month (18% per year) on overdue balances." to your invoice notes. It puts the deadline and the cost of paying late in writing.</span>
       </div>
     </div>
   </div>
@@ -220,8 +224,8 @@
   <div class="wrap section">
     <h2>How contractors actually get paid faster</h2>
     <p style="font-size:14px;color:var(--text-dim);line-height:1.7;margin-bottom:14px;">Most "get paid faster" advice is either generic ("send invoices on time") or unrealistic ("require deposits from every client"). What actually moves the needle for working contractors is shorter feedback loops between finishing a job and the client receiving an invoice they can act on.</p>
-    <p style="font-size:14px;color:var(--text-dim);line-height:1.7;margin-bottom:14px;"><strong style="color:var(--text);">Same-day invoicing.</strong> Industry data is consistent: invoices sent the day a job ends get paid roughly 30 percent faster than invoices sent a week later. The reason is simple. The work is fresh in the client's mind, the receipt of services is unambiguous, and they do not need to dig back through their calendar to verify what you did.</p>
-    <p style="font-size:14px;color:var(--text-dim);line-height:1.7;margin-bottom:14px;"><strong style="color:var(--text);">Deposit on jobs over a thousand dollars.</strong> A 30 to 50 percent deposit covers your materials, locks the client's commitment, and means the final invoice is half the size and half as scary to approve. Contractors who require deposits report fewer cancellations and faster final-payment cycles.</p>
+    <p style="font-size:14px;color:var(--text-dim);line-height:1.7;margin-bottom:14px;"><strong style="color:var(--text);">Same-day invoicing.</strong> Invoices sent the day a job ends tend to get paid sooner than invoices sent a week later. The work is fresh in the client's mind, the receipt of services is unambiguous, and they do not need to dig back through their calendar to verify what you did.</p>
+    <p style="font-size:14px;color:var(--text-dim);line-height:1.7;margin-bottom:14px;"><strong style="color:var(--text);">Deposit on jobs over a thousand dollars.</strong> A 30 to 50 percent deposit covers your materials, locks the client's commitment, and means the final invoice is half the size and half as scary to approve. A deposit can also make last-minute cancellations less likely.</p>
     <p style="font-size:14px;color:var(--text-dim);line-height:1.7;"><strong style="color:var(--text);">e-Transfer over cheque.</strong> A cheque takes 5 to 10 business days from the client's desk to your bank account. e-Transfers clear the same day. Add your e-Transfer email or autodeposit address directly to the invoice notes field and most clients will use it.</p>
   </div>
 
@@ -237,11 +241,51 @@
     </div>
   </div>
 
+  <div class="wrap section faq-section">
+    <h2>Common questions</h2>
+    <!-- FAQ: visible copy of the FAQPage JSON-LD in the head. Edit both together. -->
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q">Can I invoice for both labour and materials on the same invoice?</div>
+        <div class="faq-a">Yes. Add as many line items as the job needs - labour hours at your rate, materials, travel, or any other charge. Each item has its own description, quantity, and unit price.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Does it work on mobile on a job site?</div>
+        <div class="faq-a">Yes. InvoicePrepper runs in any mobile browser - no app download needed. You can create and send an invoice from your phone before you leave the site.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can I speak my invoice instead of typing it?</div>
+        <div class="faq-a">Yes, on the Voice AI plan. Say the client name, what you did, how many hours, and your rate out loud. The AI fills in the invoice in seconds. Useful when your hands are dirty or you're on the road.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Does it handle GST and HST?</div>
+        <div class="faq-a">Yes. Enter your GST or HST rate on the invoice and the app calculates the tax amount and total. The invoice shows the subtotal, tax amount, and total clearly. You choose the rate, so check which one applies to your work.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">What needs to be on a contractor invoice in Canada?</div>
+        <div class="faq-a">A Canadian contractor invoice needs your business name and address, the client name and address, an invoice number, an invoice date, an itemized list of labour and materials with prices, the subtotal, the tax amount with your GST or HST number if you are registered, the total, and your payment terms. InvoicePrepper lays these out on the PDF. There is no separate GST or HST number field yet, so add your number to the invoice notes.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">When do I need to register for GST or HST as a contractor?</div>
+        <div class="faq-a">In Canada you must register for GST or HST once your business hits $30,000 in revenue over four consecutive calendar quarters. Below that threshold registration is optional. If you register, your GST or HST number must appear on your invoices. In InvoicePrepper, add it to the notes on each invoice so it prints on the PDF.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can I take a deposit before the job starts?</div>
+        <div class="faq-a">Yes. Create a deposit invoice with a single line item like "50 percent deposit on kitchen renovation," send it before work begins, and mark it paid when received. When the job wraps, create the final invoice for the remaining balance and note the deposit already paid.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Should I include payment terms on a contractor invoice?</div>
+        <div class="faq-a">Yes. Net 14 or net 30 terms set the expectation in writing. Without them, clients default to whenever they feel like paying. InvoicePrepper has a notes field on every invoice for terms, late fees, and payment instructions.</div>
+      </div>
+    </div>
+  </div>
+  <!-- /FAQ -->
+
   <div class="final-cta">
     <h2>Send your first invoice today</h2>
-    <p>3 free invoices a month. No setup. No learning curve.</p>
+    <p>3 free invoices or quotes a month. No setup. No learning curve.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. Upgrade when you are ready.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. Upgrade when you are ready.</span>
   </div>
 
   <footer>
@@ -249,7 +293,7 @@
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/?signup=1">Start Free</a>
     <br /><br />
-    <span style="color:#4a4844">Tools -</span>
+    <span style="color:#87847f">Tools -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/free-invoice-generator">Free Invoice Generator</a>
     &nbsp;·&nbsp;
@@ -258,7 +302,7 @@
     <a href="https://invoiceprepper.com/how-to-invoice-clients">How to Invoice Clients</a>
 
     <br /><br />
-    <span style="color:#4a4844">By trade -</span>
+    <span style="color:#87847f">By trade -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a>
     &nbsp;·&nbsp;

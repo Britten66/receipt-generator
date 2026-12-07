@@ -1,19 +1,21 @@
 import { useEffect } from "react";
+import { useDialog } from "../../../lib/useDialog";
 import { useTrash } from "./useTrash";
 import { fmt } from "../../../lib/constants";
 
 export default function TrashModal({ onClose, showToast, onRestored }) {
+  const { dialogProps, titleId } = useDialog(onClose);
   const { deleted, loading, working, load, handleRestore, handlePurge } = useTrash({ showToast, onRestored });
 
   useEffect(() => { load(); }, [load]);
 
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ maxWidth: 500 }}>
+      <div className="modal" {...dialogProps} style={{ maxWidth: 500 }}>
 
         <div className="modal-header">
-          <span className="modal-title">Recently Deleted</span>
-          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose}>✕</button>
+          <span className="modal-title" id={titleId}>Recently Deleted</span>
+          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <div className="modal-body" style={{ gap: 0, padding: 0 }}>
@@ -26,7 +28,7 @@ export default function TrashModal({ onClose, showToast, onRestored }) {
           ) : (
             <>
               <div style={{ padding: "10px 16px 6px", fontSize: 10, color: "var(--text-muted)", letterSpacing: "0.08em", borderBottom: "1px solid var(--border-light)" }}>
-                Invoices are permanently deleted after 30 days.
+                Deleted invoices stay here until you restore them or delete them permanently.
               </div>
               {deleted.map((r) => (
                 <div
@@ -53,6 +55,7 @@ export default function TrashModal({ onClose, showToast, onRestored }) {
                       className="btn btn-ghost"
                       style={{ fontSize: 10, padding: "5px 10px" }}
                       onClick={() => handleRestore(r.id)}
+                      aria-label={`Restore invoice ${r.receipt_number}`}
                       disabled={!!working}
                     >
                       Restore
@@ -61,6 +64,7 @@ export default function TrashModal({ onClose, showToast, onRestored }) {
                       className="btn btn-danger"
                       style={{ fontSize: 10, padding: "5px 10px" }}
                       onClick={() => handlePurge(r.id, r.receipt_number)}
+                      aria-label={`Delete invoice ${r.receipt_number} permanently`}
                       disabled={!!working}
                     >
                       Delete

@@ -1,40 +1,31 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
-import posthog from 'posthog-js'
 import * as Sentry from '@sentry/react'
 import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './features/auth/AuthContext.jsx'
 import { captureRefFromUrl } from './api/referrals.js'
+import { initSentry } from './lib/sentry.js'
+import { initAnalytics } from './features/consent/analytics.js'
+import CookieBanner from './features/consent/CookieBanner.jsx'
+import ConsentReprompt from './features/consent/ConsentReprompt.jsx'
+import { startConsentSync } from './features/consent/consentSync.js'
 
 // Admin page lazy-loaded so its source does not ship in every user's bundle.
 const AdminPage = lazy(() => import('./features/admin/AdminPage.jsx'))
 
 captureRefFromUrl();
 
-// Sentry: only initialises when VITE_SENTRY_DSN is set (production).
-// In dev the DSN env var is absent so Sentry stays silent.
-if (import.meta.env.VITE_SENTRY_DSN) {
-  Sentry.init({
-    dsn: import.meta.env.VITE_SENTRY_DSN,
-    environment: import.meta.env.MODE,
-    tracesSampleRate: 0,       // no performance tracing, just errors
-    sendDefaultPii: false,     // never send user PII
-  });
-}
+// Error reports are scrubbed of request bodies, emails and invoice fields
+// before they leave the browser; see lib/sentry.js.
+initSentry();
 
-posthog.init('phc_ymHXC8Q7wirEnDPba3k68eoLuipzCGYn6Q8UizA4uLFz', {
-  api_host: 'https://us.i.posthog.com',
-  capture_pageview: true,
-  capture_pageleave: true,
-  // autocapture is off: invoice forms contain sensitive client/financial data
-  // that should never be sent to a third-party analytics service.
-  autocapture: false,
-  disable_session_recording: true,
-  // mask_all_text as an extra safety net in case autocapture is ever re-enabled
-  mask_all_text: true,
-  mask_all_element_attributes: true,
-})
+// PostHog loads opted out and stores nothing until the cookie banner gets a
+// yes. Existing posthog.capture calls are no-ops until then.
+initAnalytics();
+// Signed-in users' analytics choice is copied to their profile so
+// server-side events can respect it too.
+startConsentSync();
 
 function ErrorFallback() {
   return (
@@ -56,7 +47,11 @@ createRoot(document.getElementById('root')).render(
         {isAdminRoute
           ? <Suspense fallback={null}><AdminPage /></Suspense>
           : <App />}
+        <ConsentReprompt />
       </AuthProvider>
     </Sentry.ErrorBoundary>
+    {/* Outside the error boundary so a crash in the app never hides the
+        privacy controls. */}
+    <CookieBanner />
   </StrictMode>,
 )

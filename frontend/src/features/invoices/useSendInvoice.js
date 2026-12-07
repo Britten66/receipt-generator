@@ -48,14 +48,15 @@ export function useSendInvoice({ profile, handleStatusChange, showToast }) {
       }
       posthog.capture("invoice_sent", {
         is_reminder: !!r._isReminder,
+        document_type: r.document_type ?? "invoice",
         invoice_status_before: r.status,
         tier: profile?.tier ?? "free",
       });
-      showToast(`Invoice sent to ${sendInvoiceEmail}.`, "success");
+      showToast(`${r.document_type === "quote" ? "Quote" : "Invoice"} sent to ${sendInvoiceEmail}.`, "success");
       setSendInvoiceTarget(null);
       setSendInvoiceEmail("");
     } catch (err) {
-      showToast(err.message || "Failed to send invoice.");
+      showToast(err.message || "Failed to send. Please try again.");
     }
     setSendingInvoice(false);
   }

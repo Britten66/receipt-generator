@@ -157,7 +157,7 @@ describe("InvoiceDetail: action buttons", () => {
 
   it("Delete button calls handleDelete with invoice id", () => {
     const { handleDelete } = renderDetail();
-    fireEvent.click(screen.getByRole("button", { name: /✕ delete/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));
     expect(handleDelete).toHaveBeenCalledWith("1");
   });
 

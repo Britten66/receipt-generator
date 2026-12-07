@@ -57,7 +57,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
@@ -80,13 +80,13 @@
     .cta-box { background: var(--text); padding: 28px 32px; margin: 40px 0; text-align: center; }
     .cta-box p { color: #908e8a; font-size: 13px; margin-bottom: 20px; }
     .cta-btn { display: inline-block; background: #f5f4f0; color: var(--text); font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; padding: 12px 24px; text-decoration: none; }
-    .cta-sub { display: block; font-size: 10px; color: #6a6864; font-family: var(--mono); letter-spacing: 0.06em; margin-top: 8px; }
+    .cta-sub { display: block; font-size: 10px; color: #87847f; font-family: var(--mono); letter-spacing: 0.06em; margin-top: 8px; }
     .tip-box { border-left: 3px solid var(--accent); padding: 14px 18px; background: var(--surface); border-right: 1px solid var(--border); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 20px 0; }
     .tip-box p { margin-bottom: 0; font-size: 13px; }
     .tip-label { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
     hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
     @media (max-width: 640px) {
       nav { padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
       .nav-cta { font-size: 8px; padding: 6px 10px; }
@@ -102,6 +102,10 @@
       .final-cta { padding: 36px 20px; }
       .final-cta h2 { font-size: 20px; }
     }
+    .faq-list { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+    .faq-item { padding: 16px; border: 1px solid var(--border); background: var(--surface); }
+    .faq-q { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .faq-a { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -148,13 +152,13 @@
     <div class="cta-box">
       <p>InvoicePrepper generates clean PDF invoices in under two minutes. Free to start.</p>
       <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Create Your First Invoice Free</a>
-      <span class="cta-sub">3 free invoices a month. No credit card required.</span>
+      <span class="cta-sub">3 free invoices or quotes a month. No credit card required.</span>
     </div>
 
     <h2>How to send an invoice</h2>
     <p>There are a few ways to get your invoice to your client:</p>
     <ul>
-      <li><strong>Email with PDF attached</strong> - the most common and professional method. Send the PDF directly from InvoicePrepper.</li>
+      <li><strong>Email with PDF attached</strong> - the most common and professional method. On the Pro plan, send the PDF directly from InvoicePrepper.</li>
       <li><strong>Download and hand over in person</strong> - for jobs where you are on site. Print it or show it on your phone.</li>
       <li><strong>Share a link</strong> - useful when your client prefers not to receive attachments</li>
     </ul>
@@ -186,16 +190,40 @@
     <hr />
 
     <h2>The fastest way to send your first invoice</h2>
-    <p>InvoicePrepper handles the formatting, numbering, PDF generation, and sending for you. Type your invoice details and your client gets a clean professional PDF. Voice AI is available on the Voice AI plan for hands-free invoice entry.</p>
-    <p>The free plan includes 3 invoices a month and PDF download, no credit card required. Upgrade to Pro for unlimited invoices.</p>
+    <p>InvoicePrepper handles the formatting, numbering, and PDF generation for you, and on Pro it sends the invoice too. Type your invoice details and your client gets a clean professional PDF. Voice AI is available on the Voice AI plan for hands-free invoice entry.</p>
+    <p>The free plan includes 3 invoices or quotes a month and PDF download, no credit card required. Upgrade to Pro for unlimited invoices.</p>
 
   </div>
+
+  <div class="wrap section faq-section">
+    <h2>Common questions</h2>
+    <!-- FAQ: visible copy of the FAQPage JSON-LD in the head. Edit both together. -->
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q">What should I include on every invoice?</div>
+        <div class="faq-a">Every invoice should include your business name and contact info, the client name and address, a unique invoice number, the invoice date, a due date, a description of each service with quantity and price, subtotal, tax, total, and your payment instructions.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">When should I send an invoice to a client?</div>
+        <div class="faq-a">Send the invoice the same day you complete the work. For ongoing work, send at the end of each week or month. The longer you wait, the longer you wait to get paid.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">How do I follow up on an unpaid invoice?</div>
+        <div class="faq-a">Send a friendly reminder the day after the due date. Follow up again one week late, call two weeks late, and send a formal overdue notice at one month. Most late payments are not intentional - a polite message is usually enough.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">What payment terms should I use on an invoice?</div>
+        <div class="faq-a">Net 15 (due in 15 days) or Net 30 (due in 30 days) are the most common. For smaller jobs, due on receipt is also acceptable. Always include an explicit due date so clients have a deadline.</div>
+      </div>
+    </div>
+  </div>
+  <!-- /FAQ -->
 
   <div class="wrap" style="margin-bottom:60px;">
     <div class="cta-box">
       <p>Ready to send your first invoice? It takes under two minutes.</p>
       <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-      <span class="cta-sub">3 free invoices a month. Upgrade when you are ready.</span>
+      <span class="cta-sub">3 free invoices or quotes a month. Upgrade when you are ready.</span>
     </div>
   </div>
 
@@ -204,7 +232,7 @@
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/?signup=1">Start Free</a>
     <br /><br />
-    <span style="color:#4a4844">Tools -</span>
+    <span style="color:#87847f">Tools -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/free-invoice-generator">Free Invoice Generator</a>
     &nbsp;·&nbsp;
@@ -213,7 +241,7 @@
     <a href="https://invoiceprepper.com/how-to-invoice-clients">How to Invoice Clients</a>
 
     <br /><br />
-    <span style="color:#4a4844">By trade -</span>
+    <span style="color:#87847f">By trade -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a>
     &nbsp;·&nbsp;

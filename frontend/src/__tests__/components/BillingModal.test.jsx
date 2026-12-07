@@ -27,7 +27,7 @@
 */
 
 import { render, screen, fireEvent } from "@testing-library/react";
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, describe, it, expect } from "vitest";
 import BillingModal from "../../features/billing/BillingModal";
 import { fetchSubscriptionStatus } from "../../api/billing";
 
@@ -112,7 +112,7 @@ describe("BillingModal: paid user", () => {
 describe("BillingModal: close", () => {
   it("close button calls onClose", () => {
     const { onClose } = renderModal("free");
-    fireEvent.click(screen.getByRole("button", { name: /✕/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^close$/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

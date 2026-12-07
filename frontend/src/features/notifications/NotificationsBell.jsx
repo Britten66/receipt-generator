@@ -61,7 +61,7 @@ export default function NotificationsBell({ receipts, profile }) {
               <ul className="notif-list">
                 {reminders.map((it) => (
                   <li key={it.id} className="notif-item">
-                    <span className={`notif-icon notif-icon-due${it.subtitle === "overdue" ? " notif-icon-overdue" : ""}`}>
+                    <span className={`notif-icon notif-icon-due${it.subtitle === "overdue" || it.subtitle === "expired" ? " notif-icon-overdue" : ""}`}>
                       <CalendarClock size={14} strokeWidth={1.75} />
                     </span>
                     <div className="notif-text">

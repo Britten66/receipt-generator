@@ -118,7 +118,8 @@ describe("AppSidebar: profile", () => {
 
   it("shows '+ Add Business Profile' when no business name", () => {
     renderSidebar({ profile: {} });
-    expect(screen.getByText(/\+ Add Business Profile/i)).toBeInTheDocument();
+    // The "+" is now a lucide icon, not a text character.
+    expect(screen.getByRole("button", { name: /^add business profile$/i })).toBeInTheDocument();
   });
 
   it("profile button calls setShowProfileModal", () => {
@@ -131,7 +132,7 @@ describe("AppSidebar: profile", () => {
 describe("AppSidebar: action buttons", () => {
   it("New Invoice button calls openNewReceipt", () => {
     const { openNewReceipt } = renderSidebar();
-    fireEvent.click(screen.getByRole("button", { name: /\+ New Invoice/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^new invoice$/i }));
     expect(openNewReceipt).toHaveBeenCalledTimes(1);
   });
 

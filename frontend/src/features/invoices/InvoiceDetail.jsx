@@ -1,12 +1,13 @@
+import { useEffect, useId, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import posthog from "posthog-js";
 import StatusBadge from "./StatusBadge";
-import { STATUS_CONFIG, fmt } from "../../lib/constants";
+import { STATUS_CONFIG, QUOTE_STATUSES, fmt, isQuote } from "../../lib/constants";
 import { useSendInvoice } from "./useSendInvoice";
 
 export default function InvoiceDetail({
   selectedReceipt, profile,
-  setSelected, openEditReceipt, handleDelete, handleStatusChange,
+  setSelected, openEditReceipt, handleDelete, handleStatusChange, handleConvertQuote,
   setPdfPreviewUrl, showToast,
 }) {
   const {
@@ -16,30 +17,64 @@ export default function InvoiceDetail({
     sendInvoiceConfirming, setSendInvoiceConfirming,
     handleSendInvoice,
   } = useSendInvoice({ profile, handleStatusChange, showToast });
+
+  /*
+    Focus handling for the preview panel. It is not a modal (the list stays
+    usable beside it on desktop), but without this a keyboard user who opens
+    an invoice would have to tab through every other card to reach it, and
+    would be dropped on the page body when it closes. So: move focus into the
+    panel when a different invoice opens, and hand it back to the card that
+    opened it when the panel closes.
+  */
+  const panelRef    = useRef(null);
+  const returnToRef = useRef(null);
+  const headingId   = useId();
+  const openId      = selectedReceipt?.id ?? null;
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (openId == null) {
+      const el = returnToRef.current;
+      returnToRef.current = null;
+      const active = document.activeElement;
+      const focusLost = !active || active === document.body;
+      if (focusLost && el && el.isConnected) el.focus({ preventScroll: true });
+      return;
+    }
+    const active = document.activeElement;
+    if (active && active !== document.body && panel && !panel.contains(active)) {
+      returnToRef.current = active;
+    }
+    panel?.focus({ preventScroll: true });
+  }, [openId]);
+
   if (!selectedReceipt) return null;
+  const quote = isQuote(selectedReceipt);
+  const docNoun = quote ? "Quote" : "Invoice";
+  const statusOptions = quote ? QUOTE_STATUSES : Object.keys(STATUS_CONFIG);
 
   return (
-    <div className="detail-panel">
+    <section className="detail-panel" ref={panelRef} tabIndex={-1} aria-labelledby={headingId}>
+      <h2 id={headingId} className="sr-only">{docNoun} {selectedReceipt.receipt_number} preview</h2>
 
       {/* Header: edit / delete / close */}
       <div className="detail-header">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", gap: 6 }}>
-            <button className="btn btn-ghost" style={{ border: "1px solid var(--border)" }} onClick={() => openEditReceipt(selectedReceipt)}>✎ Edit</button>
-            <button className="btn btn-danger" style={{ padding: "0 12px" }} onClick={() => handleDelete(selectedReceipt.id)}>✕ Delete</button>
+            <button className="btn btn-ghost" style={{ border: "1px solid var(--border)" }} onClick={() => openEditReceipt(selectedReceipt)}><span aria-hidden="true">✎ </span>Edit</button>
+            <button className="btn btn-danger" style={{ padding: "0 12px" }} onClick={() => handleDelete(selectedReceipt.id)}><span aria-hidden="true">✕ </span>Delete</button>
           </div>
-          <button onClick={() => setSelected(null)} className="btn-icon close-btn">✕</button>
+          <button onClick={() => setSelected(null)} className="btn-icon close-btn" aria-label={`Close ${docNoun.toLowerCase()} preview`}>✕</button>
         </div>
       </div>
 
-      {/* Invoice document preview */}
+      {/* Invoice or quote document preview */}
       <div style={{ padding: "12px 14px 4px" }}>
         <div className="inv-doc">
 
           <div className="inv-doc-head">
-            <span className="inv-doc-title">INVOICE</span>
+            <span className="inv-doc-title">{quote ? "QUOTE" : "INVOICE"}</span>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 8, color: "rgba(255,255,255,0.4)", letterSpacing: "0.12em", marginBottom: 2 }}>NO.</div>
+              <div style={{ fontSize: 8, color: "rgba(255,255,255,0.7)", letterSpacing: "0.12em", marginBottom: 2 }}>NO.</div>
               <div style={{ fontSize: 11, color: "#fff", fontFamily: "var(--mono)", fontWeight: 600, letterSpacing: "0.06em" }}>
                 {selectedReceipt.receipt_number}
               </div>
@@ -52,7 +87,7 @@ export default function InvoiceDetail({
               <div className="inv-party-name">{selectedReceipt.vendor_name}</div>
             </div>
             <div className="inv-doc-party">
-              <div className="inv-party-label">BILLED TO</div>
+              <div className="inv-party-label">{quote ? "PREPARED FOR" : "BILLED TO"}</div>
               <div className="inv-party-name">{selectedReceipt.customer_name}</div>
               {selectedReceipt.billing_period && (
                 <div style={{ marginTop: 4 }}>
@@ -68,7 +103,7 @@ export default function InvoiceDetail({
               </div>
               {selectedReceipt.due_by && (
                 <div style={{ marginTop: 4 }}>
-                  <div className="inv-party-label">DUE</div>
+                  <div className="inv-party-label">{quote ? "VALID UNTIL" : "DUE"}</div>
                   <div className="inv-party-name" style={{ fontFamily: "var(--mono)", fontSize: 11 }}>
                     {new Date(selectedReceipt.due_by + "T00:00:00").toLocaleDateString("en-CA")}
                   </div>
@@ -147,11 +182,20 @@ export default function InvoiceDetail({
         </div>
       </div>
 
+      {/* Quote accepted: turns this same document into an invoice (Q-001014 -> INV-001014) */}
+      {quote && selectedReceipt.status !== "voided" && (
+        <div className="detail-section">
+          <button className="btn btn-primary" style={{ width: "100%" }} onClick={() => handleConvertQuote(selectedReceipt.id)}>
+            <span aria-hidden="true">✓ </span>Client accepted: Convert to Invoice
+          </button>
+        </div>
+      )}
+
       {/* Status change */}
       <div className="detail-section">
-        <div className="stat-label" style={{ marginBottom: 8 }}>Update Status</div>
-        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-          {Object.keys(STATUS_CONFIG)
+        <div className="stat-label" id={`${headingId}-status`} style={{ marginBottom: 8 }}>Update Status</div>
+        <div role="group" aria-labelledby={`${headingId}-status`} style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+          {statusOptions
             .filter((s) => s !== selectedReceipt.status)
             .map((s) => (
               <button key={s} className="btn btn-status" onClick={() => handleStatusChange(selectedReceipt.id, s)}>
@@ -162,9 +206,9 @@ export default function InvoiceDetail({
       </div>
 
       {/* QR code */}
-      {profile?.payment_url && !["paid", "voided"].includes(selectedReceipt.status) && (
+      {profile?.payment_url && !quote && !["paid", "voided"].includes(selectedReceipt.status) && (
         <div className="detail-section" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "16px 14px" }}>
-          <QRCodeSVG value={profile.payment_url} size={130} bgColor="#ffffff" fgColor="#111110" level="M" />
+          <QRCodeSVG value={profile.payment_url} title="QR code for your payment link" size={130} bgColor="#ffffff" fgColor="#111110" level="M" />
           <div style={{ fontSize: 10, color: "var(--text-muted)", textAlign: "center", letterSpacing: "0.05em" }}>
             Scan to pay · {fmt(selectedReceipt.total, selectedReceipt.currency)}
           </div>
@@ -189,7 +233,7 @@ export default function InvoiceDetail({
               }
             }}
           >
-            Share Invoice
+            Share {docNoun}
           </button>
         )}
 
@@ -248,7 +292,7 @@ export default function InvoiceDetail({
                 setSendInvoiceEmail(selectedReceipt.customer_email || "");
               }}
             >
-              &#8635; Send Reminder
+              <span aria-hidden="true">&#8635; </span>Send Reminder
             </button>
           </div>
         )}
@@ -259,7 +303,7 @@ export default function InvoiceDetail({
               {sendInvoiceConfirming ? (
                 <div>
                   <p style={{ fontSize: 12, color: "var(--text)", marginBottom: 10, lineHeight: 1.5 }}>
-                    Send invoice to <strong>{sendInvoiceEmail}</strong>? Are you ready to send?
+                    Send {docNoun.toLowerCase()} to <strong>{sendInvoiceEmail}</strong>? Are you ready to send?
                   </p>
                   <div style={{ display: "flex", gap: 6 }}>
                     <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setSendInvoiceConfirming(false)}>Go Back</button>
@@ -274,6 +318,8 @@ export default function InvoiceDetail({
                     className="field"
                     type="email"
                     placeholder="Client email address"
+                    aria-label="Client email address"
+                    autoComplete="email"
                     autoFocus
                     value={sendInvoiceEmail}
                     onChange={(e) => setSendInvoiceEmail(e.target.value)}
@@ -283,7 +329,7 @@ export default function InvoiceDetail({
                   <div style={{ display: "flex", gap: 6 }}>
                     <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => { setSendInvoiceTarget(null); setSendInvoiceEmail(""); setSendInvoiceConfirming(false); }}>Cancel</button>
                     <button className="btn btn-primary" style={{ flex: 2 }} onClick={() => sendInvoiceEmail && setSendInvoiceConfirming(true)} disabled={!sendInvoiceEmail}>
-                      Send Invoice
+                      Send {docNoun}
                     </button>
                   </div>
                 </div>
@@ -299,14 +345,13 @@ export default function InvoiceDetail({
                   setSendInvoiceEmail("");
                 }}
               >
-                ✉ Send to Client
+                <span aria-hidden="true">✉ </span>Send to Client
               </button>
             )
           )}
         </div>
       </div>
 
-    </div>
+    </section>
   );
 }
-

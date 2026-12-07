@@ -62,7 +62,8 @@ jobs:
 
   security-pipeline:
     name: Security Tests + Build + Report
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04 in Nov 2026 and our Playwright version does not support it.
+    runs-on: ubuntu-24.04
     # Backstop so a hung step can never burn the full 6h GitHub job limit again.
     # No browser download now (CI uses the runner's preinstalled Chrome), so
     # 30m covers build plus the E2E run with headroom.

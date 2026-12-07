@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Invoice App for Electricians: Panel Upgrades, EV Chargers, and ESA Permit Fees on One PDF</title>
-  <meta name="description" content="Invoice electrical jobs with ESA permit fees, panel upgrades, and EV charger rough-ins as separate line items. GST and HST auto-calculated. 3 free invoices a month." />
+  <meta name="description" content="Invoice electrical jobs with ESA permit fees, panel upgrades, and EV charger rough-ins as separate line items. GST and HST calculated from the rate you enter. 3 free invoices or quotes a month." />
   <link rel="canonical" href="https://invoiceprepper.com/invoice-for-electricians" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
   <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://invoiceprepper.com/invoice-for-electricians" />
   <meta property="og:title" content="Invoice App for Electricians: Panel Upgrades, EV Chargers, and ESA Permit Fees on One PDF" />
-  <meta property="og:description" content="Bill panel upgrades, EV charger rough-ins, and ESA permit fees on one professional PDF. GST and HST built in. 3 free invoices a month, no credit card." />
+  <meta property="og:description" content="Bill panel upgrades, EV charger rough-ins, and ESA permit fees on one professional PDF. GST and HST built in. 3 free invoices or quotes a month, no credit card." />
   <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
   <meta property="og:site_name" content="InvoicePrepper" />
   <script type="application/ld+json">
@@ -21,7 +21,7 @@
     "@type": "WebPage",
     "name": "Invoice App for Electricians",
     "url": "https://invoiceprepper.com/invoice-for-electricians",
-    "description": "Electrical invoice tool for licensed electricians. Bill panel upgrades, EV charger rough-ins, ESA permits, and service calls. GST and HST calculated automatically.",
+    "description": "Electrical invoice tool for licensed electricians. Bill panel upgrades, EV charger rough-ins, ESA permits, and service calls. GST and HST calculated from the rate you enter.",
     "isPartOf": { "@type": "WebSite", "name": "InvoicePrepper", "url": "https://invoiceprepper.com" }
   }
   </script>
@@ -33,7 +33,7 @@
       {
         "@type": "Question",
         "name": "Can I include my master electrician licence number on every invoice?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Add your licence number or contractor number in the business details section of your account. It appears on every PDF you generate, which commercial clients and property managers often need for their records." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. There is no separate licence number field yet, so add it to the address line in your profile. Your profile contact details print on every PDF, which commercial clients and property managers often need for their records. You can also put it in the invoice notes." }
       },
       {
         "@type": "Question",
@@ -57,7 +57,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -84,9 +84,9 @@
     .final-cta h2 { color: #f5f4f0; margin-bottom: 12px; }
     .final-cta p { color: #908e8a; font-size: 13px; margin-bottom: 28px; }
     .final-cta .cta-btn { background: #f5f4f0; color: var(--text); }
-    .final-cta .cta-sub { color: #6a6864; }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    .final-cta .cta-sub { color: #87847f; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
 
     /* How it works steps */
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
@@ -99,8 +99,8 @@
     .photo-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 32px 0; }
     .photo-item { position: relative; }
     .photo-item img { width: 100%; height: 220px; object-fit: cover; display: block; }
-    .photo-credit { position: absolute; bottom: 6px; right: 8px; font-size: 8px; color: #bbb; }
-    .photo-credit a { color: #bbb; text-decoration: none; }
+    .photo-credit { position: absolute; bottom: 6px; right: 8px; font-size: 8px; color: #f5f4f0; background: rgba(30, 28, 24, 0.75); padding: 1px 4px; }
+    .photo-credit a { color: #f5f4f0; text-decoration: underline; }
 
     /* Invoice document mockup */
     .invoice-doc { background: #fff; border: 1px solid #ccc; box-shadow: 0 3px 16px rgba(0,0,0,0.1); padding: 32px 36px; margin: 28px 0; }
@@ -110,11 +110,11 @@
     .invoice-doc-label { font-size: 22px; font-weight: 700; color: #1e1c18; text-align: right; letter-spacing: -0.01em; }
     .invoice-doc-meta { font-size: 11px; color: #6a6864; text-align: right; margin-top: 4px; line-height: 1.6; }
     .invoice-doc-billto { margin-bottom: 20px; }
-    .invoice-doc-billto-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: #908e8a; margin-bottom: 4px; }
+    .invoice-doc-billto-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: #6c6a67; margin-bottom: 4px; }
     .invoice-doc-billto-name { font-size: 13px; font-weight: 600; color: #1e1c18; }
     .invoice-doc-billto-addr { font-size: 12px; color: #6a6864; }
     .invoice-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .invoice-table th { text-align: left; padding: 8px 6px; border-bottom: 2px solid #e8e5df; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #908e8a; font-weight: 600; }
+    .invoice-table th { text-align: left; padding: 8px 6px; border-bottom: 2px solid #e8e5df; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: #6c6a67; font-weight: 600; }
     .invoice-table th:last-child { text-align: right; }
     .invoice-table td { padding: 9px 6px; border-bottom: 1px solid #f0ede8; color: #5a5752; font-size: 12px; }
     .invoice-table td:last-child { text-align: right; }
@@ -165,9 +165,9 @@
   <div class="wrap hero">
     <p class="eyebrow">Electrical Invoices</p>
     <h1>Panel upgrade. EV charger rough-in. ESA permit. All on one professional invoice.</h1>
-    <p class="lead">Electrical jobs produce more line items than almost any other trade. A 200-amp service upgrade alone can have six separate charges: the panel, the meter base, the service wire, conduit, a ground rod, and the ESA permit. InvoicePrepper handles as many line items as the job requires, applies your provincial tax automatically, and generates a clean PDF from your phone before you leave the site.</p>
+    <p class="lead">Electrical jobs produce more line items than almost any other trade. A 200-amp service upgrade alone can have six separate charges: the panel, the meter base, the service wire, conduit, a ground rod, and the ESA permit. InvoicePrepper handles as many line items as the job requires, calculates tax from the rate you enter, and generates a clean PDF from your phone before you leave the site.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. No credit card needed to get started.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. No credit card needed to get started.</span>
   </div>
 
   <div class="wrap section">
@@ -181,8 +181,8 @@
       </div>
       <div class="step">
         <div class="step-num">2</div>
-        <div class="step-title">Tax calculates itself</div>
-        <div class="step-body">Your GST or HST rate is saved in your account. The app applies it to the subtotal and shows the tax amount and total on the invoice. Ontario electricians billing 13% HST never have to calculate it manually again.</div>
+        <div class="step-title">Enter your rate, the app does the math</div>
+        <div class="step-body">Enter your GST or HST rate on the invoice. The app applies it to the subtotal and shows the tax amount and total. Ontario electricians billing 13% HST never have to work it out by hand.</div>
       </div>
       <div class="step">
         <div class="step-num">3</div>
@@ -280,7 +280,7 @@
       </div>
       <div class="job-item">
         <div class="job-title">Pot light and fixture installation</div>
-        <div class="job-body">Many electricians quote pot lights at a flat installed rate per fixture. Add each fixture or a total count at the flat rate. If the client supplied their own fixtures, bill labour only. Either way, the invoice handles it without any extra steps. Your licence number and contact details appear on every PDF.</div>
+        <div class="job-body">Many electricians quote pot lights at a flat installed rate per fixture. Add each fixture or a total count at the flat rate. If the client supplied their own fixtures, bill labour only. Either way, the invoice handles it without any extra steps. Your contact details from your profile appear on every PDF.</div>
       </div>
       <div class="job-item">
         <div class="job-title">AFCI and GFCI breaker replacement</div>
@@ -297,10 +297,11 @@
 
   <div class="wrap section">
     <h2>Frequently asked questions</h2>
+    <!-- FAQ: visible copy of the FAQPage JSON-LD in the head. Edit both together. -->
     <div class="faq-list">
       <div class="faq-item">
         <div class="faq-q">Can I include my master electrician licence number on every invoice?</div>
-        <div class="faq-a">Yes. Add your licence number or contractor number in the business details section of your account. It appears on every PDF you generate, which commercial clients and property managers often need for their records.</div>
+        <div class="faq-a">Yes. There is no separate licence number field yet, so add it to the address line in your profile. Your profile contact details print on every PDF, which commercial clients and property managers often need for their records. You can also put it in the invoice notes.</div>
       </div>
       <div class="faq-item">
         <div class="faq-q">How do I bill a job that runs over multiple days?</div>
@@ -319,7 +320,7 @@
 
   <div class="final-cta">
     <h2>Send your first electrical invoice today</h2>
-    <p>3 free invoices a month. No credit card. No accounting training required.</p>
+    <p>3 free invoices or quotes a month. No credit card. No accounting training required.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
     <span class="cta-sub">Upgrade to Pro at $9/mo CAD for logo and email sending.</span>
   </div>
@@ -329,7 +330,7 @@
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/?signup=1">Start Free</a>
     <br /><br />
-    <span style="color:#4a4844">Tools -</span>
+    <span style="color:#87847f">Tools -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/free-invoice-generator">Free Invoice Generator</a>
     &nbsp;·&nbsp;
@@ -338,7 +339,7 @@
     <a href="https://invoiceprepper.com/how-to-invoice-clients">How to Invoice Clients</a>
 
     <br /><br />
-    <span style="color:#4a4844">By trade -</span>
+    <span style="color:#87847f">By trade -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a>
     &nbsp;·&nbsp;

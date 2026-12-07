@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unsubscribe | InvoicePrepper</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
+  <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
+  <meta name="theme-color" content="#1e1c18" />
+  <!--
+    Landing page for the unsubscribe link in InvoicePrepper marketing email.
+
+    Nothing happens on load. Mail security scanners open every link in a
+    message, so the actual unsubscribe waits for a real button press, which
+    POSTs the signed token to the unsubscribe edge function. One-click
+    unsubscribe from Gmail/Yahoo doesn't come through here: it POSTs
+    straight to the function via the List-Unsubscribe header.
+
+    noindex and no-referrer because the URL carries the token.
+  -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f4f0; --text: #1e1c18; --text-dim: #5a5752; --border: #d8d5cf;
+      --mono: "Courier New", Courier, monospace;
+    }
+    body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    main { max-width: 480px; margin: 72px auto; padding: 0 16px; }
+    .eyebrow { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 20px; }
+    h1 { font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 12px; }
+    p { font-size: 15px; color: var(--text-dim); margin-bottom: 20px; }
+    button {
+      font: 700 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+      background: var(--text); color: var(--bg); border: 1px solid var(--text); border-radius: 0;
+      padding: 14px 24px; cursor: pointer;
+    }
+    button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+    button[disabled] { opacity: 0.6; cursor: default; }
+    #status { font-size: 15px; color: var(--text); border: 1px solid var(--border); padding: 14px 16px; margin-top: 24px; }
+    #status:empty { display: none; }
+    a { color: var(--text); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">InvoicePrepper</div>
+    <h1>Unsubscribe from marketing email</h1>
+    <p id="intro">Press the button and you won't get any more marketing emails from InvoicePrepper. Emails about your account, and invoices you send to your clients, still go out because the app needs them to work.</p>
+    <button type="button" id="unsub">Unsubscribe</button>
+    <div id="status" role="status" aria-live="polite"></div>
+    <p style="margin-top:28px;font-size:13px;">Trouble? Email <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a> and we'll take you off the list by hand.</p>
+  </main>
+  <script>
+    (function () {
+      var ENDPOINT = "https://qajcynqmjtlzofoyklyp.supabase.co/functions/v1/unsubscribe";
+      var token = new URLSearchParams(window.location.search).get("token") || "";
+      var button = document.getElementById("unsub");
+      var status = document.getElementById("status");
+
+      if (!token) {
+        button.disabled = true;
+        status.textContent = "This link is missing its unsubscribe code. Use the link from your email, or email support@invoiceprepper.com.";
+        return;
+      }
+
+      button.addEventListener("click", function () {
+        button.disabled = true;
+        status.textContent = "Unsubscribing...";
+        fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: token })
+        })
+          .then(function (res) {
+            if (res.ok) {
+              button.hidden = true;
+              status.textContent = "Done. You're unsubscribed from InvoicePrepper marketing email.";
+            } else if (res.status === 400) {
+              status.textContent = "This link isn't valid. It may have been cut off. Email support@invoiceprepper.com and we'll unsubscribe you.";
+            } else {
+              button.disabled = false;
+              status.textContent = "We couldn't save that just now. Please try again in a moment.";
+            }
+          })
+          .catch(function () {
+            button.disabled = false;
+            status.textContent = "Couldn't reach the server. Check your connection and try again.";
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -14,18 +14,21 @@
     onOpenLegal  : called with "terms" | "privacy" when user clicks those inline links
 */
 
+import { useDialog } from "../../lib/useDialog";
+
 export default function UpgradeConfirmModal({ targetTier, agreed, onAgreeChange, onClose, onConfirm, onOpenLegal }) {
+  const { dialogProps, titleId } = useDialog(onClose);
   const isVoice = targetTier === "voice";
   const price   = isVoice ? "$12.00" : "$9.00";
   const label   = isVoice ? "Voice AI" : "Pro";
 
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal upgrade-confirm-modal" style={{ maxWidth: 380 }}>
+      <div className="modal upgrade-confirm-modal" {...dialogProps} style={{ maxWidth: 380 }}>
 
         <div className="modal-header">
-          <span className="modal-title">Upgrade to {label}</span>
-          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose}>✕</button>
+          <span className="modal-title" id={titleId}>Upgrade to {label}</span>
+          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={onClose} aria-label="Close">✕</button>
         </div>
 
         <div className="modal-body upgrade-confirm-body" style={{ display: "flex", flexDirection: "column", gap: 12 }}>

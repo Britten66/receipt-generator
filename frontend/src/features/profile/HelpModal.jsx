@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { FileText, Mic, Mail, ShieldCheck } from "lucide-react";
+import { useDialog } from "../../lib/useDialog";
+import { openCookieSettings } from "../consent/consentStore";
 
-export default function HelpModal({ onClose, isPro, onLegal }) {
+export default function HelpModal({ onClose, onLegal }) {
   /*
     pos starts as null so the window renders centred via CSS transform.
     The moment the user drags it, we switch to explicit pixel coords and
@@ -10,7 +12,9 @@ export default function HelpModal({ onClose, isPro, onLegal }) {
   const [pos, setPos]             = useState(null);
   const [minimized, setMinimized] = useState(false);
 
-  const modalRef  = useRef(null);
+  // The dialog ref doubles as the drag handle target, so the hook and the
+  // drag code measure the same element. Escape now closes this window too.
+  const { dialogProps, titleId, dialogRef: modalRef } = useDialog(onClose);
 
   /*
     dragging is a ref, not state, intentionally.
@@ -89,15 +93,15 @@ export default function HelpModal({ onClose, isPro, onLegal }) {
         The window needs overflow: hidden so the content clips during resize
         and the body's overflow: auto handles internal scrolling.
       */}
-      <div ref={modalRef} className="win-modal" style={{ ...posStyle, zIndex: 200 }}>
+      <div {...dialogProps} className="win-modal" style={{ ...posStyle, zIndex: 200 }}>
 
         <div className="win-titlebar" onMouseDown={handleTitleMouseDown}>
-          <span className="win-titlebar-title">How it works</span>
+          <span className="win-titlebar-title" id={titleId}>How it works</span>
           <div style={{ display: "flex", gap: 3 }}>
-            <button className="win-btn" onClick={() => setMinimized(v => !v)} title={minimized ? "restore" : "minimise"}>
+            <button className="win-btn" onClick={() => setMinimized(v => !v)} title={minimized ? "restore" : "minimise"} aria-label={minimized ? "Restore help window" : "Minimise help window"} aria-expanded={!minimized}>
               {minimized ? "▲" : "▼"}
             </button>
-            <button className="win-btn" onClick={onClose} title="close">✕</button>
+            <button className="win-btn" onClick={onClose} title="close" aria-label="Close help">✕</button>
           </div>
         </div>
 
@@ -122,6 +126,7 @@ export default function HelpModal({ onClose, isPro, onLegal }) {
               <div className="help-row"><span className="help-dot" />Say "web design and hosting" to get two line items</div>
               <div className="help-row"><span className="help-dot" />Detects currency from context (USD, CAD, EUR, GBP)</div>
               <div className="help-row"><span className="help-dot" />Always review before sending</div>
+              <div className="help-row"><span className="help-dot" />Your text or recording, plus recent client names and common line items, is sent to our AI provider Groq (US) to fill in the form</div>
             </div>
 
             <div className="win-divider" />
@@ -163,6 +168,11 @@ export default function HelpModal({ onClose, isPro, onLegal }) {
                   <div className="help-row">
                     <span className="help-dot" />
                     <button onClick={() => { onLegal("privacy"); onClose(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 11 }}>Privacy Policy</button>
+                  </div>
+                  <div className="help-row">
+                    <span className="help-dot" />
+                    {/* Close help first so its focus trap does not fight the cookie panel. */}
+                    <button onClick={() => { onClose(); openCookieSettings(); }} style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 11 }}>Cookie settings</button>
                   </div>
                 </div>
               </>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Free Invoice App for Personal Trainers: Sessions, Packages, Online Coaching</title>
-  <meta name="description" content="Invoice training sessions, packages, and online coaching clients on one clean PDF. Works in-person and remote. 3 free invoices a month, no credit card required." />
+  <meta name="description" content="Invoice training sessions, packages, and online coaching clients on one clean PDF. Works in-person and remote. 3 free invoices or quotes a month, no credit card required." />
   <link rel="canonical" href="https://invoiceprepper.com/invoice-for-personal-trainers" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
   <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://invoiceprepper.com/invoice-for-personal-trainers" />
   <meta property="og:title" content="Free Invoice App for Personal Trainers: Sessions, Packages, Online Coaching" />
-  <meta property="og:description" content="Invoice training sessions, packages, and online coaching clients on one PDF. 3 free invoices a month." />
+  <meta property="og:description" content="Invoice training sessions, packages, and online coaching clients on one PDF. 3 free invoices or quotes a month." />
   <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
   <meta property="og:site_name" content="InvoicePrepper" />
   <script type="application/ld+json">
@@ -48,7 +48,7 @@
       {
         "@type": "Question",
         "name": "Do personal trainers need to charge GST or HST in Canada?",
-        "acceptedAnswer": { "@type": "Answer", "text": "If your personal training revenue exceeds the CRA small supplier threshold, you are required to register for and collect GST or HST. InvoicePrepper supports it. Set your rate once and every invoice applies it automatically. Consult the CRA or a tax professional for your specific situation." }
+        "acceptedAnswer": { "@type": "Answer", "text": "If your personal training revenue exceeds the CRA small supplier threshold, you are required to register for and collect GST or HST. InvoicePrepper supports it: enter your GST or HST rate on the invoice and the app calculates the tax amount and total. Consult the CRA or a tax professional for your specific situation." }
       }
     ]
   }
@@ -57,7 +57,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -87,9 +87,9 @@
     .final-cta h2 { color: #f5f4f0; margin-bottom: 12px; }
     .final-cta p { color: #908e8a; font-size: 13px; margin-bottom: 28px; }
     .final-cta .cta-btn { background: #f5f4f0; color: var(--text); }
-    .final-cta .cta-sub { color: #6a6864; }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    .final-cta .cta-sub { color: #87847f; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
     @media (max-width: 640px) {
       nav { padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
       .nav-cta { font-size: 8px; padding: 6px 10px; }
@@ -104,6 +104,10 @@
       .final-cta { padding: 36px 20px; }
       .final-cta h2 { font-size: 20px; }
     }
+    .faq-list { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+    .faq-item { padding: 16px; border: 1px solid var(--border); background: var(--surface); }
+    .faq-q { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .faq-a { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -117,7 +121,7 @@
     <h1>Invoice every client. Sessions, packages, and online coaching.</h1>
     <p class="lead">InvoicePrepper lets personal trainers send clean, professional invoices without any accounting knowledge. Bill by the session, by the month, or by the package. Download a PDF or email it directly. Sign in with Google, no password needed.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. No credit card required.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. No credit card required.</span>
   </div>
 
   <div class="wrap section">
@@ -170,11 +174,35 @@
     </div>
   </div>
 
+  <div class="wrap section faq-section">
+    <h2>Common questions</h2>
+    <!-- FAQ: visible copy of the FAQPage JSON-LD in the head. Edit both together. -->
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q">Can I invoice clients for a block of training sessions upfront?</div>
+        <div class="faq-a">Yes. Add a flat-rate line item for the package, such as 10-session strength training block at $700. Clients pay once and you track who has paid from your invoice list. You can also break the package into individual sessions if you prefer.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can I bill monthly for recurring training clients?</div>
+        <div class="faq-a">Yes. At the end of each month, create an invoice listing the sessions for that month. Past invoices stay in your account for reference, so building a repeat invoice takes about two minutes. Copy the session rate from last month, update the count, and send.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Does InvoicePrepper work for online coaching clients in other cities?</div>
+        <div class="faq-a">Yes. The Pro plan ($9 per month CAD) emails invoices directly to clients wherever they are. No printing, no mailing. Works for in-person clients and remote coaching clients on the same account.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Do personal trainers need to charge GST or HST in Canada?</div>
+        <div class="faq-a">If your personal training revenue exceeds the CRA small supplier threshold, you are required to register for and collect GST or HST. InvoicePrepper supports it: enter your GST or HST rate on the invoice and the app calculates the tax amount and total. Consult the CRA or a tax professional for your specific situation.</div>
+      </div>
+    </div>
+  </div>
+  <!-- /FAQ -->
+
   <div class="final-cta">
     <h2>Send your first training invoice today</h2>
-    <p>3 free invoices a month. No accounting knowledge required. Works on any device.</p>
+    <p>3 free invoices or quotes a month. No accounting knowledge required. Works on any device.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. Upgrade when you are ready.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. Upgrade when you are ready.</span>
   </div>
 
   <footer>
@@ -182,7 +210,7 @@
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/?signup=1">Start Free</a>
     <br /><br />
-    <span style="color:#4a4844">Tools -</span>
+    <span style="color:#87847f">Tools -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/free-invoice-generator">Free Invoice Generator</a>
     &nbsp;·&nbsp;
@@ -191,7 +219,7 @@
     <a href="https://invoiceprepper.com/how-to-invoice-clients">How to Invoice Clients</a>
 
     <br /><br />
-    <span style="color:#4a4844">By trade -</span>
+    <span style="color:#87847f">By trade -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a>
     &nbsp;·&nbsp;

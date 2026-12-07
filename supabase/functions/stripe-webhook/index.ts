@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14?target=deno";
-import { createPostHogClient, isPostHogConfigured, safeShutdown } from "../_shared/posthog.ts";
+import { captureWithConsent } from "../_shared/posthog.ts";
+import { buildNtfyBody, notifyFounder } from "../_shared/ntfy.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   apiVersion: "2023-10-16",
@@ -94,35 +95,18 @@ Deno.serve(async (req) => {
     } else {
       console.log(`stripe-webhook: tier set to '${tier}' for userId=${userId}`);
 
-      // Push notification: paying customer alarm
-      const ntfyTopic = Deno.env.get("NTFY_TOPIC");
-      if (ntfyTopic) {
-        fetch(`https://ntfy.sh/${ntfyTopic}`, {
-          method: "POST",
-          headers: {
-            "Title": "💰 Paying customer!",
-            "Priority": "urgent",
-            "Tags": "money_with_wings",
-          },
-          body: `${tier.toUpperCase()} plan activated`,
-        }).catch((e) => console.error("stripe-webhook: ntfy error", e));
-      }
+      // Push notification: paying customer alarm. Plan only, no customer details.
+      notifyFounder("stripe-webhook", "\u{1F4B0} Paying customer!", buildNtfyBody(userId, tier, "activated a subscription"), "money_with_wings", "urgent");
 
-      const ph = createPostHogClient();
-      ph.identify({
-        distinctId: userId,
-        properties: { $set: { tier } },
-      });
-      ph.capture({
-        distinctId: userId,
+      await captureWithConsent(supabase, userId, {
         event: "subscription activated",
+        set: { tier },
         properties: {
           tier,
           stripe_session_id: session.id,
           stripe_subscription_id: session.subscription as string,
         },
       });
-      await safeShutdown(ph);
     }
   }
 
@@ -183,17 +167,11 @@ Deno.serve(async (req) => {
     } else {
       console.log(`stripe-webhook: tier reset to 'free' for subscriptionId=${sub.id}`);
       if (profile?.user_id) {
-        const ph = createPostHogClient();
-        ph.identify({
-          distinctId: profile.user_id,
-          properties: { $set: { tier: "free" } },
-        });
-        ph.capture({
-          distinctId: profile.user_id,
+        await captureWithConsent(supabase, profile.user_id, {
           event: "subscription downgraded",
+          set: { tier: "free" },
           properties: { stripe_subscription_id: sub.id },
         });
-        await safeShutdown(ph);
       }
     }
   }

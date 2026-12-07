@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>What's New: April 2026 | InvoicePrepper</title>
-  <meta name="description" content="InvoicePrepper April 2026 update. Recently deleted, restore invoices within 30 days, sticky save button in profile, and a major app refactor." />
+  <meta name="description" content="InvoicePrepper April 2026 update. Recently deleted, restore invoices from the trash, sticky save button in profile, and a major app refactor." />
   <link rel="canonical" href="https://invoiceprepper.com/blog/whats-new-april-2026" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
   <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
@@ -12,7 +12,7 @@
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://invoiceprepper.com/blog/whats-new-april-2026" />
   <meta property="og:title" content="What's New: April 2026 | InvoicePrepper" />
-  <meta property="og:description" content="Recently deleted, restore invoices within 30 days, sticky save button in profile, and a major app refactor." />
+  <meta property="og:description" content="Recently deleted, restore invoices from the trash, sticky save button in profile, and a major app refactor." />
   <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
   <meta property="og:site_name" content="InvoicePrepper" />
   <script type="application/ld+json">
@@ -24,14 +24,14 @@
     "author": { "@type": "Organization", "name": "InvoicePrepper" },
     "publisher": { "@type": "Organization", "name": "InvoicePrepper", "url": "https://invoiceprepper.com" },
     "url": "https://invoiceprepper.com/blog/whats-new-april-2026",
-    "description": "Recently deleted, restore invoices within 30 days, sticky save button in profile, and a major app refactor."
+    "description": "Recently deleted, restore invoices from the trash, sticky save button in profile, and a major app refactor."
   }
   </script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -52,9 +52,9 @@
     .body h2 { font-size: 18px; font-weight: 700; color: var(--text); margin: 40px 0 12px; letter-spacing: -0.01em; }
     .body h3 { font-size: 14px; font-weight: 600; color: var(--text); margin: 24px 0 8px; }
     .tag { display: inline-block; font-family: var(--mono); font-size: 8px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; border: 1px solid var(--border); padding: 3px 8px; margin-right: 6px; color: var(--text-muted); background: var(--surface); }
-    .tag-new { border-color: #4a8a4a; color: #4a8a4a; background: #f0f8f0; }
+    .tag-new { border-color: #3d7340; color: #3d7340; background: #f0f8f0; }
     .tag-fix { border-color: #7a6030; color: #7a6030; background: #fdf8f0; }
-    .tag-infra { border-color: #908e8a; color: #908e8a; }
+    .tag-infra { border-color: #6c6a67; color: #6c6a67; }
     .change { padding: 20px; border: 1px solid var(--border); background: var(--surface); margin-bottom: 16px; }
     .change-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .change p { font-size: 13px; color: var(--text-dim); line-height: 1.6; margin: 0; }
@@ -62,8 +62,8 @@
     .cta-block p { color: #908e8a; font-size: 13px; margin-bottom: 20px; }
     .cta-btn { display: inline-block; background: #f5f4f0; color: var(--text); font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; padding: 12px 24px; text-decoration: none; }
     .back-link { font-family: var(--mono); font-size: 10px; color: var(--text-muted); text-decoration: underline; margin-bottom: 64px; display: inline-block; }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
     @media (max-width: 640px) {
       nav { padding: 12px 20px; }
       .wrap { padding-left: 20px; padding-right: 20px; }
@@ -99,7 +99,7 @@
         <span class="tag tag-new">New</span>
         Recently Deleted
       </div>
-      <p>Deleting an invoice used to be permanent and instant. Now invoices go to a trash folder first. You can restore any invoice within 30 days or permanently delete it when you are sure. Access the trash from the sidebar using the bin icon. This is a feature we heard about from users who accidentally deleted invoices and had no way to get them back.</p>
+      <p>Deleting an invoice used to be permanent and instant. Now invoices go to a trash folder first. Invoices stay in the trash until you restore them or permanently delete them. Access the trash from the sidebar using the bin icon. This is a feature we heard about from users who accidentally deleted invoices and had no way to get them back.</p>
     </div>
 
     <div class="change">

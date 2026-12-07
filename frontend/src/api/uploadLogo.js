@@ -7,8 +7,15 @@
     2. Upload the result (or original if removal fails/is skipped) to Supabase Storage.
     3. Return the public URL with a cache-buster so the browser fetches fresh.
 
-  The storage path is always `{safeEmail}/avatar`: no extension: so every
-  upload overwrites the exact same file and old files never pile up.
+  The storage path is always `{userId}/logo` or `{userId}/avatar`, with no
+  extension, so every upload overwrites the exact same file and old files
+  never pile up.
+
+  It used to be a folder named after the user's email. The logos bucket is
+  public (logos have to load inside PDFs and emails for people without a
+  login), so that put email addresses in public URLs. The user id is
+  meaningless outside the app. Files already under email folders were not
+  moved; delete-account still cleans both locations.
 */
 
 import { supabase } from "../lib/supabase";
@@ -44,19 +51,20 @@ async function removeBackground(file) {
 }
 
 /*
-  uploadLogo({ file, userEmail, type }): removes background then uploads to Supabase.
-  type: "logo"   → business logo on PDFs  → stored at {email}/logo
-  type: "avatar" → profile picture in app → stored at {email}/avatar
+  uploadLogo({ file, type }): removes background then uploads to Supabase.
+  type: "logo"   → business logo on PDFs  → stored at {userId}/logo
+  type: "avatar" → profile picture in app → stored at {userId}/avatar
   Returns the fresh public URL on success, or null on failure.
+  Callers may still pass userEmail; it is ignored now (see header).
 */
-export async function uploadLogo({ file, userEmail, type = "logo" }) {
-  const processed = type === "logo" ? await removeBackground(file) : file;
+export async function uploadLogo({ file, type = "logo" }) {
+  // Read the id from the session rather than trusting a prop, so the path
+  // always matches the storage policy (folder = auth.uid()).
+  const { data: { user } = {} } = await supabase.auth.getUser();
+  if (!user?.id) return null;
 
-  let safeEmail = "";
-  if (userEmail) {
-    safeEmail = userEmail.replace(/[^a-z0-9]/gi, "_");
-  }
-  const storagePath = `${safeEmail}/${type}`;
+  const processed = type === "logo" ? await removeBackground(file) : file;
+  const storagePath = `${user.id}/${type}`;
 
   const { error } = await supabase.storage
     .from("logos")

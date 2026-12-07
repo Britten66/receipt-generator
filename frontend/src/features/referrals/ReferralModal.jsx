@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Gift, Copy, Check, Users, Zap } from "lucide-react";
 import { fetchReferralInfo } from "../../api/referrals";
-import { useModalEscape } from "../../lib/useModalEscape";
+import { useDialog } from "../../lib/useDialog";
 import "./ReferralModal.css";
 
 export default function ReferralModal({ onClose, onSignUp, onCopy }) {
@@ -10,7 +10,7 @@ export default function ReferralModal({ onClose, onSignUp, onCopy }) {
   const [loading, setLoading] = useState(!isGuest);
   const [copied, setCopied] = useState(false);
 
-  useModalEscape(onClose);
+  const { dialogProps, titleId } = useDialog(onClose);
 
   useEffect(() => {
     const scrollY = window.scrollY;
@@ -49,7 +49,7 @@ export default function ReferralModal({ onClose, onSignUp, onCopy }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="ref-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Refer a friend">
+      <div className="ref-modal" {...dialogProps} onClick={e => e.stopPropagation()}>
 
         <button className="ref-close" onClick={onClose} aria-label="Close">✕</button>
 
@@ -57,7 +57,7 @@ export default function ReferralModal({ onClose, onSignUp, onCopy }) {
           <Gift size={28} strokeWidth={1.75} />
         </div>
 
-        <h2 className="ref-title">Refer a Friend</h2>
+        <h2 className="ref-title" id={titleId}>Refer a Friend</h2>
         <p className="ref-sub">
           Share your link. When your friend signs up and creates their first invoice,
           <strong> you both get 1 month of Pro, free.</strong>

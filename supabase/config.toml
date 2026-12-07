@@ -27,3 +27,11 @@ verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.unsubscribe]
+# Opened from mail clients with no login; the HMAC token is the auth.
+verify_jwt = false
+
+[functions.send-broadcast]
+# Founder check happens in code (FOUNDER_EMAIL), same as admin-stats.
+verify_jwt = false

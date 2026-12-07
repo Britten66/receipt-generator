@@ -17,6 +17,70 @@ function safeUrl(val: unknown, maxLen = 500): string | null {
   return /^https?:\/\//i.test(s) ? s : null;
 }
 
+// Consent record fields (migration 022). These are evidence for CASL and
+// PIPEDA, so they get stricter checks than ordinary profile fields: wrong
+// types are rejected outright instead of being coerced into something the
+// user never said.
+const CONSENT_FIELDS = [
+  "terms_version", "privacy_version", "terms_accepted_at", "age_attested_at",
+  "marketing_consent", "marketing_consent_at", "marketing_consent_wording",
+  "marketing_consent_source", "marketing_consent_withdrawn_at",
+  "analytics_consent", "analytics_consent_at",
+] as const;
+const VERSION_RE      = /^[A-Za-z0-9._-]{1,32}$/;
+const CONSENT_SOURCES = new Set(["signup", "reprompt", "settings", "unsubscribe"]);
+
+// Consent timestamps are never taken from the browser. Sending the field
+// only signals "record this now"; the time is ours. Migration 022's trigger
+// does the same in the database for anyone writing through PostgREST.
+function consentTimestamp(): string {
+  return new Date().toISOString();
+}
+
+// Returns an error message, or null after copying valid fields onto payload.
+// Null values are ignored rather than stored, so a client cannot erase an
+// existing consent record.
+function applyConsentFields(body: Record<string, unknown>, payload: Record<string, unknown>): string | null {
+  for (const key of ["terms_version", "privacy_version"]) {
+    const v = body[key];
+    if (v === undefined || v === null) continue;
+    if (typeof v !== "string" || !VERSION_RE.test(v)) return `Invalid ${key}`;
+    payload[key] = v;
+  }
+  for (const key of ["terms_accepted_at", "age_attested_at", "marketing_consent_at", "marketing_consent_withdrawn_at"]) {
+    const v = body[key];
+    if (v === undefined || v === null) continue;
+    payload[key] = consentTimestamp();
+  }
+  if (body.marketing_consent !== undefined && body.marketing_consent !== null) {
+    if (typeof body.marketing_consent !== "boolean") return "Invalid marketing_consent";
+    payload.marketing_consent = body.marketing_consent;
+  }
+  if (body.marketing_consent_wording !== undefined && body.marketing_consent_wording !== null) {
+    if (typeof body.marketing_consent_wording !== "string") return "Invalid marketing_consent_wording";
+    const wording = str(body.marketing_consent_wording, 500);
+    if (wording) payload.marketing_consent_wording = wording;
+  }
+  if (body.marketing_consent_source !== undefined && body.marketing_consent_source !== null) {
+    if (typeof body.marketing_consent_source !== "string" || !CONSENT_SOURCES.has(body.marketing_consent_source)) {
+      return "Invalid marketing_consent_source";
+    }
+    payload.marketing_consent_source = body.marketing_consent_source;
+  }
+  // Mirrors the cookie banner's analytics choice so server-side analytics
+  // can follow it. The time is always ours, never the client's.
+  if (body.analytics_consent !== undefined && body.analytics_consent !== null) {
+    if (typeof body.analytics_consent !== "boolean") return "Invalid analytics_consent";
+    payload.analytics_consent = body.analytics_consent;
+    payload.analytics_consent_at = consentTimestamp();
+  }
+  // A yes without the words it was given to is not provable consent.
+  if (payload.marketing_consent === true && !payload.marketing_consent_wording) {
+    return "marketing_consent_wording is required when marketing_consent is true";
+  }
+  return null;
+}
+
 // If the user has an active referral grant and is on free, surface them as pro to the
 // frontend so feature gates work without a refactor. The real `tier` (Stripe-driven) is
 // returned as `stripe_tier` so the billing UI can still distinguish granted vs paid Pro.
@@ -115,7 +179,23 @@ Deno.serve(async (req) => {
     if (body.email_marketing_ok !== undefined) payload.email_marketing_ok = !!body.email_marketing_ok;
     if (body.copy_on_send       !== undefined) payload.copy_on_send       = !!body.copy_on_send;
 
-    const { data, error } = await supabase.from("profiles").upsert(payload, { onConflict: "user_id" }).select().single();
+    const consentError = applyConsentFields(body, payload);
+    if (consentError) {
+      return new Response(JSON.stringify({ error: consentError }), { status: 400, headers: corsHeaders });
+    }
+
+    let { data, error } = await supabase.from("profiles").upsert(payload, { onConflict: "user_id" }).select().single();
+
+    // If migration 022 has not been run yet, PostgREST rejects the unknown
+    // columns and nobody could get past the consent screen. Save what the
+    // old schema can hold (terms_agreed_at, email_marketing_ok) and log
+    // loudly so the missing migration gets noticed.
+    if (error && error.code === "PGRST204" && CONSENT_FIELDS.some((k) => k in payload)) {
+      console.error("profile PUT: consent columns missing, run migration 022_consent_records.sql");
+      const fallback = { ...payload };
+      for (const k of CONSENT_FIELDS) delete fallback[k];
+      ({ data, error } = await supabase.from("profiles").upsert(fallback, { onConflict: "user_id" }).select().single());
+    }
 
     if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: corsHeaders });
     return new Response(JSON.stringify(applyGrantToTier(data)), { headers: corsHeaders });

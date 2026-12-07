@@ -91,7 +91,12 @@ async function loadImageAsDataUrl(url) {
 */
 function fmtMoney(n, currency) {
   const symbol = (currency && currency !== "CAD" && currency !== "USD") ? (currency + " ") : "$";
-  return symbol + parseFloat(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const digits = currency === "JPY" ? 0 : 2; // yen has no minor unit
+  return symbol + parseFloat(n || 0).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+function pdfFilename(receipt) {
+  return `${receipt.document_type === "quote" ? "quote" : "invoice"}-${receipt.receipt_number}.pdf`;
 }
 
 async function buildDoc(receipt) {
@@ -100,6 +105,7 @@ async function buildDoc(receipt) {
 
   // m = left and right margin in mm
   const m = 20;
+  const isQuote = receipt.document_type === "quote";
 
   // pageW = total page width (210mm for A4)
   const pageW = doc.internal.pageSize.getWidth();
@@ -144,7 +150,7 @@ async function buildDoc(receipt) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(255, 255, 255);
-    doc.text("INVOICE", m, 11);
+    doc.text(isQuote ? "QUOTE" : "INVOICE", m, 11);
   }
 
   // Receipt number: swap to left side when logo occupies the top-right corner
@@ -187,7 +193,7 @@ async function buildDoc(receipt) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(100, 96, 90);
-    doc.text("BILLED TO", pageW - m - 60, 23);
+    doc.text(isQuote ? "PREPARED FOR" : "BILLED TO", pageW - m - 60, 23);
     doc.setFontSize(11);
     doc.setTextColor(30, 28, 24);
     doc.text(receipt.customer_name, pageW - m - 60, 30);
@@ -199,25 +205,29 @@ async function buildDoc(receipt) {
   doc.setFontSize(8);
   doc.setTextColor(100, 96, 90);
 
+  // A quote's status (draft/sent) is internal bookkeeping, so it is not printed:
+  // a client should never receive a document stamped "DRAFT".
+  const metaParts = [];
   if (receipt.date) {
     // Parse as local midnight, not UTC midnight, so any timezone west of UTC does not drop a day.
-    const formattedDate = new Date(receipt.date + "T00:00:00").toLocaleDateString("en-CA");
-    doc.text(`Date: ${formattedDate}`, m, metaY);
+    metaParts.push(`Date: ${new Date(receipt.date + "T00:00:00").toLocaleDateString("en-CA")}`);
     if (receipt.due_by) {
-      const formattedDue = new Date(receipt.due_by + "T00:00:00").toLocaleDateString("en-CA");
-      doc.text(`Due: ${formattedDue}`, m + 50, metaY);
-      doc.text(`Status: ${receipt.status.toUpperCase()}`, m + 100, metaY);
-    } else {
-      doc.text(`Status: ${receipt.status.toUpperCase()}`, m + 50, metaY);
+      metaParts.push(`${isQuote ? "Valid until" : "Due"}: ${new Date(receipt.due_by + "T00:00:00").toLocaleDateString("en-CA")}`);
     }
-  } else {
-    doc.text(`Status: ${receipt.status.toUpperCase()}`, m, metaY);
   }
+  if (!isQuote) metaParts.push(`Status: ${receipt.status.toUpperCase()}`);
+  metaParts.forEach((text, i) => doc.text(text, m + i * 50, metaY));
 
   let dividerY = metaY + 6;
   if (receipt.billing_period) {
     doc.text(`Period: ${receipt.billing_period}`, m, metaY + 5);
     dividerY = metaY + 11;
+  }
+  if (isQuote) {
+    doc.setFont("helvetica", "italic");
+    doc.text("This is a quote, not a request for payment. An invoice will follow once it is accepted.", m, dividerY - 1);
+    doc.setFont("helvetica", "normal");
+    dividerY += 5;
   }
 
   // Horizontal divider line separating the header info from the table
@@ -340,7 +350,18 @@ async function buildDoc(receipt) {
 
   // Notes section: only rendered if the receipt has notes
   if (receipt.notes && receipt.notes.trim()) {
-    const notesY = afterTableY + 8 + totalRows.length * 8 + 10;
+    let notesY = afterTableY + 8 + totalRows.length * 8 + 10;
+    // Long notes on a full page would run off the bottom: start them on a new page.
+    // Measure with the notes font, not whatever the totals block left set.
+    // 8pt text is about 3.3mm per line. Leave room for a bottom-corner logo (starts at 266mm).
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const notesHeight = 6 + doc.splitTextToSize(receipt.notes, pageW - m * 2).length * 3.5;
+    const pageBottom = isBottomCorner && logoDataUrl ? 262 : 284;
+    if (notesY + notesHeight > pageBottom) {
+      doc.addPage();
+      notesY = 20;
+    }
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(130, 126, 118);
@@ -381,7 +402,7 @@ export async function buildPDFBase64(receipt) {
 */
 export async function downloadReceiptPDF(receipt) {
   const doc = await buildDoc(receipt);
-  doc.save(`invoice-${receipt.receipt_number}.pdf`);
+  doc.save(pdfFilename(receipt));
 }
 
 /*
@@ -459,13 +480,14 @@ export async function shareReceiptPDF(receipt) {
   const blob = doc.output("blob");
   const file = new File(
     [blob],
-    `invoice-${receipt.receipt_number}.pdf`,
+    pdfFilename(receipt),
     { type: "application/pdf" }
   );
 
+  const shareLabel = receipt.document_type === "quote" ? "Quote" : "Receipt";
   const shareText = receipt.total
-    ? `Receipt from ${receipt.vendor_name} for ${fmtMoney(receipt.total, receipt.currency)}`
-    : `Receipt from ${receipt.vendor_name}`;
+    ? `${shareLabel} from ${receipt.vendor_name} for ${fmtMoney(receipt.total, receipt.currency)}`
+    : `${shareLabel} from ${receipt.vendor_name}`;
 
   const canShareFiles = navigator.canShare && navigator.canShare({ files: [file] });
 

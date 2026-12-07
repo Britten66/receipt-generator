@@ -27,7 +27,7 @@
 */
 
 import { render, screen, fireEvent } from "@testing-library/react";
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, describe, it, expect } from "vitest";
 import PlansModal from "../../features/billing/PlansModal";
 
 describe("Billing", () => {
@@ -133,7 +133,7 @@ describe("PlansModal: callbacks", () => {
 
   it("close button calls onClose", () => {
     const { onClose } = renderModal("free");
-    fireEvent.click(screen.getByRole("button", { name: /✕/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^close$/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

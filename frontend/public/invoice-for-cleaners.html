@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Free Invoice App for Cleaning Businesses: Residential + Commercial, PDF by Email</title>
-  <meta name="description" content="Invoice residential and commercial cleaning clients in under a minute. Flat rate or hourly, GST/HST auto-applied, PDF by email. 3 free invoices a month, no credit card." />
+  <meta name="description" content="Invoice residential and commercial cleaning clients in under a minute. Flat rate or hourly, GST/HST calculated from the rate you enter, PDF by email. 3 free invoices or quotes a month, no credit card." />
   <link rel="canonical" href="https://invoiceprepper.com/invoice-for-cleaners" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
   <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://invoiceprepper.com/invoice-for-cleaners" />
   <meta property="og:title" content="Free Invoice App for Cleaning Businesses: Residential + Commercial, PDF by Email" />
-  <meta property="og:description" content="Invoice cleaning clients in under a minute. Residential + commercial, flat rate or hourly, PDF by email. 3 free invoices a month." />
+  <meta property="og:description" content="Invoice cleaning clients in under a minute. Residential + commercial, flat rate or hourly, PDF by email. 3 free invoices or quotes a month." />
   <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
   <meta property="og:site_name" content="InvoicePrepper" />
   <script type="application/ld+json">
@@ -21,7 +21,7 @@
     "@type": "WebPage",
     "name": "Invoice App for Cleaning Businesses",
     "url": "https://invoiceprepper.com/invoice-for-cleaners",
-    "description": "Invoice app for residential and commercial cleaning businesses. Bill clients fast, apply GST or HST automatically, and send PDF invoices from any device.",
+    "description": "Invoice app for residential and commercial cleaning businesses. Bill clients fast, add GST or HST at the rate you enter, and send PDF invoices from any device.",
     "isPartOf": { "@type": "WebSite", "name": "InvoicePrepper", "url": "https://invoiceprepper.com" }
   }
   </script>
@@ -43,12 +43,12 @@
       {
         "@type": "Question",
         "name": "Does InvoicePrepper add GST or HST to cleaning invoices?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Set your GST or HST rate once and every invoice applies it automatically. The invoice shows the subtotal, tax amount, and total owing clearly." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Enter your GST or HST rate on the invoice and the app calculates the tax amount and total. The invoice shows the subtotal, tax amount, and total owing clearly." }
       },
       {
         "@type": "Question",
         "name": "Is there a free plan for cleaning businesses?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free plan gives you 3 invoices a month and PDF download, no credit card required. The Pro plan at $9 per month CAD adds unlimited invoices, email sending, and logo upload." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free plan gives you 3 invoices or quotes a month and PDF download, no credit card required. The Pro plan at $9 per month CAD adds unlimited invoices, email sending, and logo upload." }
       }
     ]
   }
@@ -57,7 +57,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
       --bg: #f5f4f0; --surface: #edecea; --text: #1e1c18; --text-dim: #5a5752;
-      --text-muted: #908e8a; --border: #d8d5cf; --accent: #a06830;
+      --text-muted: #6c6a67; --border: #d8d5cf; --accent: #925f2c;
       --mono: "Courier New", Courier, monospace;
     }
     body { font-family: helvetica, arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
@@ -87,9 +87,9 @@
     .final-cta h2 { color: #f5f4f0; margin-bottom: 12px; }
     .final-cta p { color: #908e8a; font-size: 13px; margin-bottom: 28px; }
     .final-cta .cta-btn { background: #f5f4f0; color: var(--text); }
-    .final-cta .cta-sub { color: #6a6864; }
-    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #6a6864; }
-    footer a { color: #6a6864; text-decoration: underline; }
+    .final-cta .cta-sub { color: #87847f; }
+    footer { border-top: 1px solid #2e2c28; background: var(--text); padding: 20px 32px; text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #87847f; }
+    footer a { color: #87847f; text-decoration: underline; }
     @media (max-width: 640px) {
       nav { padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
       .nav-cta { font-size: 8px; padding: 6px 10px; }
@@ -104,6 +104,10 @@
       .final-cta { padding: 36px 20px; }
       .final-cta h2 { font-size: 20px; }
     }
+    .faq-list { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+    .faq-item { padding: 16px; border: 1px solid var(--border); background: var(--surface); }
+    .faq-q { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .faq-a { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -115,9 +119,9 @@
   <div class="wrap hero">
     <p class="eyebrow">For Cleaning Businesses</p>
     <h1>Invoice every client. Residential, commercial, and everything between.</h1>
-    <p class="lead">InvoicePrepper is built for cleaning businesses that bill the same clients week after week. Create invoices in under two minutes, apply GST or HST automatically, and send a professional PDF by email. Sign in with Google, no password needed.</p>
+    <p class="lead">InvoicePrepper is built for cleaning businesses that bill the same clients week after week. Create invoices in under two minutes, add GST or HST at your rate, and send a professional PDF by email. Sign in with Google, no password needed.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. No credit card required.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. No credit card required.</span>
   </div>
 
   <div class="wrap section">
@@ -141,7 +145,7 @@
       </div>
       <div class="card">
         <h3>GST and HST</h3>
-        <p>Set your tax rate once. Every invoice calculates it and shows the breakdown. Ready for any client who needs records.</p>
+        <p>Enter your tax rate on the invoice. The app calculates the tax and shows the breakdown. Ready for any client who needs records.</p>
       </div>
       <div class="card">
         <h3>Email the PDF</h3>
@@ -170,11 +174,35 @@
     </div>
   </div>
 
+  <div class="wrap section faq-section">
+    <h2>Common questions</h2>
+    <!-- FAQ: visible copy of the FAQPage JSON-LD in the head. Edit both together. -->
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q">Can I invoice recurring cleaning clients without entering their details every time?</div>
+        <div class="faq-a">Yes. Every invoice you send stays in your account, so you always have the last one to reference. For weekly or monthly clients, building the next invoice takes about two minutes because the line items repeat.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Can I invoice both residential and commercial cleaning clients?</div>
+        <div class="faq-a">Yes. There is no limit on client types. Bill homeowners for bi-weekly cleans and invoice commercial property managers for office cleaning on the same account.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Does InvoicePrepper add GST or HST to cleaning invoices?</div>
+        <div class="faq-a">Yes. Enter your GST or HST rate on the invoice and the app calculates the tax amount and total. The invoice shows the subtotal, tax amount, and total owing clearly.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">Is there a free plan for cleaning businesses?</div>
+        <div class="faq-a">Yes. The free plan gives you 3 invoices or quotes a month and PDF download, no credit card required. The Pro plan at $9 per month CAD adds unlimited invoices, email sending, and logo upload.</div>
+      </div>
+    </div>
+  </div>
+  <!-- /FAQ -->
+
   <div class="final-cta">
     <h2>Send your first cleaning invoice today</h2>
-    <p>3 free invoices a month. No learning curve. Works on your phone right now.</p>
+    <p>3 free invoices or quotes a month. No learning curve. Works on your phone right now.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. Upgrade when you are ready.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. Upgrade when you are ready.</span>
   </div>
 
   <footer>
@@ -182,7 +210,7 @@
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/?signup=1">Start Free</a>
     <br /><br />
-    <span style="color:#4a4844">Tools -</span>
+    <span style="color:#87847f">Tools -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/free-invoice-generator">Free Invoice Generator</a>
     &nbsp;·&nbsp;
@@ -191,7 +219,7 @@
     <a href="https://invoiceprepper.com/how-to-invoice-clients">How to Invoice Clients</a>
 
     <br /><br />
-    <span style="color:#4a4844">By trade -</span>
+    <span style="color:#87847f">By trade -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a>
     &nbsp;·&nbsp;

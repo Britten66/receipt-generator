@@ -16,6 +16,7 @@
 import { useEffect, useRef } from "react";
 import posthog from "posthog-js";
 import BorderGlow from "../../layout/BorderGlow";
+import { useDialog } from "../../lib/useDialog";
 
 export default function PlansModal({ profile, darkMode, currency, onClose, onSelectPro, onSelectVoice }) {
   const isProUser = profile?.tier === "pro";
@@ -27,6 +28,9 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
     posthog.capture("plans modal closed", { time_open_ms: Date.now() - openedAt.current, tier: profile?.tier ?? "free" });
     onClose();
   }
+  // Escape used to do nothing here. Route it through handleClose so the
+  // "closed" analytics event still fires however the user leaves.
+  const { dialogProps, titleId } = useDialog(handleClose);
   // Subscriptions are always billed in CAD by Stripe regardless of the user's
   // invoice-currency preference. Showing "CAD" honestly avoids confusion for
   // international users (a "INR $9" label would be nonsense).
@@ -34,11 +38,11 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
 
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && handleClose()}>
-      <div className="modal plans-modal" style={{ maxWidth: 600 }}>
+      <div className="modal plans-modal" {...dialogProps} style={{ maxWidth: 600 }}>
 
         <div className="modal-header">
-          <span className="modal-title">{isProUser ? "Upgrade to Voice AI" : "Choose your plan"}</span>
-          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={handleClose}>✕</button>
+          <span className="modal-title" id={titleId}>{isProUser ? "Upgrade to Voice AI" : "Choose your plan"}</span>
+          <button className="btn btn-ghost" style={{ padding: "4px 10px" }} onClick={handleClose} aria-label="Close">✕</button>
         </div>
 
         <div
@@ -66,10 +70,9 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
                 <div className="plans-modal-price">$9<span>/mo</span></div>
                 <p style={{ fontSize: 10, color: "var(--text-muted)", margin: "0 0 8px" }}>Billed in CAD</p>
                 <ul className="plans-modal-features">
-                  <li className="plans-modal-includes">Unlimited invoices, no watermark</li>
+                  <li className="plans-modal-includes">Unlimited invoices</li>
                   <li>Send invoices to clients directly from the app</li>
                   <li>Your logo on every invoice - look like a real business</li>
-                  <li>Automatic payment reminders so you stop chasing clients</li>
                   <li>Invoice due dates and late flags</li>
                   <li>CSV export for tax season</li>
                   <li>Describe an invoice in a sentence, AI fills the form</li>
@@ -108,8 +111,6 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
                 <li className="lv2-plan-feature-voice">Detects line items, prices, and clients</li>
                 <li className="lv2-plan-feature-voice">Remembers your regular clients and rates</li>
                 <li className="lv2-plan-feature-voice">Smart pricing: AI suggests rates from your history</li>
-                <li className="lv2-plan-feature-voice">Translate invoices into your client's language</li>
-                <li className="lv2-plan-feature-voice">First access to new AI features</li>
               </ul>
               <button className="plans-modal-btn plans-modal-btn-voice" onClick={onSelectVoice}>
                 Get Voice AI

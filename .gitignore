@@ -20,6 +20,7 @@ posthog-setup-report.md
 # Internal docs (planning, ops, ROI - kept local, never pushed)
 GAMEPLAN.md
 docs/legal-audit.md
+docs/compliance/
 docs/april-2-changes.md
 docs/api-queries.txt
 docs/landing-ai-section.jsx

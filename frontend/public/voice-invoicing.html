@@ -37,27 +37,27 @@
       {
         "@type": "Question",
         "name": "How does voice invoicing work?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Tap the mic button, speak your invoice in plain language - client name, what you did, hours, and rate - and the AI fills in the form automatically. Review it and send." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Tap the mic button and speak your invoice in plain language: client name, what you did, hours, and rate. The AI fills in the form. Review it and send." }
       },
       {
         "@type": "Question",
         "name": "Does voice invoicing work on iPhone and Android?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The voice feature works in Safari on iOS and Chrome on Android. No app download needed - it runs in your browser." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The voice feature works in Safari on iOS and Chrome on Android. No app download needed, it runs in your browser." }
       },
       {
         "@type": "Question",
         "name": "Is my voice data stored?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Your audio is processed by an advanced AI model and not stored by InvoicePrepper. Recordings are discarded after your invoice form is filled in." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Your recording is sent to our AI provider, Groq, to turn it into text, and is deleted from InvoicePrepper's storage once it is processed. To recognise your regular clients, the AI also receives a short list of your recent client names and common line items. See our Privacy Policy for details." }
       },
       {
         "@type": "Question",
         "name": "What if the AI fills something in wrong?",
-        "acceptedAnswer": { "@type": "Answer", "text": "You always review the filled-in form before saving or sending. Edit any field before the invoice goes out. Nothing is automatic without your approval." }
+        "acceptedAnswer": { "@type": "Answer", "text": "You always review the filled-in form before saving or sending. Edit any field before the invoice goes out. Nothing is sent without your approval." }
       },
       {
         "@type": "Question",
         "name": "How much does voice invoicing cost?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Voice AI is CAD $12 per month. The free plan includes 3 invoices a month and PDF download with no credit card required." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Voice AI is CAD $12 per month. The free plan includes 3 invoices or quotes a month and PDF download with no credit card required." }
       }
     ]
   }
@@ -84,9 +84,9 @@
       --surface:    #edecea;
       --text:       #1e1c18;
       --text-dim:   #5a5752;
-      --text-muted: #908e8a;
+      --text-muted: #6c6a67;
       --border:     #d8d5cf;
-      --accent:     #a06830;
+      --accent:     #925f2c;
       --mono:       "Courier New", Courier, monospace;
     }
 
@@ -349,7 +349,7 @@
     }
 
     .final-cta .cta-sub {
-      color: #6a6864;
+      color: #87847f;
     }
 
     footer {
@@ -361,10 +361,10 @@
       font-size: 9px;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #6a6864;
+      color: #87847f;
     }
 
-    footer a { color: #6a6864; text-decoration: underline; }
+    footer a { color: #87847f; text-decoration: underline; }
 
     @media (max-width: 640px) {
       nav { padding: 12px 20px; flex-wrap: wrap; gap: 8px; }
@@ -395,7 +395,7 @@
     <h1>Speak your invoice.<br>AI fills it in.</h1>
     <p class="lead">Stop typing out every line item. Say your client name, what you did, how many hours, and your rate. InvoicePrepper fills in the whole invoice automatically.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. No credit card required.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. No credit card required.</span>
   </div>
 
   <!-- Example -->
@@ -456,22 +456,27 @@
   <!-- FAQ -->
   <div class="wrap section">
     <h2>Common questions</h2>
+    <!-- FAQ: visible copy of the FAQPage JSON-LD in the head. Edit both together. -->
     <div class="faq">
       <div class="faq-item">
-        <p class="faq-q">Does it work on mobile?</p>
-        <p class="faq-a">Yes. Tap the mic button on any phone or tablet. The voice feature works in Safari on iOS and Chrome on Android. No app download needed.</p>
+        <p class="faq-q">How does voice invoicing work?</p>
+        <p class="faq-a">Tap the mic button and speak your invoice in plain language: client name, what you did, hours, and rate. The AI fills in the form. Review it and send.</p>
+      </div>
+      <div class="faq-item">
+        <p class="faq-q">Does voice invoicing work on iPhone and Android?</p>
+        <p class="faq-a">Yes. The voice feature works in Safari on iOS and Chrome on Android. No app download needed, it runs in your browser.</p>
       </div>
       <div class="faq-item">
         <p class="faq-q">Is my voice data stored?</p>
-        <p class="faq-a">Your audio is processed by an advanced AI model and not stored by InvoicePrepper. Recordings are discarded after your invoice form is filled in.</p>
+        <p class="faq-a">Your recording is sent to our AI provider, Groq, to turn it into text, and is deleted from InvoicePrepper's storage once it is processed. To recognise your regular clients, the AI also receives a short list of your recent client names and common line items. See our Privacy Policy for details.</p>
       </div>
       <div class="faq-item">
-        <p class="faq-q">What if the AI gets something wrong?</p>
-        <p class="faq-a">You always review the filled-in form before saving or sending. Edit any field before the invoice goes out. Nothing is automatic without your approval.</p>
+        <p class="faq-q">What if the AI fills something in wrong?</p>
+        <p class="faq-a">You always review the filled-in form before saving or sending. Edit any field before the invoice goes out. Nothing is sent without your approval.</p>
       </div>
       <div class="faq-item">
-        <p class="faq-q">Is it free?</p>
-        <p class="faq-a">Voice AI is part of the Voice AI plan at CAD $12 per month. The free plan includes 3 invoices a month and PDF download with no credit card required. Upgrade when you are ready.</p>
+        <p class="faq-q">How much does voice invoicing cost?</p>
+        <p class="faq-a">Voice AI is CAD $12 per month. The free plan includes 3 invoices or quotes a month and PDF download with no credit card required.</p>
       </div>
       <div class="faq-item">
         <p class="faq-q">Need help getting started?</p>
@@ -485,7 +490,7 @@
     <h2>Try it free today</h2>
     <p>No credit card. No setup. Create your first invoice in under two minutes.</p>
     <a href="https://invoiceprepper.com/?signup=1" class="cta-btn">Start Invoicing Free</a>
-    <span class="cta-sub">3 free invoices a month. Upgrade when you are ready.</span>
+    <span class="cta-sub">3 free invoices or quotes a month. Upgrade when you are ready.</span>
   </div>
 
   <footer>
@@ -493,7 +498,7 @@
     &nbsp;·&nbsp;
     <a href="https://invoiceprepper.com/?signup=1">Start Free</a>
     <br /><br />
-    <span style="color:#4a4844">Tools -</span>
+    <span style="color:#87847f">Tools -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/free-invoice-generator">Free Invoice Generator</a>
     &nbsp;·&nbsp;
@@ -502,7 +507,7 @@
     <a href="https://invoiceprepper.com/how-to-invoice-clients">How to Invoice Clients</a>
 
     <br /><br />
-    <span style="color:#4a4844">By trade -</span>
+    <span style="color:#87847f">By trade -</span>
     &nbsp;
     <a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a>
     &nbsp;·&nbsp;

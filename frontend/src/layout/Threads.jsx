@@ -156,12 +156,24 @@ const Threads = ({ color = [1, 1, 1], amplitude = 1, distance = 0, enableMouseIn
 
     const mesh = new Mesh(gl, { geometry, program });
 
+    // People who ask their OS for reduced motion get one still frame instead
+    // of a looping animation. Background motion like this is decorative, and
+    // for some users it causes real discomfort (WCAG 2.2.2 and 2.3.3).
+    const motionQuery = typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    function drawStill() {
+      program.uniforms.iTime.value = 0;
+      renderer.render({ scene: mesh });
+    }
+
     function resize() {
       const { clientWidth, clientHeight } = container;
       renderer.setSize(clientWidth, clientHeight);
       program.uniforms.iResolution.value.r = clientWidth;
       program.uniforms.iResolution.value.g = clientHeight;
       program.uniforms.iResolution.value.b = clientWidth / clientHeight;
+      if (motionQuery?.matches) drawStill();
     }
     window.addEventListener('resize', resize);
     resize();
@@ -196,6 +208,7 @@ const Threads = ({ color = [1, 1, 1], amplitude = 1, distance = 0, enableMouseIn
     document.addEventListener('visibilitychange', onVisibility);
 
     function update(t) {
+      if (motionQuery?.matches) { drawStill(); return; }
       if (!isVisible || !isFocused) {
         animationFrameId.current = requestAnimationFrame(update);
         return;
@@ -215,9 +228,15 @@ const Threads = ({ color = [1, 1, 1], amplitude = 1, distance = 0, enableMouseIn
       renderer.render({ scene: mesh });
       animationFrameId.current = requestAnimationFrame(update);
     }
-    animationFrameId.current = requestAnimationFrame(update);
+    function start() {
+      if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+      animationFrameId.current = requestAnimationFrame(update);
+    }
+    motionQuery?.addEventListener?.('change', start);
+    start();
 
     return () => {
+      motionQuery?.removeEventListener?.('change', start);
       programRef.current = null;
       if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
       window.removeEventListener('resize', resize);
