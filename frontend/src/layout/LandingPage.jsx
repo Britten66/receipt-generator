@@ -249,12 +249,12 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
               <div className="lv2-plan-name">Free</div>
               <div className="lv2-plan-price">{FREE_PRICE}</div>
               <p className="lv2-plan-note">No card needed</p>
-              <p className="lv2-plan-for">For a few invoices a month.</p>
-              <dl className="lv2-plan-benefits">
-                <div><dt>{FREE_INVOICE_LIMIT} invoices or quotes a month</dt><dd>Clean PDFs with no watermark.</dd></div>
-                <div><dt>See who owes you</dt><dd>Draft, sent and paid, in one list.</dd></div>
-                <div><dt>Your data, any time</dt><dd>Export every invoice to a spreadsheet.</dd></div>
-              </dl>
+              <ul className="lv2-plan-list">
+                <li>{FREE_INVOICE_LIMIT} invoices or quotes a month</li>
+                <li>PDF download, no watermark</li>
+                <li>See what's paid and what's owed</li>
+                <li>Export to a spreadsheet</li>
+              </ul>
               <div className="lv2-plan-actions">
                 <button className="lv2-plan-btn lv2-plan-btn-ghost" onClick={onEnter}>Get Started Free</button>
               </div>
@@ -278,14 +278,14 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
               <div className="lv2-plan-price">{PRO_MONTH}<span>/mo</span></div>
               <p className="lv2-plan-note">or {PRO_YEAR} a year · Billed in CAD</p>
               <p className="lv2-plan-first">Your first month is free.</p>
-              <p className="lv2-plan-includes">Everything in Free, plus:</p>
-              <dl className="lv2-plan-benefits">
-                <div><dt>Unlimited invoices and quotes</dt><dd>Emailed to clients with your logo.</dd></div>
-                <div><dt>Reminders that chase for you</dt><dd>Up to 3 polite emails to a late client, stopping once it's paid.</dd></div>
-                <div><dt>Your money at a glance</dt><dd>Graphs and plain notes on who pays and when.</dd></div>
-                <div><dt>Receipts and GST/HST</dt><dd>Snap receipts and see what you owe the CRA.</dd></div>
-              </dl>
-              <p className="lv2-plan-note">Card required. Free for {CARD_TRIAL_DAYS} days, then {PRO_MONTH} a month until you cancel. Cancel in Billing before the free month ends and you are not charged.</p>
+              <ul className="lv2-plan-list">
+                <li>Unlimited invoices and quotes</li>
+                <li>Email invoices with your logo</li>
+                <li>Automatic reminders to late clients</li>
+                <li>See who owes you and who pays on time</li>
+                <li>Receipts and GST/HST totals</li>
+              </ul>
+              <p className="lv2-plan-note">Card required. Free for {CARD_TRIAL_DAYS} days, then {PRO_MONTH} a month until you cancel. Cancel in Billing before day {CARD_TRIAL_DAYS} and you pay nothing.</p>
               <div className="lv2-plan-actions">
                 <button className="lv2-plan-btn lv2-plan-btn-primary" onClick={onStartTrial ?? onEnter}>Get your first month free</button>
               </div>

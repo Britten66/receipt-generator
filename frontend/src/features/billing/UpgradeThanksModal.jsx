@@ -52,7 +52,7 @@ export default function UpgradeThanksModal({ profile, onClose }) {
             <div className="upgrade-next-head">Try these first</div>
             <ul className="upgrade-assure">
               <li>Open an invoice and choose <strong>Send to client</strong>: it goes out by email with your logo.</li>
-              <li>Turn on <strong>automatic reminders</strong> in Profile, so late clients get a polite nudge.</li>
+              <li>Turn on <strong>automatic reminders</strong> in Profile: late clients get an email, up to 3.</li>
               <li>Open <strong>Insights</strong> to see who owes you and who pays on time.</li>
             </ul>
           </div>

@@ -1122,7 +1122,8 @@ li.lv2-plan-feature-voice { color: #096570; }
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-height: 84px;
+  margin-top: auto; /* both buttons sit on the same line at the bottom */
+  padding-top: 8px;
 }
 .lv2-plan-subscribe-link {
   align-self: center;
@@ -1831,3 +1832,30 @@ li.lv2-plan-feature-voice { color: #096570; }
   }
   .lv2-phone-media { max-width: 300px; }
 }
+
+/* Price cards: one short line per benefit, so both cards stay compact. */
+.lv2-plan-list {
+  list-style: none;
+  margin: 14px 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+.lv2-plan-list li {
+  position: relative;
+  padding-left: 18px;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.lv2-plan-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 7px;
+  height: 7px;
+  background: var(--text);
+}
+.lv2-plan-pro .lv2-plan-list li::before { background: var(--gold-deep, #c49a52); }
