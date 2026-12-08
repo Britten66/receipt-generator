@@ -42,7 +42,14 @@ export default function VideoDialog({ open, onClose, src, poster, title, label }
     return () => {
       dialog.off("show", handleShow);
       dialog.off("hide", handleHide);
-      dialog.destroy();
+      // Not dialog.destroy(): it replaces this element with a clone, but React
+      // still owns the original. In development's Strict Mode (mount, unmount,
+      // mount) that left React holding a detached node, and leaving the
+      // landing page (signing in) crashed the app with "removeChild ... not a
+      // child". So do the useful half of destroy() by hand: close it if open
+      // and remove the one document listener a11y-dialog added.
+      if (dialog.shown) dialog.hide();
+      document.removeEventListener("click", dialog.handleTriggerClicks, true);
       dialogRef.current = null;
     };
   }, []);
