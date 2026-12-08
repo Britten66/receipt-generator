@@ -285,8 +285,8 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
               <ul className="lv2-plan-list">
                 <li>Unlimited invoices and quotes</li>
                 <li>Email invoices with your logo</li>
-                <li>Automatic reminders to late clients</li>
-                <li>See who owes you and who pays on time</li>
+                <li>Automatic payment reminders</li>
+                <li>Insights on who pays on time</li>
                 <li>Receipts and GST/HST totals</li>
               </ul>
               <p className="lv2-plan-note">Card required. Free for {CARD_TRIAL_DAYS} days, then {PRO_MONTH} a month until you cancel. Cancel in Billing before day {CARD_TRIAL_DAYS} and you pay nothing.</p>
@@ -299,8 +299,8 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
         </div>
         {/* The referral offer, once, under the cards instead of inside one. */}
         <button type="button" className="lv2-plans-referral" onClick={() => setShowReferralModal(true)}>
-          <Gift size={14} strokeWidth={1.75} aria-hidden="true" />
-          <span>Refer a friend and you both get a free month of Pro</span>
+          <Gift size={15} strokeWidth={1.75} aria-hidden="true" />
+          Refer a friend: you both get a free month
         </button>
       </section>
 

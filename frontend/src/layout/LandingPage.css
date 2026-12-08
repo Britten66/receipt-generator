@@ -961,14 +961,18 @@
 }
 
 /* Referral offer under the plan cards. */
+/* Centred as one line of text with the gift icon inside it, so if it
+   ever wraps on a small phone it stays centred instead of leaving the icon
+   stranded to the left. */
 .lv2-plans-referral {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  display: block;
+  max-width: 100%;
   min-height: 44px;
   margin: 24px auto 0;
-  padding: 0 8px;
+  padding: 12px 8px;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.4;
   background: none;
   border: none;
   font-family: var(--sans);
@@ -979,6 +983,11 @@
   text-underline-offset: 3px;
   cursor: pointer;
   transition: text-decoration-color 0.15s;
+}
+.lv2-plans-referral svg {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 6px;
 }
 .lv2-plans-referral:hover { text-decoration-color: currentColor; }
 .lv2-plans-referral:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1695,21 +1704,13 @@ li.lv2-plan-feature-voice { color: #096570; }
 
 
 /* ── Price cards: what each plan gets you, in plain words ─────────────────── */
+/* Flush left with the price above it. No square of its own: a bigger,
+   differently placed square here broke the column of list squares below. */
 .lv2-plan-first {
   margin: 4px 0 0;
   font-size: 18px;
   font-weight: 800;
   color: var(--text);
-}
-.lv2-plan-first::before {
-  content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 10px;
-  background: var(--gold-fill);
-  border: 1px solid var(--gold-edge);
-  vertical-align: 1px;
 }
 .lv2-plan-benefits {
   flex: 1;
@@ -1848,14 +1849,22 @@ li.lv2-plan-feature-voice { color: #096570; }
   font-size: 15px;
   line-height: 1.4;
   color: var(--text);
+  text-wrap: pretty; /* if a line ever wraps, no single word left alone */
 }
+/* Each square sits on the middle of its first line of text (line-height
+   1.4em, so the middle is 0.7em down; half the square is 3.5px). */
 .lv2-plan-list li::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 0.5em;
+  top: calc(0.7em - 3.5px);
   width: 7px;
   height: 7px;
   background: var(--text);
 }
 .lv2-plan-pro .lv2-plan-list li::before { background: var(--gold-deep, #c49a52); }
+/* Small phones (320 wide): less side padding, so each benefit still fits
+   on one line, like on every current iPhone. */
+@media (max-width: 359px) {
+  .lv2-plan { padding: 24px 18px; }
+}
