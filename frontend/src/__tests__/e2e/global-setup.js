@@ -87,6 +87,19 @@ export default async function globalSetup() {
     throw err;
   }
 
+  // Answer the cookie banner once (Reject all, the privacy-friendly choice),
+  // so the saved session has a decision and the banner does not cover the
+  // bottom of the screen (Trash, Help) in every dashboard test.
+  const rejectAll = page.getByRole("button", { name: /reject all/i });
+  // It can appear a moment after the dashboard, so wait briefly for it.
+  const bannerShown = await rejectAll
+    .waitFor({ state: "visible", timeout: 5000 })
+    .then(() => true, () => false);
+  if (bannerShown) {
+    await rejectAll.click();
+    await rejectAll.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+  }
+
   // Save session
   await page.context().storageState({ path: AUTH_FILE });
   await browser.close();
