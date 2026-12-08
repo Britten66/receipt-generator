@@ -27,6 +27,10 @@ export default async function globalSetup() {
   // downloaded there); local runs use bundled Chromium.
   const browser = await chromium.launch(process.env.CI ? { channel: "chrome" } : {});
   const page    = await browser.newPage();
+  // Browser errors, so a failure here says why (never includes the email or password).
+  const consoleErrors = [];
+  page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text().slice(0, 200)); });
+  page.on("pageerror", (e) => consoleErrors.push(`pageerror: ${String(e.message).slice(0, 200)}`));
 
   await page.goto("http://localhost:5173");
 
@@ -62,8 +66,26 @@ export default async function globalSetup() {
     // No consent modal: continue
   }
 
-  // Wait for dashboard shell
-  await page.locator(".app-shell, .sidebar").first().waitFor({ timeout: 20000 });
+  // Wait for dashboard shell. If it never shows, report what is on screen
+  // instead (sign-in error text, which dialog is open, browser errors), so
+  // the CI log explains the failure. No credentials are ever printed.
+  try {
+    await page.locator(".app-shell, .sidebar").first().waitFor({ timeout: 20000 });
+  } catch (err) {
+    const visible = async (loc) => loc.isVisible().catch(() => false);
+    const alerts = await page.locator("[role='alert'], .auth-error, .form-error").allInnerTexts().catch(() => []);
+    const dialogs = await page.getByRole("dialog").allInnerTexts().catch(() => []);
+    console.log("GLOBAL SETUP DIAGNOSTICS");
+    console.log("  url:", page.url().replace(/[?#].*$/, ""));
+    console.log("  sign-in box still open:", await visible(page.getByText("Welcome back")));
+    console.log("  consent screen open:", await visible(page.getByText("Before you continue")));
+    console.log("  landing page showing:", await visible(page.locator(".lv2-hero")));
+    console.log("  alerts:", JSON.stringify(alerts.map((a) => a.slice(0, 160))));
+    console.log("  dialogs:", JSON.stringify(dialogs.map((d) => d.replace(/\s+/g, " ").slice(0, 160))));
+    console.log("  browser errors:", JSON.stringify(consoleErrors.slice(0, 8)));
+    await browser.close();
+    throw err;
+  }
 
   // Save session
   await page.context().storageState({ path: AUTH_FILE });
