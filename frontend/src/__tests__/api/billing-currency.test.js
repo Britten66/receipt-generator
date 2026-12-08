@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 /*
-  Checkout always charges CAD.
+  Checkout charges in the currency the screens showed.
 
-  Every price a customer sees (landing cards, PlansModal, the "You will be
-  charged CAD ..." consent screen, Billing) is a CAD price from
-  lib/constants.js. stripe-checkout picks a USD price when the request says
-  "USD", so if the client passed the person's invoice currency through, a
-  USD user would be charged a price no screen showed them. These tests pin
-  the request to CAD whatever invoice currency the person uses.
+  Pro costs the same numbers in US and Canadian dollars, each its own Stripe
+  price. The plans screen and the consent screen show one currency ("You
+  will be charged USD $4.99 ..."), and startCheckout must ask
+  stripe-checkout for that same one, so the price shown is the price
+  charged. Anything other than "USD" goes as CAD, the server's own rule, so
+  an invoice currency such as EUR can never pick a price nobody showed.
 */
 
 vi.stubEnv("VITE_SUPABASE_URL", "https://test.supabase.co");
@@ -37,24 +37,31 @@ beforeEach(() => {
 
 describe("Billing", () => {
   describe("Checkout currency", () => {
-    it("sends CAD when the person's invoice currency is USD", async () => {
+    it("sends USD when the person chose USD", async () => {
       await startCheckout("pro", "USD", "month");
+      expect(sentBody().currency).toBe("USD");
+    });
+
+    it("sends CAD when the person chose CAD", async () => {
+      await startCheckout("pro", "CAD", "year");
       expect(sentBody().currency).toBe("CAD");
     });
 
-    it("sends CAD for every other invoice currency too", async () => {
-      for (const cur of ["CAD", "GBP", "EUR", "AUD", "INR", undefined]) {
+    it("sends CAD for anything that isn't USD", async () => {
+      for (const cur of ["GBP", "EUR", "AUD", "INR", "usd", "", null, undefined]) {
         fetch.mockClear();
-        await startCheckout("voice", cur, "year");
+        await startCheckout("pro", cur, "month");
         expect(sentBody().currency).toBe("CAD");
       }
     });
 
-    it("still passes the plan, billing period and Community claim through", async () => {
-      await startCheckout("voice", "USD", "year", "trades");
+    it("still passes the plan, billing period, trial and Community claim through", async () => {
+      await startCheckout("pro", "USD", "year", "trades", true);
       const body = sentBody();
-      expect(body.tier).toBe("voice");
+      expect(body.tier).toBe("pro");
+      expect(body.currency).toBe("USD");
       expect(body.interval).toBe("year");
+      expect(body.trial).toBe(true);
       expect(body.community_discount).toEqual({ group: "trades", confirmed: true });
     });
   });

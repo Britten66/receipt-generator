@@ -7,7 +7,7 @@
 
   Two versions:
     - With the free first month (trial, from profile.trial_available, the same
-      rule stripe-checkout uses): today's charge (CAD $0.00), that Pro is
+      rule stripe-checkout uses): today's charge (USD $0.00 or CAD $0.00), that Pro is
       free for CARD_TRIAL_DAYS (30) days and then the price until cancelled,
       the exact date and amount of the first charge, that it renews
       automatically, and that cancelling in Billing before that date means no
@@ -23,6 +23,8 @@
                    The price, the charge wording and the checkbox all follow it.
     communityGroup: a COMMUNITY_GROUPS id when the Community discount was claimed in
                    PlansModal, else null. The charge shown is then the discounted one.
+    currency     : "USD" | "CAD": the billing currency chosen in PlansModal. Every
+                   amount here names it, and checkout charges in it.
     trial        : true when checkout will add the free first month
     now          : the current time (tests pass a fixed one); decides the charge date
     agreed       : boolean: whether the checkbox is checked
@@ -37,12 +39,14 @@ import {
   formatCad, trialChargeDate, formatBillingDate,
 } from "../../lib/constants";
 import { useDialog } from "../../lib/useDialog";
+import { normalizeBillingCurrency } from "../../lib/billingCurrency";
 
 const linkStyle = { background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", fontSize: 12, textDecoration: "underline" };
 
 // eslint-disable-next-line no-unused-vars
-export default function UpgradeConfirmModal({ targetTier, interval = "month", communityGroup = null, trial = false, now, agreed, onAgreeChange, onClose, onConfirm, onOpenLegal }) {
+export default function UpgradeConfirmModal({ targetTier, interval = "month", currency = "CAD", communityGroup = null, trial = false, now, agreed, onAgreeChange, onClose, onConfirm, onOpenLegal }) {
   const { dialogProps, titleId } = useDialog(onClose);
+  const cur      = normalizeBillingCurrency(currency);
   const yearly   = interval === "year";
   const intKey   = yearly ? "year" : "month";
   const regular  = formatCad(PLAN_PRICES_CENTS.pro[intKey], { forceCents: true });
@@ -77,22 +81,22 @@ export default function UpgradeConfirmModal({ targetTier, interval = "month", co
           {withTrial ? (
             <>
               <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>
-                Today: CAD $0.00
+                Today: {cur} $0.00
               </div>
               <div style={{ fontSize: 12, color: "var(--text)", lineHeight: 1.6 }}>
-                Pro is free for {CARD_TRIAL_DAYS} days, then CAD {price} a {period} until you cancel.
-                Your first charge is CAD {price} on {chargeDate}.
+                Pro is free for {CARD_TRIAL_DAYS} days, then {cur} {price} a {period} until you cancel.
+                Your first charge is {cur} {price} on {chargeDate}.
               </div>
             </>
           ) : (
             <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>
-              Pro: CAD {price} / {period}
+              Pro: {cur} {price} / {period}
             </div>
           )}
 
           {communityGroup && (
             <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
-              Community discount: {COMMUNITY_DISCOUNT_PERCENT}% off the regular CAD {regular} / {period}, for as long as
+              Community discount: {COMMUNITY_DISCOUNT_PERCENT}% off the regular {cur} {regular} / {period}, for as long as
               you stay subscribed. InvoicePrepper may ask for proof that you qualify and can remove the discount if you don't.
             </div>
           )}
@@ -105,7 +109,7 @@ export default function UpgradeConfirmModal({ targetTier, interval = "month", co
             </div>
           ) : (
             <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
-              You will be charged CAD {price} each {period}. Your subscription renews automatically until
+              You will be charged {cur} {price} each {period}. Your subscription renews automatically until
               cancelled. Cancellation takes effect at the end of the current billing period. No partial refunds.
             </div>
           )}
@@ -129,7 +133,7 @@ export default function UpgradeConfirmModal({ targetTier, interval = "month", co
             />
             <span>
               {withTrial
-                ? <>I understand Pro is free for {CARD_TRIAL_DAYS} days, then a recurring {yearly ? "yearly" : "monthly"} subscription at CAD {price} that renews automatically until I cancel, and I agree to the{" "}</>
+                ? <>I understand Pro is free for {CARD_TRIAL_DAYS} days, then a recurring {yearly ? "yearly" : "monthly"} subscription at {cur} {price} that renews automatically until I cancel, and I agree to the{" "}</>
                 : <>I understand this is a recurring {yearly ? "yearly" : "monthly"} subscription and I agree to the{" "}</>}
               <button type="button" onClick={() => onOpenLegal("terms")} style={linkStyle}>
                 Terms of Service

@@ -10,7 +10,8 @@
   UI in a browser with a signed-in test account whose data is answered here
   (page.route), so they run anywhere without a password and never touch the
   live database or Stripe. They stop at the hand-off: they check exactly
-  what the app asks stripe-checkout for (plan, month or year, CAD, discount)
+  what the app asks stripe-checkout for (plan, month or year, USD or CAD,
+  discount)
   and that the browser goes to the URL Stripe returns.
 
   The Stripe side itself (prices, webhook, tier update) is covered by the
@@ -27,8 +28,13 @@
      consent screen shows CAD $0.00 today and CAD $34.99 after, the box
      repeats the free period and renewal, and the request carries trial: true
      and the discount claim
-  3. The landing page's "Get your first month free" opens sign up
-  4. On a phone, the account menu opens Billing
+  3. Someone in the US starts on USD: the plans and consent screens say USD
+     $4.99, never CAD, and the request carries currency: USD
+  4. The landing page's "Get your first month free" opens sign up
+  5. On a phone, the account menu opens Billing
+
+  The starting currency follows the browser's time zone (lib/billingCurrency.js),
+  so each group of tests sets one rather than depending on the machine's.
   ══════════════════════════════════════════════════════════════════════════════
 */
 
@@ -131,6 +137,9 @@ async function signedIn(page, { trialAvailable = false } = {}) {
 }
 
 test.describe("Checkout: dashboard to Stripe", () => {
+  // A Canadian user: the plans screen starts on CAD.
+  test.use({ timezoneId: "America/Halifax" });
+
   test("free user upgrades to Pro monthly and is sent to Stripe in CAD", async ({ page }) => {
     const bodies = await signedIn(page);
     await page.goto("/");
@@ -182,6 +191,35 @@ test.describe("Checkout: dashboard to Stripe", () => {
       tier: "pro", interval: "year", currency: "CAD", trial: true,
       community_discount: { group: "trades", confirmed: true },
     });
+  });
+});
+
+test.describe("Checkout in US dollars", () => {
+  test.use({ timezoneId: "America/New_York", locale: "en-US" });
+
+  test("someone in the US sees USD on every screen and is sent to Stripe in USD", async ({ page }) => {
+    const bodies = await signedIn(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Upgrade" }).first().click();
+    const plans = page.getByRole("dialog", { name: /choose your plan/i });
+    await expect(plans).toBeVisible();
+    await expect(plans.getByRole("button", { name: "USD" })).toHaveAttribute("aria-pressed", "true");
+    await expect(plans).toContainText("Billed in USD");
+
+    const getPro = page.getByRole("button", { name: /^get pro$/i });
+    await getPro.scrollIntoViewIfNeeded();
+    await getPro.click();
+
+    const consent = page.getByRole("dialog").filter({ hasText: /continue to secure payment/i });
+    await expect(consent).toContainText("Pro: USD $4.99 / month");
+    await expect(consent).toContainText("You will be charged USD $4.99 each month.");
+    await expect(consent).not.toContainText("CAD");
+    await page.getByRole("checkbox", { name: /recurring monthly subscription/i }).check();
+    await page.getByRole("button", { name: /continue to secure payment/i }).click();
+
+    await expect(page).toHaveURL(STRIPE_URL);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ tier: "pro", interval: "month", currency: "USD", trial: false });
   });
 });
 

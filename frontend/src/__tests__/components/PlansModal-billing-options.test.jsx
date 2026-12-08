@@ -97,10 +97,10 @@ describe("PlansModal: monthly and yearly", () => {
     const props = renderPlans();
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
     fireEvent.click(screen.getByRole("button", { name: /get pro/i }));
-    expect(props.onSelectPro).toHaveBeenCalledWith("year", null);
+    expect(props.onSelectPro).toHaveBeenCalledWith("year", null, "CAD");
     fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
     fireEvent.click(screen.getByRole("button", { name: /get pro/i }));
-    expect(props.onSelectPro).toHaveBeenLastCalledWith("month", null);
+    expect(props.onSelectPro).toHaveBeenLastCalledWith("month", null, "CAD");
   });
 });
 
@@ -116,7 +116,7 @@ describe("PlansModal: first month free", () => {
     const props = renderPlans({ tier: "free", trial_available: true });
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
     fireEvent.click(screen.getByRole("button", { name: "Get your first month free" }));
-    expect(props.onSelectPro).toHaveBeenCalledWith("year", null);
+    expect(props.onSelectPro).toHaveBeenCalledWith("year", null, "CAD");
   });
 
   it("does not offer it when the trial isn't available", () => {
@@ -184,7 +184,7 @@ describe("PlansModal: Community discount", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /I confirm I qualify/ }));
     expect(screen.getByRole("button", { name: /get pro/i })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: /get pro/i }));
-    expect(props.onSelectPro).toHaveBeenCalledWith("month", "trades");
+    expect(props.onSelectPro).toHaveBeenCalledWith("month", "trades", "CAD");
   });
 
   it("passes the group for Pro on yearly billing", () => {
@@ -192,7 +192,7 @@ describe("PlansModal: Community discount", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
     claimDiscount({ group: "healthcare", confirm: true });
     fireEvent.click(screen.getByRole("button", { name: /get pro/i }));
-    expect(props.onSelectPro).toHaveBeenCalledWith("year", "healthcare");
+    expect(props.onSelectPro).toHaveBeenCalledWith("year", "healthcare", "CAD");
   });
 
   it("unticking it goes back to regular prices and no discount", () => {
@@ -201,7 +201,7 @@ describe("PlansModal: Community discount", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "I qualify for the Community discount" }));
     expect(priceText()).toEqual(["$0", "$4.99/mo"]);
     fireEvent.click(screen.getByRole("button", { name: /get pro/i }));
-    expect(props.onSelectPro).toHaveBeenCalledWith("month", null);
+    expect(props.onSelectPro).toHaveBeenCalledWith("month", null, "CAD");
   });
 });
 
@@ -291,6 +291,75 @@ describe("UpgradeConfirmModal: the first month free", () => {
   it("is titled as the free month, not a charge today", () => {
     renderTrial({});
     expect(screen.getByRole("dialog", { name: "Your first month of Pro is free" })).toBeInTheDocument();
+  });
+});
+
+describe("Paying in US dollars", () => {
+  // Pro costs the same numbers in USD and CAD, each its own Stripe price.
+  // Whatever currency the screens show is the one checkout is asked for.
+  it("starts on the currency it is given and says so on the Pro card", () => {
+    renderPlans({ tier: "free" }, { currency: "USD" });
+    expect(screen.getByRole("button", { name: "USD" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "CAD" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Billed in USD")).toBeInTheDocument();
+    expect(screen.queryByText(/Billed in CAD/)).not.toBeInTheDocument();
+  });
+
+  it("passes USD on to the consent screen, monthly or yearly", () => {
+    const props = renderPlans({ tier: "free", trial_available: true }, { currency: "USD" });
+    fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
+    expect(screen.getByText(/^Billed in USD once a year\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Get your first month free" }));
+    expect(props.onSelectPro).toHaveBeenCalledWith("year", null, "USD");
+  });
+
+  it("switching to CAD changes the label and what is passed on", () => {
+    const props = renderPlans({ tier: "free" }, { currency: "USD" });
+    fireEvent.click(screen.getByRole("button", { name: "CAD" }));
+    expect(screen.getByRole("button", { name: "CAD" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Billed in CAD")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /get pro/i }));
+    expect(props.onSelectPro).toHaveBeenCalledWith("month", null, "CAD");
+  });
+
+  it("anything other than USD starts on CAD, the server's rule", () => {
+    renderPlans({ tier: "free" }, { currency: "EUR" });
+    expect(screen.getByRole("button", { name: "CAD" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("someone already paying sees no currency switch", () => {
+    renderPlans({ tier: "pro", stripe_tier: "pro" }, { currency: "USD" });
+    expect(screen.queryByRole("group", { name: "Currency" })).not.toBeInTheDocument();
+  });
+
+  it("the consent screen names USD in every amount and in the checkbox", () => {
+    render(
+      <UpgradeConfirmModal
+        targetTier="pro" currency="USD" trial now={new Date(2026, 11, 7, 12, 0, 0)} agreed={false}
+        onAgreeChange={vi.fn()} onClose={vi.fn()} onConfirm={vi.fn()} onOpenLegal={vi.fn()}
+      />
+    );
+    const text = document.querySelector(".upgrade-confirm-body").textContent.replace(/\s+/g, " ");
+    expect(text).toContain("Today: USD $0.00");
+    expect(text).toContain("Pro is free for 30 days, then USD $4.99 a month until you cancel.");
+    expect(text).toContain("Your first charge is USD $4.99 on Jan 6, 2027.");
+    expect(text).not.toContain("CAD");
+    expect(screen.getByRole("checkbox", { name: /free for 30 days/i }))
+      .toHaveAccessibleName(/recurring monthly subscription at USD \$4\.99 that renews automatically/);
+  });
+
+  it("the consent screen without a trial, with the Community discount, in USD", () => {
+    render(
+      <UpgradeConfirmModal
+        targetTier="pro" currency="USD" interval="year" communityGroup="trades" agreed={false}
+        onAgreeChange={vi.fn()} onClose={vi.fn()} onConfirm={vi.fn()} onOpenLegal={vi.fn()}
+      />
+    );
+    const text = document.querySelector(".upgrade-confirm-body").textContent.replace(/\s+/g, " ");
+    expect(text).toContain("Pro: USD $34.99 / year");
+    expect(text).toContain("30% off the regular USD $49.99 / year");
+    expect(text).toContain("You will be charged USD $34.99 each year.");
+    expect(text).not.toContain("CAD");
   });
 });
 

@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { normalizeBillingCurrency } from "../lib/billingCurrency";
 
 const BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
@@ -20,26 +21,24 @@ async function authHeaders() {
 // communityGroup: a COMMUNITY_GROUPS id when the person claimed the Community
 // discount and ticked "I confirm I qualify" in PlansModal, otherwise null.
 //
-// Subscriptions are always charged in CAD. Every price screen (landing cards,
-// PlansModal, the "You will be charged CAD..." consent screen, Billing) shows
-// the CAD prices from lib/constants.js, so checkout must charge those same
-// prices. The second argument is the person's invoice currency preference; it
-// is accepted for older callers and deliberately not sent, because sending
-// "USD" made stripe-checkout pick a USD price the screens never showed.
+// billingCurrency: "USD" or "CAD", the currency the consent screen showed
+// ("You will be charged USD $4.99..."), chosen on the plans screen (see
+// lib/billingCurrency.js). stripe-checkout charges the Stripe price in that
+// same currency, so the price shown is the price charged. Never pass the
+// invoice currency here: anything other than "USD" is sent as CAD.
 //
-// trial: true when the consent screen showed the free first month ("CAD
-// $0.00 today"), false when it showed a charge today. stripe-checkout adds
+// trial: true when the consent screen showed the free first month ("$0.00
+// today"), false when it showed a charge today. stripe-checkout adds
 // the trial by its own rule and answers 409 TRIAL_CHANGED if that rule
 // disagrees, so nobody is charged on terms they did not see. The error
 // thrown carries the server's code for the caller to act on.
-// eslint-disable-next-line no-unused-vars
-export async function startCheckout(tier = "pro", _invoiceCurrency = "CAD", interval = "month", communityGroup = null, trial = false) {
+export async function startCheckout(tier = "pro", billingCurrency = "CAD", interval = "month", communityGroup = null, trial = false) {
   const headers = await authHeaders();
   const res = await fetch(`${BASE}/stripe-checkout`, {
     method: "POST",
     headers,
     body: JSON.stringify({
-      return_url: window.location.origin, tier, currency: "CAD", interval, trial: !!trial,
+      return_url: window.location.origin, tier, currency: normalizeBillingCurrency(billingCurrency), interval, trial: !!trial,
       ...(communityGroup ? { community_discount: { group: communityGroup, confirmed: true } } : {}),
     }),
   });

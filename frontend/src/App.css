@@ -676,6 +676,13 @@ body,
   color: var(--on-gold);
   font-weight: 700;
 }
+/* Monthly / Yearly beside USD / CAD, wrapping on a narrow phone. */
+.plans-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+}
 
 /* Struck-through regular price beside the Community price. */
 .plans-modal-price-regular {

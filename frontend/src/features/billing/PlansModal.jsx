@@ -9,7 +9,7 @@
   When the account can still start the card trial, Pro's first month free
   (profile.trial_available, the same rule stripe-checkout uses), the Pro
   button reads "Get your first month free", and the consent screen that
-  follows shows CAD $0.00 today. Otherwise it reads "Get Pro". Every locked Pro
+  follows shows $0.00 today. Otherwise it reads "Get Pro". Every locked Pro
   control opens this modal, so that is where a free user meets the trial.
 
   Community discount: ticking "I qualify for the Community discount" shows a
@@ -17,12 +17,18 @@
   switches to regular and discounted prices. The Pro button waits until both
   are filled in, so a half-finished claim never reaches checkout.
 
+  Currency: Pro costs the same numbers in US and Canadian dollars, each its
+  own Stripe price. The USD / CAD switch starts on the best guess for this
+  person (lib/billingCurrency.js), every price line names the currency, and
+  the choice goes on to the consent screen and checkout.
+
   Props:
     profile      : user profile object; decides the Pro button and whether the
                    person already pays
+    currency     : "USD" | "CAD": the billing currency to start on
     darkMode     : boolean; drives the BorderGlow accent colours
     onClose      : called when user dismisses without selecting
-    onSelectPro  : called with ("month" | "year", communityGroup | null)
+    onSelectPro  : called with ("month" | "year", communityGroup | null, "USD" | "CAD")
 */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -33,14 +39,15 @@ import {
   PLAN_PRICES_CENTS, COMMUNITY_PRICES_CENTS, COMMUNITY_DISCOUNT_PERCENT, COMMUNITY_GROUPS,
   FREE_INVOICE_LIMIT, CARD_TRIAL_DAYS, formatCad, yearlySavingCents,
 } from "../../lib/constants";
+import { BILLING_CURRENCIES, normalizeBillingCurrency } from "../../lib/billingCurrency";
 
 // Price line under the Pro card. Every number comes from the price
 // constants, and the yearly saving is the exact dollar difference, so the
 // copy stays true.
-function billingNote(billing, discounted) {
-  const billed = billing === "year" ? "Billed in CAD once a year." : "Billed in CAD.";
+function billingNote(billing, discounted, currency) {
+  const billed = billing === "year" ? `Billed in ${currency} once a year.` : `Billed in ${currency}.`;
   if (discounted) return `${billed} Community discount: ${COMMUNITY_DISCOUNT_PERCENT}% off for as long as you stay subscribed.`;
-  if (billing !== "year") return "Billed in CAD";
+  if (billing !== "year") return `Billed in ${currency}`;
   return `${billed} That's ${formatCad(yearlySavingCents("pro"))} less than 12 monthly payments.`;
 }
 
@@ -67,6 +74,7 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
   const pays = paidTier === "pro" || paidTier === "voice";
   const trialAvailable = !!profile?.trial_available && !pays;
   const [billing, setBilling] = useState("month");
+  const [payCurrency, setPayCurrency] = useState(() => normalizeBillingCurrency(currency));
   const [communityOn, setCommunityOn]               = useState(false);
   const [communityGroup, setCommunityGroup]         = useState("");
   const [communityConfirmed, setCommunityConfirmed] = useState(false);
@@ -89,10 +97,6 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
   // Escape used to do nothing here. Route it through handleClose so the
   // "closed" analytics event still fires however the user leaves.
   const { dialogProps, titleId } = useDialog(handleClose);
-  // Subscriptions are always billed in CAD by Stripe regardless of the user's
-  // invoice-currency preference. Showing "CAD" honestly avoids confusion for
-  // international users (a "INR $9" label would be nonsense).
-  void currency;
 
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && handleClose()}>
@@ -108,20 +112,36 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
           style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, padding: 20 }}
         >
 
-          {/* Monthly / yearly. The choice is passed on to checkout. */}
+          {/* Monthly / yearly, and USD / CAD. Both choices are passed on to
+              the consent screen and checkout. */}
           {!pays && (
-            <div className="plans-interval" role="group" aria-label="Billing period" style={{ gridColumn: "1 / -1" }}>
-              {[["month", "Monthly"], ["year", "Yearly"]].map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`plans-interval-btn${billing === value ? " plans-interval-btn-active" : ""}`}
-                  aria-pressed={billing === value}
-                  onClick={() => { setBilling(value); posthog.capture("billing period toggled", { interval: value }); }}
-                >
-                  {label}
-                </button>
-              ))}
+            <div className="plans-toggles" style={{ gridColumn: "1 / -1" }}>
+              <div className="plans-interval" role="group" aria-label="Billing period">
+                {[["month", "Monthly"], ["year", "Yearly"]].map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`plans-interval-btn${billing === value ? " plans-interval-btn-active" : ""}`}
+                    aria-pressed={billing === value}
+                    onClick={() => { setBilling(value); posthog.capture("billing period toggled", { interval: value }); }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="plans-interval" role="group" aria-label="Currency">
+                {BILLING_CURRENCIES.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`plans-interval-btn${payCurrency === value ? " plans-interval-btn-active" : ""}`}
+                    aria-pressed={payCurrency === value}
+                    onClick={() => { setPayCurrency(value); posthog.capture("billing currency toggled", { currency: value }); }}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -220,7 +240,7 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
                   (an older price, Voice AI, a discount), and Billing shows it. */}
               {!pays && <PlanPrice billing={billing} discounted={communityOn} />}
               <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "0 0 8px" }}>
-                {pays ? "You already have Pro features. Manage your plan in Billing." : billingNote(billing, communityOn)}
+                {pays ? "You already have Pro features. Manage your plan in Billing." : billingNote(billing, communityOn, payCurrency)}
               </p>
               <p className="plans-modal-for">For people who invoice every week.</p>
               <ul className="plans-modal-features">
@@ -239,7 +259,7 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
               {!pays && (
                 <button
                   className="plans-modal-btn plans-modal-btn-pro"
-                  onClick={() => onSelectPro(billing, selectedGroup)}
+                  onClick={() => onSelectPro(billing, selectedGroup, payCurrency)}
                   disabled={communityIncomplete}
                   aria-describedby={communityIncomplete ? communityHintId : undefined}
                 >

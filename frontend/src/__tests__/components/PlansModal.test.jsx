@@ -136,7 +136,7 @@ describe("PlansModal: callbacks", () => {
     const onSelectPro = vi.fn();
     render(<PlansModal {...baseProps} onSelectPro={onSelectPro} profile={{ tier: "free", trial_available: true }} />);
     fireEvent.click(screen.getByRole("button", { name: "Get your first month free" }));
-    expect(onSelectPro).toHaveBeenCalledWith("month", null);
+    expect(onSelectPro).toHaveBeenCalledWith("month", null, "CAD");
   });
 
   it("close button calls onClose", () => {

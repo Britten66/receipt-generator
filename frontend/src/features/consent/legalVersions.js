@@ -12,7 +12,7 @@
   which is the point: old records keep the text those users actually saw.
 */
 
-export const TERMS_VERSION = "2026-12-07";
+export const TERMS_VERSION = "2026-12-08";
 export const PRIVACY_VERSION = "2026-12-07";
 
 // CASL s.10 requires a consent request to identify who is asking, with a

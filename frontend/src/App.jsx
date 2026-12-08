@@ -16,6 +16,7 @@ import UpgradeThanksModal  from "./features/billing/UpgradeThanksModal";
 import ReferralModal       from "./features/referrals/ReferralModal";
 import posthog             from "posthog-js";
 import { startCheckout, notifyInterest } from "./api/billing";
+import { defaultBillingCurrency } from "./lib/billingCurrency";
 import { fetchProfile } from "./api/profile";
 import { trackTrialStarted } from "./api/trial";
 import { exportInvoicesCSV } from "./services/csvExport";
@@ -89,6 +90,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   const [upgradeAgreed, setUpgradeAgreed]                 = useState(false);
   const [upgradeTargetTier, setUpgradeTargetTier]         = useState("pro");
   const [upgradeInterval, setUpgradeInterval]             = useState("month");
+  const [upgradeCurrency, setUpgradeCurrency]             = useState("CAD");
   const [upgradeCommunity, setUpgradeCommunity]           = useState(null);
   const [upgradeTrial, setUpgradeTrial]                   = useState(false);
   const [pdfPreviewUrl, setPdfPreviewUrl]                 = useState(null);
@@ -290,20 +292,30 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   // The trial flag is fixed here, when the consent screen opens, so the
   // screen the person agrees to and the checkout request say the same thing
   // (stripe-checkout refuses if its own eligibility check disagrees).
-  function openUpgradeConfirm(tier, interval = "month", communityGroup = null) {
+  // currency: "USD" or "CAD", from the plans screen's switch; a shortcut
+  // straight to the consent screen (the upgrade toast) uses the same best
+  // guess the plans screen starts on.
+  function openUpgradeConfirm(tier, interval = "month", communityGroup = null, currency = billingCurrencyGuess()) {
     setUpgradeTargetTier(tier);
     setUpgradeInterval(interval);
+    setUpgradeCurrency(currency);
     setUpgradeCommunity(communityGroup);
     setUpgradeTrial(tier === "pro" && !!profile?.trial_available);
     setUpgradeAgreed(false);
     setShowUpgradeConfirm(true);
   }
 
+  // Pro is billed in USD or CAD (lib/billingCurrency.js). The guess starts
+  // from the invoice currency, then the browser's time zone and language.
+  function billingCurrencyGuess() {
+    return defaultBillingCurrency(profile?.currency || preferredCurrency);
+  }
+
   // Continue to Payment on the consent screen: the only place the app sends
-  // anyone to Stripe.
+  // anyone to Stripe. It charges in the currency that screen showed.
   function handleConfirmCheckout() {
     setShowUpgradeConfirm(false);
-    startCheckout(upgradeTargetTier, profile?.currency, upgradeInterval, upgradeCommunity, upgradeTrial).catch(async (err) => {
+    startCheckout(upgradeTargetTier, upgradeCurrency, upgradeInterval, upgradeCommunity, upgradeTrial).catch(async (err) => {
       if (err?.code === "TRIAL_CHANGED") {
         // The trial became available or was used since the profile loaded.
         // Reload it and show the plans again, so the next consent screen
@@ -562,9 +574,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
         <PlansModal
           profile={profile}
           darkMode={darkMode}
-          currency={profile?.currency || preferredCurrency}
+          currency={billingCurrencyGuess()}
           onClose={() => setShowPlansModal(false)}
-          onSelectPro={(interval, group) => { posthog.capture("plan card clicked", { plan: "pro", interval, community_group: group, trial: !!profile?.trial_available }); notifyInterest("pro"); setShowPlansModal(false); openUpgradeConfirm("pro", interval, group); }}
+          onSelectPro={(interval, group, currency) => { posthog.capture("plan card clicked", { plan: "pro", interval, currency, community_group: group, trial: !!profile?.trial_available }); notifyInterest("pro"); setShowPlansModal(false); openUpgradeConfirm("pro", interval, group, currency); }}
         />
       )}
 
@@ -573,6 +585,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
         <UpgradeConfirmModal
           targetTier={upgradeTargetTier}
           interval={upgradeInterval}
+          currency={upgradeCurrency}
           communityGroup={upgradeCommunity}
           trial={upgradeTrial}
           agreed={upgradeAgreed}

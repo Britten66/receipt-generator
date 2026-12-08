@@ -11,6 +11,7 @@ import Threads from "./Threads";
 import "./LandingPage.css";
 import { openCookieSettings } from "../features/consent/consentStore";
 import { PLAN_PRICES_CENTS, FREE_INVOICE_LIMIT, CARD_TRIAL_DAYS, formatCad } from "../lib/constants";
+import { defaultBillingCurrency } from "../lib/billingCurrency";
 
 // Card and table prices come from the same constants as the plan screen and
 // the pre-checkout consent screen, so a price change is made in one place.
@@ -24,6 +25,9 @@ const FREE_PRICE = formatCad(0);
 // from this page.
 export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp, darkMode, onToggleDark, currency, onCurrencyChange }) {
   const [legal, setLegal] = useState(null);
+  // USD or CAD: the same guess the plans screen starts on, where the
+  // person can switch before paying (lib/billingCurrency.js).
+  const payCurrency = defaultBillingCurrency(currency);
   const [ctaVariant, setCtaVariant] = useState("control");
   const refCode = typeof localStorage !== "undefined" ? localStorage.getItem("pending_ref_code") : null;
   const [showReferralModal, setShowReferralModal] = useState(false);
@@ -230,7 +234,7 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
       {/* 8: Pricing */}
       <section id="pricing" className="lv2-pricing">
         <h2 className="lv2-pricing-title">Simple pricing</h2>
-        <p className="lv2-pricing-sub">Free covers {FREE_INVOICE_LIMIT} invoices or quotes a month. Pro's first month is free, then CAD {PRO_MONTH} a month. Cancel before the free month ends and you pay nothing.</p>
+        <p className="lv2-pricing-sub">Free covers {FREE_INVOICE_LIMIT} invoices or quotes a month. Pro's first month is free, then {payCurrency} {PRO_MONTH} a month. Cancel before the free month ends and you pay nothing.</p>
         <div className="lv2-plans">
 
           <BorderGlow
@@ -276,7 +280,7 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
             <div className="lv2-plan lv2-plan-pro">
               <div className="lv2-plan-name">Pro</div>
               <div className="lv2-plan-price">{PRO_MONTH}<span>/mo</span></div>
-              <p className="lv2-plan-note">or {PRO_YEAR} a year · Billed in CAD</p>
+              <p className="lv2-plan-note">or {PRO_YEAR} a year · Billed in {payCurrency}</p>
               <p className="lv2-plan-first">Your first month is free.</p>
               <ul className="lv2-plan-list">
                 <li>Unlimited invoices and quotes</li>
@@ -315,7 +319,11 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
           </div>
           <div className="lv2-faq-item2">
             <h3 className="lv2-faq-q2">Do I need a card for the free month?</h3>
-            <p className="lv2-faq-a2">Yes. Pro is free for {CARD_TRIAL_DAYS} days, then CAD {PRO_MONTH} a month (or {PRO_YEAR} a year) until you cancel. We email you 7 days before the first charge. Cancel in Billing before then and you are not charged.</p>
+            <p className="lv2-faq-a2">Yes. Pro is free for {CARD_TRIAL_DAYS} days, then {payCurrency} {PRO_MONTH} a month (or {PRO_YEAR} a year) until you cancel. We email you 7 days before the first charge. Cancel in Billing before then and you are not charged.</p>
+          </div>
+          <div className="lv2-faq-item2">
+            <h3 className="lv2-faq-q2">Which currency do I pay in?</h3>
+            <p className="lv2-faq-a2">US dollars or Canadian dollars, at the same numbers: {PRO_MONTH} a month or {PRO_YEAR} a year. You choose before you pay, and the price you see is the price you are charged. If your card is in another currency, your bank converts it and may charge a fee.</p>
           </div>
           <div className="lv2-faq-item2">
             <h3 className="lv2-faq-q2">Can I cancel anytime?</h3>
