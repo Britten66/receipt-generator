@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
 import { fetchProfile } from "../../api/profile";
 import posthog from "posthog-js";
+import { readPlanIntent, savePlanIntent } from "./planIntent";
 
 const AuthContext = createContext(null);
 
@@ -19,12 +20,18 @@ export function AuthProvider({ children }) {
   const [profileLoading, setProfileLoading]       = useState(true);
   const [showWelcome, setShowWelcome]             = useState(false);
   // "pro" when someone chose Pro on the landing page (the trial button or a
-  // Pro header). It survives signing up or in, because this provider sits
-  // above the app. App opens the plans once the person is in and past the
-  // first-time consent screen, then clears it. It never goes to Stripe by
-  // itself: every path to Stripe passes the plans and the consent screen
-  // (UpgradeConfirmModal), so the person sees the terms before paying.
-  const [planIntent, setPlanIntent]               = useState("");
+  // Pro header). It survives signing up or in, including a Google round trip
+  // or an email confirmation link (saved in localStorage, see planIntent.js). App
+  // opens the plans once the person is in and past the first-time consent
+  // screen, then clears it. It never goes to Stripe by itself: every path to
+  // Stripe passes the plans and the consent screen (UpgradeConfirmModal), so
+  // the person sees the terms before paying.
+  const [planIntent, setPlanIntentState]          = useState(readPlanIntent);
+  function setPlanIntent(value) {
+    const plan = value === "pro" ? "pro" : "";
+    setPlanIntentState(plan);
+    savePlanIntent(plan);
+  }
 
   function handleCurrencyChange(val) {
     setPreferredCurrency(val);

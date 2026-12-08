@@ -223,6 +223,31 @@ test.describe("Checkout in US dollars", () => {
   });
 });
 
+test.describe("Pro from the landing page, after signing in elsewhere", () => {
+  test.use({ timezoneId: "America/Halifax" });
+
+  // "Continue with Google" and the email confirmation link both reload the
+  // app. The Pro choice is saved before that, so the person lands on the
+  // plans, not an empty dashboard, and only once.
+  test("coming back signed in opens the plans, then forgets the choice", async ({ page }) => {
+    await signedIn(page);
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("e2e_intent_set")) {
+        sessionStorage.setItem("e2e_intent_set", "1");
+        localStorage.setItem("pending_plan_intent", JSON.stringify({ plan: "pro", at: Date.now() }));
+      }
+    });
+    await page.goto("/");
+    await expect(page.getByRole("dialog", { name: /choose your plan/i })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("pending_plan_intent"))).toBeNull();
+
+    await page.getByRole("button", { name: "Close" }).first().click();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Upgrade" }).first()).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /choose your plan/i })).toHaveCount(0);
+  });
+});
+
 test.describe("Trial: landing page", () => {
   test("Get your first month free opens sign up", async ({ page }) => {
     await page.route((url) => /posthog|sentry\.io|ingest/.test(url.host), (route) => route.abort());
