@@ -256,6 +256,12 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
                   First month free. Card required. Cancel in Billing before day {CARD_TRIAL_DAYS} and you are not charged.
                 </p>
               )}
+              {/* Already on Pro (or the old Voice AI plan, which includes it):
+                  the note above says so, and Done gives a way out, instead
+                  of two cards with nothing to press but the X. */}
+              {pays && (
+                <button className="plans-modal-btn" onClick={handleClose}>Done</button>
+              )}
               {!pays && (
                 <button
                   className="plans-modal-btn plans-modal-btn-pro"

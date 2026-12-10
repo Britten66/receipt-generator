@@ -1144,9 +1144,14 @@ body,
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   position: relative;
 }
-.receipt-card:hover {
-  box-shadow: 0 3px 10px rgba(0,0,0,0.09);
-  border-color: var(--border);
+/* Hover only where there is a real pointer. On phones a finger scrolling
+   past a card set :hover and left it lit, which looked like the card was
+   being selected. */
+@media (hover: hover) {
+  .receipt-card:hover {
+    box-shadow: 0 3px 10px rgba(0,0,0,0.09);
+    border-color: var(--border);
+  }
 }
 .receipt-card.selected {
   background: var(--surface-2);
@@ -1176,8 +1181,10 @@ body,
   opacity: 0;
   transition: opacity 0.12s, color 0.12s;
 }
-.receipt-card:hover .card-delete {
-  opacity: 1;
+@media (hover: hover) {
+  .receipt-card:hover .card-delete {
+    opacity: 1;
+  }
 }
 /* Keyboard users need to see it too, otherwise it is an invisible tab stop. */
 .receipt-card:focus-within .card-delete,
@@ -1273,9 +1280,11 @@ body,
   box-shadow: none;
   background: transparent;
 }
-.receipt-grid.view-row .receipt-card:hover {
-  box-shadow: none;
-  background: var(--surface);
+@media (hover: hover) {
+  .receipt-grid.view-row .receipt-card:hover {
+    box-shadow: none;
+    background: var(--surface);
+  }
 }
 .receipt-grid.view-row .receipt-card.selected {
   background: var(--surface);
@@ -1353,9 +1362,11 @@ body,
   flex-shrink: 0;
   transition: color 0.12s, font-weight 0.12s;
 }
-.receipt-grid.view-row .receipt-card:hover .card-total {
-  color: var(--text);
-  font-weight: 600;
+@media (hover: hover) {
+  .receipt-grid.view-row .receipt-card:hover .card-total {
+    color: var(--text);
+    font-weight: 600;
+  }
 }
 /* Hide the inline ✕ delete button in row view: it doesn't fit and
    swipe-to-delete on mobile + sidebar trash modal still cover the action. */
@@ -2888,6 +2899,8 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   cursor: pointer;
   font: inherit;
   color: inherit;
+  /* No grey flash on iPhone when a finger lands on a card mid-scroll. */
+  -webkit-tap-highlight-color: transparent;
 }
 .card-open:focus-visible {
   outline: 2px solid var(--accent);
@@ -3144,4 +3157,90 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
    without the last count hiding off the edge. */
 @media (max-width: 400px) {
   .sidebar-nav .sidebar-item { padding: 0 8px; }
+}
+
+/* ── Phone view: room to breathe (Dec 2026) ─────────────────────────────────
+   The phone dashboard read as bunched up and low in contrast. On phones
+   only, the three totals sit in rounded tiles with heavier numbers, each
+   invoice is its own rounded card with space around it, and the grey
+   second lines and tab labels use the darker grey. Desktop keeps its square,
+   hand-set look. Colours come from the theme variables, so all six palettes
+   and dark mode follow. */
+@media (max-width: 768px) {
+  .sidebar-stats {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .stat-block {
+    background: var(--surface-2);
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    padding: 10px 4px;
+  }
+  .stat-label {
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+  /* Heavier and a touch bigger. min() keeps a five-figure total inside its
+     tile on a 320px iPhone SE (14.4px there, 17.5px on a 390px phone). */
+  .stat-value {
+    font-size: min(18px, 4.5vw);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  /* Status tabs: the unselected ones were the lightest grey. */
+  .sidebar-nav .sidebar-item,
+  .sidebar-count {
+    color: var(--text-dim);
+  }
+
+  /* Invoices: one rounded card each, 10px apart, instead of rows ruled by
+     hairlines. The wrapper carries the same radius so the swipe-to-delete
+     reveal stays inside the card's shape. */
+  .receipt-grid.view-row {
+    gap: 10px;
+    border-top: none;
+  }
+  .receipt-grid.view-row .swipe-wrapper {
+    border-bottom: none;
+    border-radius: 12px;
+    margin-bottom: 0;
+  }
+  .receipt-grid.view-row .receipt-card {
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 14px 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .receipt-grid.view-row .receipt-card.selected {
+    border: 1px solid var(--text);
+    box-shadow: none;
+  }
+  /* The red Delete button waits behind each card. Pull it 2px inside the
+     card's rounded outline (same centre, radius 12 - 2) so no red shows at
+     the corners until the card is swiped. */
+  .receipt-grid.view-row .swipe-delete-btn {
+    top: 2px;
+    bottom: 2px;
+    right: 2px;
+    border-radius: 0 10px 10px 0;
+  }
+  /* "Paid · invoiced Nov 28" and "Draft · Dec 8": darker grey. Late and
+     due-soon lines keep their own red and bold colours. */
+  .receipt-grid.view-row .card-date.card-when-plain {
+    color: var(--text-dim);
+  }
+  .receipt-grid.view-row .card-total {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  /* Softer corners on the two big buttons. */
+  .sidebar-cta .btn-create,
+  .sidebar-cta .btn-create-quote {
+    border-radius: 10px;
+  }
 }
