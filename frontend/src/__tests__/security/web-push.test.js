@@ -74,7 +74,7 @@ function phoneDecrypts(body, ecdh, authSecret) {
   const cek = hmac(prk, Buffer.concat([Buffer.from("Content-Encoding: aes128gcm\0"), Buffer.from([1])])).subarray(0, 16);
   const nonce = hmac(prk, Buffer.concat([Buffer.from("Content-Encoding: nonce\0"), Buffer.from([1])])).subarray(0, 12);
 
-  const decipher = createDecipheriv("aes-128-gcm", cek, nonce);
+  const decipher = createDecipheriv("aes-128-gcm", cek, nonce, { authTagLength: 16 });
   decipher.setAuthTag(record.subarray(record.length - 16));
   const plain = Buffer.concat([decipher.update(record.subarray(0, record.length - 16)), decipher.final()]);
   // The last record ends with the 0x02 delimiter (after any zero padding).
