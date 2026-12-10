@@ -3066,7 +3066,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
   background: var(--surface-2);
   border: 1px solid var(--border-light);
 }
-.home-tip-icon { flex-shrink: 0; display: block; }
+.home-tip-icon { flex-shrink: 0; display: block; border-radius: 22.4%; } /* Apple app icon corners */
 .home-tip-text {
   flex: 1 1 180px;
   margin: 0;

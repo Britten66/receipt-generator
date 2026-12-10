@@ -2,8 +2,9 @@
 
 Files covered:
 
-- guide-avatar.svg
-- guide-avatar-wave.svg
+- guide-buddy.svg
+- guide-buddy-wink.svg
+- ../favicons/icon.svg, icon-maskable.svg, favicon-small.svg and the PNG and .ico icons made from them
 
 These are original artwork created for InvoicePrepper in December 2026. They
 were drawn from scratch as plain SVG shapes and contain no third-party assets:

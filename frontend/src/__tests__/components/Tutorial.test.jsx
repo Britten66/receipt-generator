@@ -15,7 +15,7 @@
 
   WHAT WE VERIFY:
   ───────────────
-  1.  It is a labelled dialog with the first step, the guide avatar
+  1.  It is a labelled dialog with the first step, the buddy
       (decorative), and the support email
   2.  Next and Back move between the 4 steps; Back is hidden on step 1
   3.  Each step change is announced through a polite live region
@@ -84,11 +84,11 @@ describe("Tutorial: content", () => {
     expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/add your business details/i);
   });
 
-  it("shows the waving guide on step 1, hidden from screen readers", () => {
+  it("shows the winking buddy on step 1, hidden from screen readers", () => {
     renderTutorial();
     const visible = Array.from(document.querySelectorAll(".tutorial-avatar img")).filter((img) => !img.hidden);
     expect(visible).toHaveLength(1);
-    expect(visible[0]).toHaveAttribute("src", "/brand/guide-avatar-wave.svg");
+    expect(visible[0]).toHaveAttribute("src", "/brand/guide-buddy-wink.svg");
     expect(visible[0]).toHaveAttribute("alt", "");
     expect(visible[0].closest("[aria-hidden='true']")).not.toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
@@ -148,13 +148,13 @@ describe("Tutorial: step navigation", () => {
     expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
   });
 
-  it("switches to the clipboard guide after step 1", async () => {
+  it("switches to the smiling buddy after step 1", async () => {
     const user = userEvent.setup();
     renderTutorial();
     await user.click(next());
     const visible = Array.from(document.querySelectorAll(".tutorial-avatar img")).filter((img) => !img.hidden);
     expect(visible).toHaveLength(1);
-    expect(visible[0]).toHaveAttribute("src", "/brand/guide-avatar.svg");
+    expect(visible[0]).toHaveAttribute("src", "/brand/guide-buddy.svg");
   });
 
   it("announces each step change in a polite live region", async () => {

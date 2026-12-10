@@ -1476,8 +1476,7 @@ li.lv2-plan-feature-voice { color: #096570; }
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  background: url("/favicons/icon.svg") center / cover no-repeat;
-  border: 1px solid var(--border);
+  background: url("/favicons/favicon-small.svg") center / cover no-repeat;
 }
 
 .lv2-footer-tagline,

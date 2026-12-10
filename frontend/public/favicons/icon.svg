@@ -1,29 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- InvoicePrepper app icon: a black Roman inscriptional capital I on gold.
-       Drawn by hand as one path (no font), so it is ours to use anywhere.
-       The serifs are cupped and bracketed and the stem narrows slightly at
-       its middle, the way capitals were cut on Roman monuments.
-       Source for every PNG and the .ico in this folder. -->
+  <!-- The InvoicePrepper buddy: a briefcase with a smile, drawn in ink on the InvoicePrepper gold (the same gold as the old "I" icon). Original artwork drawn for this app as plain SVG shapes, no third-party art; free to use, change and sell for any purpose, commercial included. -->
+  <!-- App icon, full square: iOS and Android round the corners themselves. Source for the PNGs in this folder; favicon-small.svg is the rounded tight crop for tabs and in-app marks, icon-maskable.svg the smaller one for maskable crops. -->
   <defs>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#E8C55A"/>
-      <stop offset="0.55" stop-color="#D4AF37"/>
-      <stop offset="1" stop-color="#B8901F"/>
-    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8C55A"/><stop offset="0.55" stop-color="#D4AF37"/><stop offset="1" stop-color="#B8901F"/></linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#gold)"/>
-  <path fill="#111110" d="
-    M160 92
-    Q256 101 352 92
-    L352 101
-    C322 106 293 117 293 156
-    Q287 256 293 356
-    C293 395 322 406 352 411
-    L352 420
-    Q256 411 160 420
-    L160 411
-    C190 406 219 395 219 356
-    Q225 256 219 156
-    C219 117 190 106 160 101
-    Z"/>
+  <g transform="translate(44.8 36.9) scale(6.6)">
+  <path d="M24.5 21v-4.5a3.5 3.5 0 0 1 3.5-3.5h8a3.5 3.5 0 0 1 3.5 3.5V21" fill="none" stroke="#1E1C18" stroke-width="3.4" stroke-linecap="round"/>
+  <rect x="7.5" y="20.5" width="49" height="33" rx="6.5" fill="#F3DC92" stroke="#1E1C18" stroke-width="3"/>
+  <path d="M9 30.5h46" stroke="#1E1C18" stroke-width="2.4"/>
+  <circle cx="25" cy="40.5" r="2.6" fill="#1E1C18"/><circle cx="25.9" cy="39.6" r=".9" fill="#fff"/>
+  <circle cx="39" cy="40.5" r="2.6" fill="#1E1C18"/><circle cx="39.9" cy="39.6" r=".9" fill="#fff"/>
+  <path d="M28.6 45q3.4 3.2 6.8 0" stroke="#1E1C18" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  </g>
 </svg>
