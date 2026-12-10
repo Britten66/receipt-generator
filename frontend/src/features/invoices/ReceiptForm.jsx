@@ -55,7 +55,7 @@ const CORNER_LABELS = {
   "bottom-left":  "Bottom Left",
 };
 
-export default function ReceiptForm({ onSubmit, onClose, initialData, documentType = "invoice", profile, userEmail, onLogoUpdate, onUpgradeClick }) {
+export default function ReceiptForm({ onSubmit, onClose, initialData, documentType = "invoice", prefill = null, profile, userEmail, onLogoUpdate, onUpgradeClick }) {
 
   /*
     form: the main fields of the receipt.
@@ -80,7 +80,9 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
 
     return {
       vendor_name: startingVendorName,
-      customer_name: "",
+      // A new invoice opened from a "Remind me to invoice" notification
+      // starts with that client's name; everything else is up to the person.
+      customer_name: !initialData && typeof prefill?.customer_name === "string" ? prefill.customer_name : "",
       receipt_number: "",
       date: new Date().toISOString().split("T")[0], // today in YYYY-MM-DD format
       due_by: "",

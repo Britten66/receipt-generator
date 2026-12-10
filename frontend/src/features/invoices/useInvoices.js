@@ -11,6 +11,9 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
   const [showForm, setShowForm]           = useState(false);
   const [editingReceipt, setEditingReceipt] = useState(null);
   const [newDocumentType, setNewDocumentType] = useState("invoice");
+  // Fields a new invoice starts with, e.g. { customer_name } when opened from
+  // a "Remind me to invoice" notification. null for a blank invoice.
+  const [newPrefill, setNewPrefill]       = useState(null);
 
   const isFreeTier = !profile?.tier || profile.tier === "free";
   // Grandfathered users (signed up before the cap shipped, see migration 018) are
@@ -143,9 +146,12 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
     setReceipts((prev) => prev.map((r) => (r.id === id ? full : r)));
   }
 
-  function openNewReceipt(documentType = "invoice") {
+  // prefill: optional starting fields; only plain objects count, so a click
+  // event passed in by onClick={openNewReceipt} is ignored.
+  function openNewReceipt(documentType = "invoice", prefill = null) {
     if (atFreeLimit) { onLimitReached?.(); return; }
     setNewDocumentType(documentType === "quote" ? "quote" : "invoice");
+    setNewPrefill(prefill && typeof prefill === "object" && !prefill.nativeEvent ? prefill : null);
     setEditingReceipt(null);
     setShowForm(true);
   }
@@ -238,7 +244,7 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
     editingReceipt, setEditingReceipt,
     loadReceipts,
     handleSaveReceipt, handleDismissForm, handleStatusChange, handleDelete, handleConvertQuote,
-    selectFull, openNewReceipt, openEditReceipt, newDocumentType,
+    selectFull, openNewReceipt, openEditReceipt, newDocumentType, newPrefill,
     counts, revenue, outstanding, filtered, invoiceCount: invoices.length,
     isFreeTier, atFreeLimit, monthlyInvoiceCount, isGrandfathered,
   };
