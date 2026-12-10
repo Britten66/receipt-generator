@@ -29,7 +29,7 @@
   ══════════════════════════════════════════════════════════════════════════════
 */
 
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { vi, describe, it, expect } from "vitest";
 import AppSidebar from "../../layout/AppSidebar";
 
@@ -155,5 +155,37 @@ describe("AppSidebar: action buttons", () => {
   });
 });
 
+
+// On phones the Reports group is the bottom tab bar (App.css): Invoices,
+// GST/HST, Insights and Expenses, with the three Pro ones tagged for free users.
+describe("AppSidebar: phone tab bar", () => {
+  const reports = () => screen.getByRole("group", { name: "Reports" });
+
+  it("has an Invoices tab that shows everything again", () => {
+    const { setFilter } = renderSidebar({ filter: "draft" });
+    const tab = within(reports()).getByRole("button", { name: "Invoices" });
+    expect(tab).toHaveAttribute("aria-current", "page");
+    fireEvent.click(tab);
+    expect(setFilter).toHaveBeenCalledWith("ALL");
+  });
+
+  it("tags GST/HST, Insights and Expenses as Pro for a free account, and a locked GST/HST opens the plans", () => {
+    const onUpgradeClick = vi.fn();
+    renderSidebar({ profile: { tier: "free" }, onUpgradeClick, onOpenInsights: vi.fn(), onOpenExpenses: vi.fn() });
+    for (const name of [/GST\/HST/, /Insights/, /Expenses/]) {
+      expect(within(reports()).getByRole("button", { name })).toHaveTextContent(/Pro/);
+    }
+    fireEvent.click(within(reports()).getByRole("button", { name: /GST\/HST/ }));
+    expect(onUpgradeClick).toHaveBeenCalledWith("tax summary");
+  });
+
+  it("drops the Pro tags for a Pro account, and GST/HST opens the summary", () => {
+    const onOpenTaxSummary = vi.fn();
+    renderSidebar({ profile: { tier: "pro" }, onOpenTaxSummary });
+    expect(reports().querySelector(".pro-lock-badge")).toBeNull();
+    fireEvent.click(within(reports()).getByRole("button", { name: /GST\/HST/ }));
+    expect(onOpenTaxSummary).toHaveBeenCalled();
+  });
+});
 
 }); // Dashboard

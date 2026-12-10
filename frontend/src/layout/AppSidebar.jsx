@@ -1,5 +1,5 @@
 import { NAV, STATUS_CONFIG, fmtStat, FREE_INVOICE_LIMIT } from "../lib/constants";
-import { Plus, Pencil, CreditCard, FileText, Trash2, HelpCircle } from "lucide-react";
+import { Plus, Pencil, CreditCard, FileText, Trash2, HelpCircle, ReceiptText, Percent, ChartColumn, Wallet } from "lucide-react";
 import { ProBadge, ProLockedButton } from "../features/billing/ProLock";
 import { hasProAccess } from "../features/billing/proAccess";
 import "../features/reports/TaxSummary.css";
@@ -68,20 +68,51 @@ export default function AppSidebar({
 
       {/* Reports are Pro. Free users still see the item, locked, so they
           know it exists; clicking it opens the plans (billing/ProLock.jsx). */}
+      {/* Reports. On desktop a list in the sidebar; on phones (App.css,
+          "Phone bottom tab bar") the same buttons become a tab bar fixed to
+          the bottom of the screen, which is where Pro's extras live. The
+          icons and the Invoices tab only show on phones. */}
       <div className="sidebar-section sidebar-reports" role="group" aria-labelledby="sidebar-reports-label">
         <div className="sidebar-label" id="sidebar-reports-label">Reports</div>
+        {/* Phones only: the list you are on. Tapping it shows every invoice
+            and quote again and goes back to the top of the list. */}
+        <button
+          type="button"
+          className="sidebar-item tabbar-home"
+          aria-current="page"
+          onClick={() => {
+            setFilter("ALL");
+            // The list scrolls inside .receipt-grid-wrap on phones.
+            document.querySelector(".receipt-grid-wrap")?.scrollTo?.({ top: 0, behavior: "smooth" });
+          }}
+        >
+          <ReceiptText className="tabbar-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+          <span>Invoices</span>
+        </button>
         {hasProAccess(profile)
-          ? <button type="button" className="sidebar-item" onClick={() => onOpenTaxSummary?.()}>GST/HST summary</button>
-          : <ProLockedButton source="tax summary" onUpgrade={onUpgradeClick} className="sidebar-item">GST/HST summary</ProLockedButton>}
+          ? (
+            <button type="button" className="sidebar-item" onClick={() => onOpenTaxSummary?.()}>
+              <Percent className="tabbar-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+              <span>GST/HST{" "}<span className="tabbar-hide">summary</span></span>
+            </button>
+          )
+          : (
+            <ProLockedButton source="tax summary" onUpgrade={onUpgradeClick} className="sidebar-item">
+              <Percent className="tabbar-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+              <span>GST/HST{" "}<span className="tabbar-hide">summary</span></span>
+            </ProLockedButton>
+          )}
         {/* Insights opens for everyone: free users get a labelled Example
             preview with the upgrade inside it, so the badge marks it Pro. */}
         <button type="button" className="sidebar-item" aria-haspopup="dialog" onClick={() => onOpenInsights?.()}>
-          Insights{!hasProAccess(profile) && <ProBadge />}
+          <ChartColumn className="tabbar-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+          <span>Insights</span>{!hasProAccess(profile) && <ProBadge />}
         </button>
         {/* Expenses opens for everyone: without Pro, saved expenses stay
             viewable and downloadable, and adding one is locked inside. */}
         <button type="button" className="sidebar-item" aria-haspopup="dialog" onClick={() => onOpenExpenses?.()}>
-          Expenses{!hasProAccess(profile) && <ProBadge />}
+          <Wallet className="tabbar-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+          <span>Expenses</span>{!hasProAccess(profile) && <ProBadge />}
         </button>
       </div>
 
