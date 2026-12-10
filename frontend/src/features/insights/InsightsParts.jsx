@@ -42,9 +42,7 @@ export function SectionHeading({ id, children, example = false }) {
 export function InsightCards({ insights }) {
   if (insights.length === 0) {
     return (
-      <p className="insights-hint">
-        Insights show up here as you send and get paid for more invoices.
-      </p>
+      <p className="insights-hint">Nothing to flag yet.</p>
     );
   }
   return (

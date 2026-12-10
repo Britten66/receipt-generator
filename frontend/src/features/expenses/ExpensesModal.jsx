@@ -65,12 +65,12 @@ function useYearExpenses(year) {
   };
 }
 
-// "4 expenses, total $123.45, GST/HST paid $5.67" for each currency.
+// "$123.45 · GST/HST $5.67" for each currency. The count is the list below.
 function monthTotals(totals) {
   const several = totals.length > 1;
   return totals.map((t) => {
-    const where = several || t.currency !== "CAD" ? ` in ${t.currency}` : "";
-    return `${plural(t.count, "expense")}${where}, total ${money(t.totalCents, t.currency)}, GST/HST paid ${money(t.gstHstCents, t.currency)}`;
+    const code = several || t.currency !== "CAD" ? `${t.currency} ` : "";
+    return `${code}${money(t.totalCents, t.currency)} · GST/HST ${money(t.gstHstCents, t.currency)}`;
   });
 }
 
@@ -140,7 +140,7 @@ export default function ExpensesModal({ profile, onClose, onUpgradeClick }) {
       const count = await downloadExpensesCsv();
       setNotice(`Downloaded ${plural(count, "expense")}.`);
     } catch (err) {
-      setExportError(err?.reason ? err.message : "Could not download your expenses. Try again.");
+      setExportError(err?.reason ? err.message : "Download failed. Try again.");
     } finally {
       setExporting(false);
     }
@@ -148,8 +148,8 @@ export default function ExpensesModal({ profile, onClose, onUpgradeClick }) {
 
   let listStatus = "";
   if (loading && !rows) listStatus = "Loading your expenses...";
-  else if (rows && rows.length === 0) listStatus = `No expenses dated in ${year}.`;
-  else if (rows) listStatus = `${plural(rows.length, "expense")} dated in ${year}.`;
+  else if (rows && rows.length === 0) listStatus = `No expenses in ${year}.`;
+  else if (rows) listStatus = plural(rows.length, "expense");
 
   return (
     <>
@@ -177,9 +177,9 @@ export default function ExpensesModal({ profile, onClose, onUpgradeClick }) {
               </div>
             ) : (
               <div className="expenses-locked">
-                <p><Lock size={14} strokeWidth={2} aria-hidden="true" /> Expenses are part of Pro.</p>
-                <p>Take a photo of a receipt and the vendor, date, amounts and GST/HST are read on your device for you to check. The GST/HST summary then shows what you paid and the net.</p>
-                {rows?.length > 0 && <p>The expenses you saved stay here. You can open, download or delete them.</p>}
+                <p><Lock size={14} strokeWidth={2} aria-hidden="true" /> Pro feature</p>
+                <p>Scan receipts. Track GST/HST paid.</p>
+                {rows?.length > 0 && <p>Your saved expenses stay here.</p>}
                 <div className="expenses-actions">
                   <ProLockedButton source="expenses" onUpgrade={onUpgradeClick} className="btn btn-primary">Scan a receipt</ProLockedButton>
                   <ProLockedButton source="expenses" onUpgrade={onUpgradeClick} className="btn btn-ghost">Add expense</ProLockedButton>
@@ -196,10 +196,10 @@ export default function ExpensesModal({ profile, onClose, onUpgradeClick }) {
               </div>
               <button type="button" className="btn btn-ghost" onClick={exportCsv} disabled={exporting}>
                 <Download size={14} strokeWidth={2} aria-hidden="true" />
-                <span>{exporting ? "Preparing..." : "Download expenses (CSV)"}</span>
+                {/* The CSV has every year, not just the one picked. */}
+                <span>{exporting ? "Preparing..." : "Download all (CSV)"}</span>
               </button>
             </div>
-            <p className="expenses-hint">The CSV has every expense you have saved, from every year.</p>
 
             {/* Short and polite: the result of the last action, then the count. */}
             <p className="expenses-status" role="status">{[notice, listStatus].filter(Boolean).join(" ")}</p>
@@ -207,7 +207,7 @@ export default function ExpensesModal({ profile, onClose, onUpgradeClick }) {
             {error && (
               <>
                 <p className="expenses-error" role="alert">
-                  {error.reason ? error.message : "Could not load your expenses. Check your connection and try again."}
+                  {error.reason ? error.message : "Could not load your expenses."}
                 </p>
                 <button type="button" className="btn btn-ghost" style={{ justifySelf: "start" }} onClick={reload}>Try again</button>
               </>

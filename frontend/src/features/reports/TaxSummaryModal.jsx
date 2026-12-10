@@ -23,10 +23,7 @@ import { fmt } from "../../lib/constants";
 import { fetchInvoicesForYear } from "../../api/reports";
 import { fetchExpensesForYear } from "../../api/expenses";
 import { hasProAccess } from "../billing/proAccess";
-import {
-  NET_NOTE, QUARTERS, SCOPE_NOTE, TAX_SUMMARY_NOTE,
-  currentQuarter, netRows, summarizeTax,
-} from "./taxSummary";
+import { QUARTERS, currentQuarter, netRows, summarizeTax } from "./taxSummary";
 import { downloadTaxSummaryCsv, downloadTaxSummaryPdf } from "./taxSummaryExport";
 import "./TaxSummary.css";
 
@@ -69,9 +66,25 @@ function useYearRows(load, year, enabled) {
   };
 }
 
+/*
+  A table's caption: the currency is always there for screen readers, and
+  shown only when the summary has more than one currency to tell apart.
+*/
+function Caption({ currency, text, showCurrency }) {
+  return (
+    <caption>
+      <span className={showCurrency ? undefined : "sr-only"}>{currency}</span>{" "}{text}
+    </caption>
+  );
+}
+
+// Short row names for the screen. The PDF and CSV keep the full wording
+// from netRows(), since an accountant reads those.
+const NET_SHORT = ["Charged on invoices", "Paid on expenses", "Net"];
+
 // Tax charged, GST/HST paid on expenses, and the net, for one currency.
-function NetTable({ row }) {
-  const [collected, paid, net] = netRows(row);
+function NetTable({ row, showCurrency }) {
+  const [collected, paid, net] = netRows(row).map((r, i) => ({ ...r, label: NET_SHORT[i] }));
   const cells = ({ count, cents }) => (
     <>
       <td>{count ?? ""}</td>
@@ -80,7 +93,7 @@ function NetTable({ row }) {
   );
   return (
     <table className="tax-summary-table">
-      <caption>{`${row.currency} collected and paid`}</caption>
+      <Caption currency={row.currency} text="collected and paid" showCurrency={showCurrency} />
       <thead>
         <tr>
           <th scope="col">GST/HST</th>
@@ -106,7 +119,7 @@ function NetTable({ row }) {
   );
 }
 
-function AmountsTable({ caption, currency, labelHeading, rows, footer }) {
+function AmountsTable({ caption, currency, labelHeading, rows, footer, showCurrency }) {
   const amounts = (totals) => (
     <>
       <td>{totals.count}</td>
@@ -117,15 +130,13 @@ function AmountsTable({ caption, currency, labelHeading, rows, footer }) {
   );
   return (
     <table className="tax-summary-table">
-      {/* The currency is in the heading above too, but repeat it here for
-          screen reader users who jump straight from table to table. */}
-      <caption>{`${currency} ${caption}`}</caption>
+      <Caption currency={currency} text={caption} showCurrency={showCurrency} />
       <thead>
         <tr>
           <th scope="col">{labelHeading}</th>
           <th scope="col">Invoices</th>
-          <th scope="col">Sales before tax</th>
-          <th scope="col">Tax charged</th>
+          <th scope="col">Sales</th>
+          <th scope="col">Tax</th>
           <th scope="col">Total</th>
         </tr>
       </thead>
@@ -186,10 +197,15 @@ export default function TaxSummaryModal({ profile, onClose, onUpgrade }) {
     }
   }
 
+  // Nothing shows until the invoices and the expenses have both settled, so
+  // the net at the top doesn't appear late and push the tables down.
+  const ready = summary && !spent.loading;
+  const multi = (summary?.currencies.length ?? 0) > 1;
+
   let statusText = "";
-  if (loading) statusText = "Loading your invoices...";
-  else if (summary?.invoiceCount === 0) statusText = `No sent or paid invoices dated in ${summary.period.label}.`;
-  else if (summary) statusText = `${summary.period.label}: ${summary.invoiceCount} invoice${summary.invoiceCount === 1 ? "" : "s"}.`;
+  if (loading || (summary && spent.loading)) statusText = "Loading your invoices...";
+  else if (summary?.invoiceCount === 0) statusText = "No invoices in this period.";
+  else if (summary) statusText = `${summary.invoiceCount} invoice${summary.invoiceCount === 1 ? "" : "s"}`;
 
   return (
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -203,8 +219,8 @@ export default function TaxSummaryModal({ profile, onClose, onUpgrade }) {
         <div className="modal-body">
           {!canUse ? (
             <div className="tax-summary-locked">
-              <p><Lock size={14} strokeWidth={2} aria-hidden="true" /> The GST/HST summary is part of Pro.</p>
-              <p>It adds up your sales and the tax you charged for any quarter or year, split by currency and tax rate, ready to save as a PDF or CSV. It also shows the GST/HST you paid on expenses and the net.</p>
+              <p><Lock size={14} strokeWidth={2} aria-hidden="true" /> Pro feature</p>
+              <p>Your GST/HST by quarter, as a PDF or CSV.</p>
               <button type="button" className="btn btn-primary" onClick={onUpgrade}>See plans</button>
             </div>
           ) : (
@@ -237,65 +253,62 @@ export default function TaxSummaryModal({ profile, onClose, onUpgrade }) {
                 </div>
               </div>
 
-              <p className="tax-summary-note">{TAX_SUMMARY_NOTE}</p>
-              <p className="tax-summary-hint">
-                {SCOPE_NOTE} Tax rates are worked out from each invoice&apos;s tax amount. If an invoice&apos;s tax included PST or QST, it is counted here too.
-              </p>
-
               {/* Short and polite, so a screen reader hears the new count
                   after a period change without the whole table read out. */}
               <p className="tax-summary-status-line" role="status">{statusText}</p>
 
               {failed && (
                 <>
-                  <p className="tax-summary-hint" role="alert">Could not load your invoices. Check your connection and try again.</p>
+                  <p className="tax-summary-hint" role="alert">Could not load your invoices.</p>
                   <button type="button" className="btn btn-ghost" style={{ justifySelf: "start" }} onClick={retry}>Try again</button>
                 </>
               )}
               {exportError && <p className="tax-summary-hint" role="alert">{exportError}</p>}
 
-              {summary?.currencies.map((group) => (
-                <div key={group.currency} className="tax-summary-currency">
-                  <h3>Amounts in {group.currency}</h3>
-                  <AmountsTable
-                    caption="by tax rate"
-                    currency={group.currency}
-                    labelHeading="Tax rate"
-                    rows={group.rates.map((r) => ({ label: r.label, totals: r }))}
-                    footer={{ label: "All rates", totals: group.totals }}
-                  />
-                  <AmountsTable
-                    caption="paid and unpaid"
-                    currency={group.currency}
-                    labelHeading="Status"
-                    rows={[
-                      { label: "Paid", totals: group.paid },
-                      { label: "Unpaid", totals: group.unpaid },
-                    ]}
-                  />
-                </div>
-              ))}
-
-              {/* GST/HST paid on expenses and the net, once invoices and
-                  expenses have both loaded. */}
-              {summary && spent.loading && <p className="tax-summary-hint">Loading your expenses...</p>}
-              {summary && spent.failed && (
+              {/* The answer first: what was charged, what was paid on
+                  expenses, and the difference. */}
+              {ready && spent.failed && (
                 <>
-                  <p className="tax-summary-hint">Could not load your expenses, so GST/HST paid on expenses is not included.</p>
+                  <p className="tax-summary-hint">Could not load your expenses.</p>
                   <button type="button" className="btn btn-ghost" style={{ justifySelf: "start" }} onClick={spent.retry}>Load expenses again</button>
                 </>
               )}
-              {summary?.gstHst?.length > 0 && (
+              {ready && summary.gstHst?.length > 0 && (
                 <div className="tax-summary-currency">
-                  <h3>GST/HST collected and paid</h3>
-                  <p className="tax-summary-hint">
-                    {NET_NOTE} {summary.expenseCount === 0
-                      ? `No expenses dated in ${summary.period.label}.`
-                      : `${summary.expenseCount} expense${summary.expenseCount === 1 ? "" : "s"} dated in ${summary.period.label}.`}
-                  </p>
-                  {summary.gstHst.map((row) => <NetTable key={row.currency} row={row} />)}
+                  <h3>Net GST/HST</h3>
+                  {summary.gstHst.map((row) => <NetTable key={row.currency} row={row} showCurrency={summary.gstHst.length > 1} />)}
                 </div>
               )}
+
+              {ready && summary.currencies.length > 0 && (
+                <div className="tax-summary-currency">
+                  <h3>Sales</h3>
+                  {summary.currencies.map((group) => (
+                    <div key={group.currency} className="tax-summary-currency">
+                      <AmountsTable
+                        caption="by tax rate"
+                        currency={group.currency}
+                        showCurrency={multi}
+                        labelHeading="Tax rate"
+                        rows={group.rates.map((r) => ({ label: r.label, totals: r }))}
+                        footer={{ label: "All rates", totals: group.totals }}
+                      />
+                      <AmountsTable
+                        caption="paid and unpaid"
+                        currency={group.currency}
+                        showCurrency={multi}
+                        labelHeading="Status"
+                        rows={[
+                          { label: "Paid", totals: group.paid },
+                          { label: "Unpaid", totals: group.unpaid },
+                        ]}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {ready && <p className="tax-summary-hint">Check with your accountant before filing.</p>}
             </>
           )}
         </div>

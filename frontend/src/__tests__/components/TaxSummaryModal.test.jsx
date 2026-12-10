@@ -98,7 +98,7 @@ describe("TaxSummaryModal: totals", () => {
     renderModal();
     expect(screen.getByLabelText("Period")).toHaveValue("4");
     expect(screen.getByLabelText("Year")).toHaveValue("2026");
-    expect(await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.")).toBeInTheDocument();
+    expect(await screen.findByText("3 invoices")).toBeInTheDocument();
     expect(fetchInvoicesForYear).toHaveBeenCalledTimes(1);
     expect(fetchInvoicesForYear).toHaveBeenCalledWith(2026);
   });
@@ -120,43 +120,49 @@ describe("TaxSummaryModal: totals", () => {
     expect(rowCells(cadStatus, "Unpaid")).toEqual(["1", "$500.00", "$65.00", "$565.00"]);
   });
 
-  it("leaves drafts and quotes out, and says so", async () => {
+  it("leaves drafts and quotes out", async () => {
     renderModal();
-    await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.");
+    await screen.findByText("3 invoices");
     expect(screen.queryByText("$9,000.00")).toBeNull();
     expect(screen.queryByText("$4,000.00")).toBeNull();
-    expect(screen.getByText(/Drafts, quotes, voided and deleted invoices are left out/)).toBeInTheDocument();
   });
 
-  it("shows the note to check with an accountant or the CRA", () => {
+  it("shows a one-line note to check with an accountant", async () => {
     renderModal();
-    expect(screen.getByText("For your records. Check these amounts with your accountant or the CRA before filing.")).toBeInTheDocument();
+    expect(await screen.findByText("Check with your accountant before filing.")).toBeInTheDocument();
+  });
+
+  it("puts the net GST/HST before the sales tables", async () => {
+    renderModal();
+    const net = await screen.findByRole("table", { name: "CAD collected and paid" });
+    const sales = screen.getByRole("table", { name: "CAD by tax rate" });
+    expect(net.compareDocumentPosition(sales) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
 describe("TaxSummaryModal: period", () => {
   it("switches quarter using the year already loaded", async () => {
     renderModal();
-    await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.");
+    await screen.findByText("3 invoices");
     fireEvent.change(screen.getByLabelText("Period"), { target: { value: "1" } });
-    expect(await screen.findByText("Q1 2026 (Jan to Mar): 1 invoice.")).toBeInTheDocument();
+    expect(await screen.findByText("1 invoice")).toBeInTheDocument();
     expect(rowCells(screen.getByRole("table", { name: "CAD by tax rate" }), "5%")).toEqual(["1", "$200.00", "$10.00", "$210.00"]);
     expect(fetchInvoicesForYear).toHaveBeenCalledTimes(1);
   });
 
   it("loads a different year, and can show the full year", async () => {
     renderModal();
-    await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.");
+    await screen.findByText("3 invoices");
     fireEvent.change(screen.getByLabelText("Year"), { target: { value: "2025" } });
     fireEvent.change(screen.getByLabelText("Period"), { target: { value: "year" } });
-    expect(await screen.findByText("Full year 2025: 1 invoice.")).toBeInTheDocument();
+    expect(await screen.findByText("1 invoice")).toBeInTheDocument();
     expect(fetchInvoicesForYear).toHaveBeenLastCalledWith(2025);
   });
 
   it("says when a period has nothing to report", async () => {
     renderModal();
     fireEvent.change(screen.getByLabelText("Period"), { target: { value: "2" } });
-    expect(await screen.findByText("No sent or paid invoices dated in Q2 2026 (Apr to Jun).")).toBeInTheDocument();
+    expect(await screen.findByText("No invoices in this period.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -167,7 +173,7 @@ describe("TaxSummaryModal: period", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load your invoices");
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.")).toBeInTheDocument();
+    expect(await screen.findByText("3 invoices")).toBeInTheDocument();
     expect(fetchInvoicesForYear).toHaveBeenCalledTimes(2);
   });
 });
@@ -177,13 +183,13 @@ describe("TaxSummaryModal: downloads", () => {
     renderModal();
     expect(screen.getByRole("button", { name: "Download CSV" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeDisabled();
-    await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.");
+    await screen.findByText("3 invoices");
     expect(screen.getByRole("button", { name: "Download CSV" })).toBeEnabled();
   });
 
   it("downloads the CSV for the period on screen", async () => {
     renderModal();
-    await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.");
+    await screen.findByText("3 invoices");
     fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
     const [summary] = vi.mocked(downloadTaxSummaryCsv).mock.calls[0];
     expect(summary.period.label).toBe("Q4 2026 (Oct to Dec)");
@@ -192,7 +198,7 @@ describe("TaxSummaryModal: downloads", () => {
 
   it("downloads the PDF with the business name on it", async () => {
     renderModal();
-    await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.");
+    await screen.findByText("3 invoices");
     fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
     expect(downloadTaxSummaryPdf).toHaveBeenCalledWith(
       expect.objectContaining({ invoiceCount: 3 }),
@@ -203,7 +209,7 @@ describe("TaxSummaryModal: downloads", () => {
   it("says so if the file could not be made", async () => {
     vi.mocked(downloadTaxSummaryPdf).mockImplementationOnce(() => { throw new Error("boom"); });
     renderModal();
-    await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.");
+    await screen.findByText("3 invoices");
     fireEvent.click(screen.getByRole("button", { name: "Download PDF" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Could not create the file. Try again.");
   });
@@ -212,7 +218,7 @@ describe("TaxSummaryModal: downloads", () => {
 describe("TaxSummaryModal: locked for free users", () => {
   it("shows the upgrade panel instead of the report, and fetches nothing", () => {
     renderModal({ profile: { tier: "free" } });
-    expect(screen.getByText("The GST/HST summary is part of Pro.")).toBeInTheDocument();
+    expect(screen.getByText("Pro feature")).toBeInTheDocument();
     expect(screen.queryByLabelText("Period")).toBeNull();
     expect(screen.queryByRole("button", { name: /download/i })).toBeNull();
     expect(fetchInvoicesForYear).not.toHaveBeenCalled();
@@ -226,12 +232,12 @@ describe("TaxSummaryModal: locked for free users", () => {
 
   it("treats a missing profile as free", () => {
     renderModal({ profile: null });
-    expect(screen.getByText("The GST/HST summary is part of Pro.")).toBeInTheDocument();
+    expect(screen.getByText("Pro feature")).toBeInTheDocument();
   });
 
   it("is unlocked for Voice AI users too", async () => {
     renderModal({ profile: { tier: "voice" } });
-    expect(await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.")).toBeInTheDocument();
+    expect(await screen.findByText("3 invoices")).toBeInTheDocument();
   });
 });
 
@@ -260,7 +266,7 @@ describe("TaxSummaryModal: keyboard and screen readers", () => {
   it("closes on Escape", async () => {
     const user = userEvent.setup();
     const { onClose } = renderModal();
-    await screen.findByText("Q4 2026 (Oct to Dec): 3 invoices.");
+    await screen.findByText("3 invoices");
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -294,21 +300,19 @@ describe("TaxSummaryModal: GST/HST paid on expenses", () => {
     vi.mocked(fetchExpensesForYear).mockResolvedValue(EXPENSES_2026);
     renderModal();
     const cad = await screen.findByRole("table", { name: "CAD collected and paid" });
-    expect(rowCells(cad, "Tax charged on invoices")).toEqual(["2", "$195.00"]);
-    expect(rowCells(cad, "GST/HST paid on expenses")).toEqual(["2", "$15.50"]);
-    expect(rowCells(cad, "Net GST/HST (collected minus paid)")).toEqual(["", "$179.50"]);
+    expect(rowCells(cad, "Charged on invoices")).toEqual(["2", "$195.00"]);
+    expect(rowCells(cad, "Paid on expenses")).toEqual(["2", "$15.50"]);
+    expect(rowCells(cad, "Net")).toEqual(["", "$179.50"]);
     // USD had an invoice with no tax and no expenses.
     const usd = screen.getByRole("table", { name: "USD collected and paid" });
-    expect(rowCells(usd, "Net GST/HST (collected minus paid)")).toEqual(["", "$0.00"]);
-    expect(screen.getByText(/2 expenses dated in Q4 2026/)).toBeInTheDocument();
+    expect(rowCells(usd, "Net")).toEqual(["", "$0.00"]);
   });
 
   it("with no expenses, paid is zero and the net is the tax charged", async () => {
     renderModal();
     const cad = await screen.findByRole("table", { name: "CAD collected and paid" });
-    expect(rowCells(cad, "GST/HST paid on expenses")).toEqual(["0", "$0.00"]);
-    expect(rowCells(cad, "Net GST/HST (collected minus paid)")).toEqual(["", "$195.00"]);
-    expect(screen.getByText(/No expenses dated in Q4 2026/)).toBeInTheDocument();
+    expect(rowCells(cad, "Paid on expenses")).toEqual(["0", "$0.00"]);
+    expect(rowCells(cad, "Net")).toEqual(["", "$195.00"]);
   });
 
   it("shows a negative net when more GST/HST was paid than charged", async () => {
@@ -318,7 +322,7 @@ describe("TaxSummaryModal: GST/HST paid on expenses", () => {
     renderModal();
     fireEvent.change(screen.getByLabelText("Period"), { target: { value: "2" } });
     const cad = await screen.findByRole("table", { name: "CAD collected and paid" });
-    expect(rowCells(cad, "Net GST/HST (collected minus paid)")).toEqual(["", "-$130.00"]);
+    expect(rowCells(cad, "Net")).toEqual(["", "-$130.00"]);
   });
 
   it("still shows the invoice report when expenses can't load, and says so", async () => {

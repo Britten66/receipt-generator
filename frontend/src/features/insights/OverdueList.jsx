@@ -29,11 +29,10 @@ import { saveProfile } from "../../api/profile";
 import { useSendInvoice } from "../invoices/useSendInvoice";
 import { OverdueRow } from "./InsightsParts";
 
-// Same words as the switch in ProfileModal. Must match the schedule in
-// supabase/functions/_shared/reminders.ts (3 days, weekly, 3 reminders);
-// a test checks it against those constants.
-const AUTO_REMINDER_SCHEDULE =
-  "Sent 3 days after the due date, then once a week, up to 3 reminders. Only for invoices you emailed from InvoicePrepper, and they stop when you mark the invoice paid.";
+// A short form of the schedule ProfileModal spells out in full. Must match
+// supabase/functions/_shared/reminders.ts (3 days late, then weekly, up to
+// 3 reminders); a test checks it against those constants.
+const AUTO_REMINDER_SCHEDULE = "Emails your client 3 days late, then weekly, up to 3 times.";
 
 // Enough to act on without a wall of rows; the rest are one tap away.
 const ROWS_SHOWN = 8;
@@ -45,7 +44,7 @@ function AutoRemindersOffer({ profile, onProfileChange }) {
   if (state === "done") {
     return (
       <p className="insights-auto-done" role="status">
-        Automatic reminders are on. You can turn them off in your profile.
+        Auto reminders on. Turn off in Profile.
       </p>
     );
   }
@@ -72,20 +71,21 @@ function AutoRemindersOffer({ profile, onProfileChange }) {
   return (
     <div className="insights-auto">
       <div>
-        <p className="insights-auto-title">Automatic reminders are off.</p>
+        <p className="insights-auto-title">Auto reminders are off</p>
         <p className="insights-hint" id={descriptionId}>{AUTO_REMINDER_SCHEDULE}</p>
       </div>
       <button
         type="button"
         className="btn btn-ghost insights-auto-btn"
+        aria-label={state === "saving" ? undefined : "Turn on auto reminders"}
         aria-describedby={descriptionId}
         disabled={state === "saving"}
         onClick={turnOn}
       >
-        {state === "saving" ? "Turning on..." : "Turn on automatic reminders"}
+        {state === "saving" ? "Turning on..." : "Turn on"}
       </button>
       {state === "failed" && (
-        <p className="insights-error" role="alert">Couldn&apos;t save that change. Please try again.</p>
+        <p className="insights-error" role="alert">Couldn&apos;t save. Try again.</p>
       )}
     </div>
   );
@@ -194,7 +194,7 @@ export default function OverdueList({ items, multiCurrency, profile, onProfileCh
   return (
     <>
       {items.length === 0 ? (
-        <p className="insights-hint">Nothing is overdue right now.</p>
+        <p className="insights-hint">Nothing overdue.</p>
       ) : (
         <ul className="insights-overdue" ref={listRef}>
           {shown.map((item) => {
