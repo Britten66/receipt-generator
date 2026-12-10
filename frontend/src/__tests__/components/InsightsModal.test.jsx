@@ -150,12 +150,12 @@ describe("Insights: Pro dashboard", () => {
   it("shows the headline numbers for this month, outstanding, overdue and the year", () => {
     renderModal();
     expect(within(stat("Income this month")).getByText("$1,200.00", { selector: ".sr-only" })).toBeInTheDocument();
-    expect(within(stat("Income this month")).getByText("December, before tax")).toBeInTheDocument();
+    expect(within(stat("Income this month")).getByText("December")).toBeInTheDocument();
     // Quotes are left out: the sent quote's $9,000 is not owed.
     expect(within(stat("Outstanding")).getByText("$1,895.00", { selector: ".sr-only" })).toBeInTheDocument();
-    expect(within(stat("Outstanding")).getByText("3 invoices, inc. tax")).toBeInTheDocument();
+    expect(within(stat("Outstanding")).getByText("3 invoices")).toBeInTheDocument();
     expect(within(stat("Overdue")).getByText("$1,695.00", { selector: ".sr-only" })).toBeInTheDocument();
-    expect(within(stat("Overdue")).getByText("2 invoices, inc. tax")).toBeInTheDocument();
+    expect(within(stat("Overdue")).getByText("2 invoices")).toBeInTheDocument();
     expect(within(stat("Income this year")).getByText("$2,000.00", { selector: ".sr-only" })).toBeInTheDocument();
   });
 
@@ -169,7 +169,7 @@ describe("Insights: Pro dashboard", () => {
 
   it("lists overdue invoices latest first, with amount and days late", () => {
     renderModal();
-    const section = screen.getByRole("region", { name: "Overdue invoices" });
+    const section = screen.getByRole("region", { name: "Overdue" });
     const rows = within(section).getAllByRole("listitem");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Sample Client Co.");
@@ -184,12 +184,12 @@ describe("Insights: Pro dashboard", () => {
 
   it("says when nothing is overdue", () => {
     renderModal({ receipts: RECEIPTS.filter((r) => r.id === "r1" || r.id === "r5") });
-    expect(screen.getByText("Nothing is overdue right now.")).toBeInTheDocument();
+    expect(screen.getByText("Nothing overdue.")).toBeInTheDocument();
   });
 
-  it("says what the chart counts", () => {
+  it("says what the chart covers in a few words", () => {
     renderModal();
-    expect(screen.getByText("Paid invoices by invoice date, before tax, last 12 months.")).toBeInTheDocument();
+    expect(screen.getByText("Last 12 months")).toBeInTheDocument();
   });
 });
 
@@ -251,7 +251,7 @@ describe("Insights: chart", () => {
 
   it("shows a note instead of an empty chart when nothing was paid", () => {
     renderModal({ receipts: [JORDAN] });
-    expect(screen.getByText("No paid invoices in the last 12 months yet.")).toBeInTheDocument();
+    expect(screen.getByText("No paid invoices yet.")).toBeInTheDocument();
     expect(Chart.instances).toHaveLength(0);
   });
 });
@@ -267,8 +267,7 @@ describe("Insights: expenses and profit", () => {
     vi.mocked(listExpenses).mockResolvedValue(EXPENSES);
     renderModal();
     expect(listExpenses).toHaveBeenCalledWith({ from: "2026-01-01", to: "2027-01-01" });
-    expect(await screen.findByRole("heading", { name: "Income and expenses by month" })).toBeInTheDocument();
-    expect(screen.getByText(/Expenses are what you paid, less GST\/HST\. Profit is income minus expenses\./)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Income and expenses" })).toBeInTheDocument();
 
     const { config } = Chart.instances[Chart.instances.length - 1];
     expect(config.data.datasets.map((d) => d.label)).toEqual(["Income", "Expenses", "Profit"]);
@@ -296,13 +295,13 @@ describe("Insights: expenses and profit", () => {
     await act(async () => {});
     expect(screen.getByRole("heading", { name: "Income by month" })).toBeInTheDocument();
     expect(Chart.instances[Chart.instances.length - 1].config.data.datasets).toHaveLength(1);
-    expect(screen.queryByText(/Expenses could not be loaded/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Expenses didn.t load/)).not.toBeInTheDocument();
   });
 
   it("says so when expenses fail to load, and keeps the income chart", async () => {
     vi.mocked(listExpenses).mockRejectedValue(Object.assign(new Error("offline"), { reason: "failed" }));
     renderModal();
-    expect(await screen.findByText("Expenses could not be loaded, so the chart shows income only.")).toBeInTheDocument();
+    expect(await screen.findByText("Expenses didn't load. Showing income only.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Income by month" })).toBeInTheDocument();
   });
 
@@ -311,7 +310,7 @@ describe("Insights: expenses and profit", () => {
     renderModal();
     await waitFor(() => expect(listExpenses).toHaveBeenCalled());
     await act(async () => {});
-    expect(screen.queryByText(/Expenses could not be loaded/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Expenses didn.t load/)).not.toBeInTheDocument();
   });
 
   it("does not load expenses for free users, a new account or while loading", () => {
@@ -404,11 +403,11 @@ describe("Insights: automatic reminders offer", () => {
 
   it("explains the schedule, matching the server's rules", () => {
     renderModal({ profile: OFF });
-    expect(screen.getByText("Automatic reminders are off.")).toBeInTheDocument();
-    const button = screen.getByRole("button", { name: "Turn on automatic reminders" });
+    expect(screen.getByText("Auto reminders are off")).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: "Turn on auto reminders" });
     expect(REMINDER_INTERVAL_DAYS).toBe(7);
     expect(button).toHaveAccessibleDescription(
-      `Sent ${FIRST_REMINDER_AFTER_DAYS} days after the due date, then once a week, up to ${MAX_AUTO_REMINDERS} reminders. Only for invoices you emailed from InvoicePrepper, and they stop when you mark the invoice paid.`
+      `Emails your client ${FIRST_REMINDER_AFTER_DAYS} days late, then weekly, up to ${MAX_AUTO_REMINDERS} times.`
     );
   });
 
@@ -416,38 +415,38 @@ describe("Insights: automatic reminders offer", () => {
     const user = userEvent.setup();
     vi.mocked(saveProfile).mockResolvedValue({ user_id: "u1", auto_reminders_enabled: true });
     const { props } = renderModal({ profile: OFF });
-    await user.click(screen.getByRole("button", { name: "Turn on automatic reminders" }));
+    await user.click(screen.getByRole("button", { name: "Turn on auto reminders" }));
     expect(saveProfile).toHaveBeenCalledTimes(1);
     expect(saveProfile).toHaveBeenCalledWith({ auto_reminders_enabled: true });
     expect(props.onProfileChange).toHaveBeenCalledTimes(1);
     const update = props.onProfileChange.mock.calls[0][0];
     expect(update(OFF)).toEqual({ ...OFF, auto_reminders_enabled: true });
-    expect(await screen.findByRole("status")).toHaveTextContent("Automatic reminders are on. You can turn them off in your profile.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Auto reminders on. Turn off in Profile.");
   });
 
   it("puts the setting back and says so when the save fails", async () => {
     const user = userEvent.setup();
     vi.mocked(saveProfile).mockResolvedValue({ error: "Nope" });
     const { props } = renderModal({ profile: OFF });
-    await user.click(screen.getByRole("button", { name: "Turn on automatic reminders" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save that change. Please try again.");
+    await user.click(screen.getByRole("button", { name: "Turn on auto reminders" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save. Try again.");
     expect(props.onProfileChange).toHaveBeenCalledTimes(2);
     const undo = props.onProfileChange.mock.calls[1][0];
     expect(undo({ ...OFF, auto_reminders_enabled: true })).toEqual(OFF);
-    expect(screen.getByRole("button", { name: "Turn on automatic reminders" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Turn on auto reminders" })).toBeEnabled();
   });
 
   it("treats a network error as a failed save", async () => {
     const user = userEvent.setup();
     vi.mocked(saveProfile).mockRejectedValue(new Error("offline"));
     renderModal({ profile: OFF });
-    await user.click(screen.getByRole("button", { name: "Turn on automatic reminders" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save that change.");
+    await user.click(screen.getByRole("button", { name: "Turn on auto reminders" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save.");
   });
 
   it("is not offered when automatic reminders are already on", () => {
     renderModal({ profile: PRO });
-    expect(screen.queryByRole("button", { name: "Turn on automatic reminders" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Turn on auto reminders" })).not.toBeInTheDocument();
   });
 });
 
@@ -455,7 +454,7 @@ describe("Insights: empty, loading and currencies", () => {
   it("shows one sentence and New Invoice for a brand-new account", async () => {
     const user = userEvent.setup();
     const { props } = renderModal({ receipts: [] });
-    expect(screen.getByText("Your income and trends will show up here once you send your first invoice.")).toBeInTheDocument();
+    expect(screen.getByText("No invoices yet.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "New Invoice" }));
     expect(props.onNewInvoice).toHaveBeenCalledTimes(1);
     expect(Chart.instances).toHaveLength(0);
@@ -482,7 +481,7 @@ describe("Insights: empty, loading and currencies", () => {
     expect(within(stat("Income this month")).getByText("$500.00", { selector: ".sr-only" })).toBeInTheDocument();
     expect(within(stat("Outstanding")).getByText("$0.00", { selector: ".sr-only" })).toBeInTheDocument();
     // The overdue list still shows CAD invoices, labelled with their code.
-    expect(screen.getByRole("region", { name: "Overdue invoices" })).toHaveTextContent("$1,130.00 CAD");
+    expect(screen.getByRole("region", { name: "Overdue" })).toHaveTextContent("$1,130.00 CAD");
   });
 
   it("shows no picker for a single currency", () => {
@@ -497,7 +496,7 @@ describe("Insights: free users see an Example", () => {
 
   it("labels the preview as an example and shows only sample numbers", () => {
     renderModal({ profile: FREE, receipts: SECRET });
-    expect(screen.getByText("These are sample numbers, not your data.", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("Sample numbers. See your own with Pro.")).toBeInTheDocument();
     expect(screen.getAllByText("Example", { selector: ".insights-example-tag" }).length).toBeGreaterThanOrEqual(4);
     expect(screen.queryByText(/Secret Client/)).not.toBeInTheDocument();
     expect(screen.getByText("Sample Dental Clinic is 38% of your income this year.")).toBeInTheDocument();
@@ -507,7 +506,7 @@ describe("Insights: free users see an Example", () => {
   it("has no working reminder controls and loads nothing", () => {
     renderModal({ profile: FREE, receipts: SECRET });
     expect(screen.queryByRole("button", { name: /Send reminder/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Turn on automatic reminders" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Turn on auto reminders" })).not.toBeInTheDocument();
     expect(fetchReceiptById).not.toHaveBeenCalled();
     expect(saveProfile).not.toHaveBeenCalled();
   });

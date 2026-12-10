@@ -46,9 +46,9 @@ const FIELD_ORDER = ["date", "vendor", "category", "description", "subtotal", "g
 
 const SCAN_MESSAGES = {
   reading: "Reading your receipt...",
-  done: "Filled in from the photo. Check every field before you save.",
-  empty: "We couldn't find the amounts on this receipt. Type the details below. The photo is still attached.",
-  failed: "We couldn't read this receipt. Type the details below.",
+  done: "Filled in. Check before saving.",
+  empty: "Couldn't find the amounts. Type them in.",
+  failed: "Couldn't read it. Type the details in.",
 };
 
 function ReadOnlyDetails({ expense }) {
@@ -281,7 +281,7 @@ export default function ExpenseFormModal({
         <div className="modal-body">
           {readOnly ? (
             <>
-              <p className="expenses-hint">Editing expenses is part of Pro. You can still view this one, open its photo, or delete it.</p>
+              <p className="expenses-hint">Editing is a Pro feature.</p>
               <ReadOnlyDetails expense={expense} />
               {expense.receipt_path && (
                 <button type="button" className="btn btn-ghost" style={{ justifySelf: "start" }} onClick={() => onViewPhoto?.(expense)}>
@@ -313,8 +313,8 @@ export default function ExpenseFormModal({
                     <input ref={photoInput} type="file" accept="image/*" hidden onChange={onPhotoPicked} />
                   </div>
                 </div>
-                {!hasPhoto && <p className="expenses-hint">Optional. Photos are shrunk on your device and stored privately.</p>}
-                {removePhoto && <p className="expenses-hint">The photo will be deleted when you save.</p>}
+                {!hasPhoto && <p className="expenses-hint">Optional. Stored privately.</p>}
+                {removePhoto && <p className="expenses-hint">Removed when you save.</p>}
                 {photoError && <p className="expense-field-error" role="alert">{photoError}</p>}
               </div>
 
@@ -360,7 +360,7 @@ export default function ExpenseFormModal({
               </div>
               {mismatch !== null && (
                 <p className="expenses-hint">
-                  Subtotal and taxes add up to {money(mismatch, form.currency)}, not the total. That can be right if the total includes a tip or a deposit.
+                  Adds up to {money(mismatch, form.currency)}, not the total. Fine if there&apos;s a tip.
                 </p>
               )}
 

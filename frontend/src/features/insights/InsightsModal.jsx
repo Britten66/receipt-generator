@@ -81,12 +81,13 @@ function useExpenseTotals({ from, to, enabled }) {
   return { totals: settled?.totals ?? null, failed: !!settled?.failed };
 }
 
+// Labels stay to a word or two: the figure is what people came for.
 function headlineStats({ thisMonthLabel, yearLabel, thisMonthCents, yearCents, outstanding, overdue, currency }) {
   return [
-    { id: "month", label: "Income this month", cents: thisMonthCents, currency, sub: `${thisMonthLabel}, before tax` },
-    { id: "outstanding", label: "Outstanding", cents: outstanding.cents, currency, sub: `${countText(outstanding.count, "invoice", "invoices")}, inc. tax` },
-    { id: "overdue", label: "Overdue", cents: overdue.cents, currency, sub: `${countText(overdue.count, "invoice", "invoices")}, inc. tax` },
-    { id: "year", label: "Income this year", cents: yearCents, currency, sub: `${yearLabel}, before tax` },
+    { id: "month", label: "Income this month", cents: thisMonthCents, currency, sub: thisMonthLabel },
+    { id: "outstanding", label: "Outstanding", cents: outstanding.cents, currency, sub: countText(outstanding.count, "invoice", "invoices") },
+    { id: "overdue", label: "Overdue", cents: overdue.cents, currency, sub: countText(overdue.count, "invoice", "invoices") },
+    { id: "year", label: "Income this year", cents: yearCents, currency, sub: yearLabel },
   ];
 }
 
@@ -114,7 +115,7 @@ function Dashboard({ receipts, loading, profile, onNewInvoice, onProfileChange, 
   if (!data.hasActivity) {
     return (
       <div className="insights-empty">
-        <p>Your income and trends will show up here once you send your first invoice.</p>
+        <p>No invoices yet.</p>
         <button type="button" className="btn btn-primary" onClick={onNewInvoice}>New Invoice</button>
       </div>
     );
@@ -127,7 +128,7 @@ function Dashboard({ receipts, loading, profile, onNewInvoice, onProfileChange, 
   });
   const anyIncome = data.months.some((m) => m.incomeCents > 0);
   const showExpenses = chart.hasExpenses;
-  const inCurrency = data.multiCurrency ? `, in ${currency}` : "";
+  const inCurrency = data.multiCurrency ? `, ${currency}` : "";
 
   return (
     <>
@@ -137,18 +138,16 @@ function Dashboard({ receipts, loading, profile, onNewInvoice, onProfileChange, 
           <select id={ids.currency} className="field" value={currency} onChange={(e) => setPicked(e.target.value)}>
             {options.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <p className="insights-hint">Amounts are never added across currencies. The overdue list shows every currency.</p>
         </div>
       )}
 
       <StatRow stats={stats} />
 
       <section className="insights-section" aria-labelledby={ids.chart}>
-        <SectionHeading id={ids.chart}>{showExpenses ? "Income and expenses by month" : "Income by month"}</SectionHeading>
-        <p className="insights-hint">
-          Paid invoices by invoice date, before tax, last 12 months{inCurrency}.
-          {showExpenses && " Expenses are what you paid, less GST/HST. Profit is income minus expenses."}
-        </p>
+        <SectionHeading id={ids.chart}>{showExpenses ? "Income and expenses" : "Income by month"}</SectionHeading>
+        {/* A couple of words only. The finer points (paid invoices, before
+            tax) are in the chart's table caption for screen readers. */}
+        <p className="insights-hint">Last 12 months{inCurrency}</p>
         {anyIncome || showExpenses ? (
           <IncomeChart
             months={chart.months}
@@ -159,10 +158,10 @@ function Dashboard({ receipts, loading, profile, onNewInvoice, onProfileChange, 
               : `Income by month, before tax, in ${currency}`}
           />
         ) : (
-          <p className="insights-hint">No paid invoices in the last 12 months yet.</p>
+          <p className="insights-hint">No paid invoices yet.</p>
         )}
         {expenses.failed && (
-          <p className="insights-hint">Expenses could not be loaded, so the chart shows income only.</p>
+          <p className="insights-hint">Expenses didn&apos;t load. Showing income only.</p>
         )}
       </section>
 
@@ -173,7 +172,7 @@ function Dashboard({ receipts, loading, profile, onNewInvoice, onProfileChange, 
         </section>
 
         <section className="insights-section" aria-labelledby={ids.overdue}>
-          <SectionHeading id={ids.overdue}>Overdue invoices</SectionHeading>
+          <SectionHeading id={ids.overdue}>Overdue</SectionHeading>
           <OverdueList
             items={data.overdueList}
             multiCurrency={data.multiCurrency}
@@ -186,7 +185,7 @@ function Dashboard({ receipts, loading, profile, onNewInvoice, onProfileChange, 
       </div>
 
       {receipts.length >= LIST_CAP && (
-        <p className="insights-hint">Based on your {LIST_CAP.toLocaleString("en-CA")} most recent invoices and quotes.</p>
+        <p className="insights-hint">Latest {LIST_CAP.toLocaleString("en-CA")} invoices only.</p>
       )}
     </>
   );
@@ -204,7 +203,7 @@ function Example({ onUpgrade }) {
     <>
       <div className="insights-example-banner">
         <span className="insights-example-tag">Example</span>
-        <p>These are sample numbers, not your data. With Pro, Insights shows your own income, overdue invoices and trends, and lets you send reminders from one place.</p>
+        <p>Sample numbers. See your own with Pro.</p>
         <button type="button" className="btn btn-primary" onClick={() => onUpgrade?.("insights")}>See plans</button>
       </div>
 
@@ -222,7 +221,7 @@ function Example({ onUpgrade }) {
             <InsightCards insights={SAMPLE_INSIGHTS} />
           </section>
           <section className="insights-section" aria-labelledby={ids.overdue}>
-            <SectionHeading id={ids.overdue} example>Overdue invoices</SectionHeading>
+            <SectionHeading id={ids.overdue} example>Overdue</SectionHeading>
             <ul className="insights-overdue">
               {SAMPLE_OVERDUE.map((item) => <OverdueRow key={item.id} item={item} multiCurrency={false} />)}
             </ul>
