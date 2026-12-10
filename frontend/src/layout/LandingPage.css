@@ -1816,6 +1816,14 @@ li.lv2-plan-feature-voice { color: #096570; }
   width: 100%;
   height: 100%;
   object-fit: contain;
+  /* Trim the clip to the phone's own outline. The clip's background never
+     matches the page grey exactly (each browser decodes video colour a little
+     differently, Safari most of all), so it showed as a box around the phone.
+     Both clips draw the phone in the same place in their 600x1080 frame:
+     x 57 to 541, y 40 to 1039, corners about 84px round. The inset sits half
+     a pixel inside that edge so no background shows; the radius is 84/600
+     across and 84/1080 down. Also clips the poster, so the still matches. */
+  clip-path: inset(3.8% 9.7% 3.8% 9.6% round 14% / 7.8%);
 }
 /* The icon sits on the page grey, so it uses the page's text colour. */
 .lv2-phone-toggle {
