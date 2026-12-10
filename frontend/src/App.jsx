@@ -18,6 +18,7 @@ import posthog             from "posthog-js";
 import { startCheckout, notifyInterest } from "./api/billing";
 import { defaultBillingCurrency } from "./lib/billingCurrency";
 import { fetchProfile } from "./api/profile";
+import { listSchedules } from "./api/invoiceSchedules";
 import { trackTrialStarted } from "./api/trial";
 import { exportInvoicesCSV } from "./services/csvExport";
 import { applyPalette, clearPalette, PALETTE_KEYS, readPaletteFromStorage } from "./lib/themes";
@@ -110,7 +111,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
     editingReceipt,
     loadReceipts,
     handleSaveReceipt, handleDismissForm, handleStatusChange, handleDelete, handleConvertQuote,
-    selectFull, openNewReceipt, openEditReceipt, newDocumentType,
+    selectFull, openNewReceipt, openEditReceipt, newDocumentType, newPrefill,
     counts, revenue, outstanding, filtered, invoiceCount,
     isFreeTier, atFreeLimit, monthlyInvoiceCount, isGrandfathered,
   } = useInvoices({
@@ -243,6 +244,47 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
       document.body.style.overflow   = "";
     };
   }, [showForm, showProfileModal, showHelp, showBilling, legal, upgradeLegal, showUpgradeConfirm, showWelcome, showUpgradeThanks, showPlansModal, showAuthModal, pdfPreviewUrl, showConsent]);
+
+  // "Remind me to invoice": a tapped notification or the reminder email lands
+  // on /?invoiceFor=<schedule id>. Open a new invoice with that client filled
+  // in. Nothing is saved or sent until the person does it themselves. Kept in
+  // a ref so both effects below always call the latest openNewReceipt.
+  const openInvoiceForRef = useRef(null);
+  openInvoiceForRef.current = async (scheduleId) => {
+    try {
+      const match = (await listSchedules()).find((s) => s.id === scheduleId);
+      openNewReceipt("invoice", match ? { customer_name: match.client_name } : null);
+    } catch {
+      openNewReceipt("invoice");
+    }
+  };
+
+  // Arriving from a link (the app was closed, or the email button).
+  useEffect(() => {
+    if (!session) return;
+    const params = new URLSearchParams(window.location.search);
+    const scheduleId = params.get("invoiceFor");
+    if (!scheduleId) return;
+    params.delete("invoiceFor");
+    const rest = params.toString();
+    window.history.replaceState({}, "", window.location.pathname + (rest ? `?${rest}` : ""));
+    openInvoiceForRef.current(scheduleId);
+  }, [session]);
+
+  // Tapped while the app was already open: the service worker (public/push-sw.js)
+  // focuses this window and posts the link instead of opening a new one.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (event) => {
+      if (event.data?.type !== "open-url") return;
+      try {
+        const scheduleId = new URL(event.data.url).searchParams.get("invoiceFor");
+        if (scheduleId && session) openInvoiceForRef.current(scheduleId);
+      } catch { /* not a URL: ignore */ }
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [session]);
 
   // Post-checkout upgrade poll
   useEffect(() => {
@@ -527,6 +569,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
         <ReceiptForm
           initialData={editingReceipt}
           documentType={newDocumentType}
+          prefill={newPrefill}
           profile={profile}
           userEmail={userEmail}
           onLogoUpdate={(url) => setProfile((p) => ({ ...p, logo_url: url }))}
@@ -566,6 +609,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
           onClose={() => setShowProfileModal(false)}
           onUpgradeClick={(source) => { setShowProfileModal(false); promptUpgrade(source); }}
           onExport={handleExport}
+          clientNames={receipts.map((r) => r.customer_name)}
         />
       )}
 

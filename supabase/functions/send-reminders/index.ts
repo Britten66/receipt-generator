@@ -14,8 +14,11 @@ import {
 import type { ReminderInvoice, ReminderOwner, TrialNoticeProfile } from "../_shared/reminders.ts";
 import { CARD_TRIAL_DAYS, cardTrialReminderWindowEnd, isCardTrialReminderDue } from "../_shared/proTrial.ts";
 import type { CardTrialReminderProfile } from "../_shared/proTrial.ts";
-import { buildCardTrialReminderEmail, buildReminderEmail, buildTrialEndingEmail } from "./templates.ts";
+import { buildCardTrialReminderEmail, buildReminderEmail, buildScheduleReminderEmail, buildTrialEndingEmail } from "./templates.ts";
 import type { BillingInterval } from "./templates.ts";
+import { localDate, noticeDue, noticeMessage } from "../_shared/invoiceSchedule.ts";
+import type { InvoiceSchedule } from "../_shared/invoiceSchedule.ts";
+import { sendPush, vapidFromEnv } from "../_shared/webPush.ts";
 
 /*
   send-reminders: the daily job behind automatic invoice reminders, the
@@ -37,6 +40,11 @@ import type { BillingInterval } from "./templates.ts";
     3. Overdue invoice reminders, owner by owner. The daily email limit and the
        sender details (name, reply-to, branding) belong to the owner, so each
        owner's settings are loaded once.
+    4. "Remind me to invoice" schedules (migration 028): a phone notification
+       to the person themselves, a few days before and on their chosen day of
+       the month, or an email when no phone takes it. It only reminds: the
+       person makes and sends the invoice. The schedule remembers the dates
+       already sent, so each notice goes out once.
   If the run runs out of time, reminders are what waits for tomorrow.
 
   CASL:
@@ -158,8 +166,13 @@ Deno.serve(async (req) => {
     return { ...newSummary(), stopped_early: "crashed" };
   });
 
-  console.log("[send-reminders] run summary", JSON.stringify({ card_trial, trial, reminders }));
-  return json({ ok: true, card_trial, trial, reminders });
+  const schedules = await sendScheduleNotices(db, now, deadline).catch((err) => {
+    console.error("[send-reminders] invoice schedules crashed:", errorText(err));
+    return { ...newSummary(), stopped_early: "crashed" };
+  });
+
+  console.log("[send-reminders] run summary", JSON.stringify({ card_trial, trial, reminders, schedules }));
+  return json({ ok: true, card_trial, trial, reminders, schedules });
 });
 
 // ── Card trial reminders (migration 026) ────────────────────────────────────
@@ -607,4 +620,126 @@ async function sendOneReminder(db: Db, owner: OwnerRow, invoice: InvoiceRow, ven
     console.error("[send-reminders] reminder threw for invoice", invoice.id, errorText(err));
     return "failed";
   }
+}
+
+// ── "Remind me to invoice" schedules (migration 028) ────────────────────────
+
+const MAX_SCHEDULES_PER_RUN = 2000;
+const MAX_PHONES_PER_RUN = 5000;
+
+interface ScheduleRow extends InvoiceSchedule {
+  user_id: string;
+}
+
+interface PhoneRow {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+async function sendScheduleNotices(db: Db, now: Date, deadline: number): Promise<Summary> {
+  const summary = newSummary();
+  const { data: schedules, error } = await db
+    .from("invoice_schedules")
+    .select("id, user_id, client_name, day_of_month, lead_days, timezone, active, created_at, last_lead_sent_on, last_due_sent_on")
+    .eq("active", true)
+    .order("id")
+    .limit(MAX_SCHEDULES_PER_RUN);
+  if (error) throw error;
+
+  // Work out every notice first; most schedules have nothing to say today.
+  const due: { s: ScheduleRow; today: string; notice: NonNullable<ReturnType<typeof noticeDue>> }[] = [];
+  for (const s of (schedules ?? []) as ScheduleRow[]) {
+    const today = localDate(now, s.timezone);
+    const notice = noticeDue(s, today);
+    if (notice) due.push({ s, today, notice });
+  }
+  if (due.length === 0) return summary;
+
+  // Each person's phones, looked up once. Without the VAPID secrets push is
+  // not set up, and every notice goes by email.
+  const vapid = vapidFromEnv((name) => Deno.env.get(name));
+  const phonesByUser = new Map<string, PhoneRow[]>();
+  if (vapid) {
+    const userIds = [...new Set(due.map((d) => d.s.user_id))];
+    const { data: phones, error: phoneError } = await db
+      .from("push_subscriptions")
+      .select("id, user_id, endpoint, p256dh, auth")
+      .in("user_id", userIds)
+      .limit(MAX_PHONES_PER_RUN);
+    if (phoneError) throw phoneError;
+    for (const p of (phones ?? []) as PhoneRow[]) {
+      phonesByUser.set(p.user_id, [...(phonesByUser.get(p.user_id) ?? []), p]);
+    }
+  }
+
+  for (const { s, today, notice } of due) {
+    if (Date.now() > deadline) {
+      summary.stopped_early = "time_budget";
+      break;
+    }
+    const text = noticeMessage(s, notice, today);
+    let delivered = false;
+
+    for (const phone of phonesByUser.get(s.user_id) ?? []) {
+      const status = await sendPush(
+        { endpoint: phone.endpoint, keys: { p256dh: phone.p256dh, auth: phone.auth } },
+        text,
+        vapid!,
+      ).catch((err) => {
+        console.error("[send-reminders] push failed:", errorText(err));
+        return 0;
+      });
+      if (status >= 200 && status < 300) {
+        delivered = true;
+      } else if (status === 404 || status === 410) {
+        // The phone turned notifications off or the browser was reset.
+        await db.from("push_subscriptions").delete().eq("id", phone.id);
+        phonesByUser.set(s.user_id, (phonesByUser.get(s.user_id) ?? []).filter((p) => p.id !== phone.id));
+      }
+    }
+
+    if (!delivered) {
+      // No phone took it: email the account's sign-in address instead. This is
+      // factual information the person asked for about their own account, so
+      // it is a transactional message under CASL (s.6(6)(d)).
+      const { data } = await db.auth.admin.getUserById(s.user_id);
+      const to = data?.user?.email?.trim();
+      if (!to) {
+        countSkip(summary, "no_email");
+        continue;
+      }
+      const email = buildScheduleReminderEmail({ title: text.title, body: text.body, scheduleId: s.id });
+      const result = await sendTransactionalEmail({
+        from: "InvoicePrepper <noreply@invoiceprepper.com>",
+        to,
+        subject: email.subject,
+        html: email.html,
+        senderName: "InvoicePrepper",
+      });
+      delivered = result.ok;
+      if (!result.ok) console.error("[send-reminders] schedule email failed:", result.error ?? "unknown");
+      await sleep(SEND_GAP_MS);
+    }
+
+    if (!delivered) {
+      // Not recorded, so tomorrow's run tries again: the on-the-day notice
+      // has a short catch-up window and the ahead-of-time one lasts until the day.
+      summary.failed++;
+      continue;
+    }
+
+    const column = notice.kind === "due" ? "last_due_sent_on" : "last_lead_sent_on";
+    const { error: recordError } = await db.from("invoice_schedules").update({ [column]: today }).eq("id", s.id);
+    if (recordError) {
+      console.error("[send-reminders] could not record schedule notice:", recordError.message);
+      summary.failed++;
+    } else {
+      summary.sent++;
+    }
+  }
+
+  return summary;
 }

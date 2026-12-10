@@ -26,13 +26,14 @@ import { useDialog } from "../../lib/useDialog";
 import { openCookieSettings } from "../consent/consentStore";
 import { ProLockedButton } from "../billing/ProLock";
 import { hasProAccess } from "../billing/proAccess";
+import InvoiceSchedules from "../reminders/InvoiceSchedules";
 
 // Shown under the automatic reminders switch. Must match the schedule in
 // supabase/functions/_shared/reminders.ts (3 days, weekly, 3 reminders).
 const AUTO_REMINDER_SCHEDULE =
   "Sent 3 days after the due date, then once a week, up to 3 reminders. Only for invoices you emailed from InvoicePrepper, and they stop when you mark the invoice paid.";
 
-export default function ProfileModal({ profile, userEmail, onSave, onClose, onUpgradeClick, onExport }) {
+export default function ProfileModal({ profile, userEmail, onSave, onClose, onUpgradeClick, onExport, clientNames = [] }) {
   const { dialogProps, titleId } = useDialog(onClose);
 
   /*
@@ -537,6 +538,12 @@ const [logoUploading,   setLogoUploading]   = useState(false);
               Couldn't save that change. Please try again.
             </div>
           )}
+
+          {/* ---- Remind me to invoice ----
+              Every plan. Monthly nudges to the person themselves (phone
+              notification or email); nothing goes to clients. */}
+          <div className="profile-section-label" style={{ marginTop: 16 }}>Remind me to invoice</div>
+          <InvoiceSchedules clientNames={clientNames} />
 
           {/* ---- Security section ---- */}
           <div className="profile-section-label" style={{ marginTop: 16 }}>Security</div>

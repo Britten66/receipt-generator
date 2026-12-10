@@ -39,3 +39,11 @@ verify_jwt = false
 [functions.send-reminders]
 # Called by pg_cron (migration 025), not a user; the CRON_SECRET header is the auth.
 verify_jwt = false
+
+[functions.invoice-schedules]
+# Checks the caller with auth.getUser() in code, like send-invoice.
+verify_jwt = false
+
+[functions.push-subscriptions]
+# Checks the caller with auth.getUser() in code, like send-invoice.
+verify_jwt = false

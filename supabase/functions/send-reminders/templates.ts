@@ -234,3 +234,35 @@ export function buildCardTrialReminderEmail(input: CardTrialReminderInput): Rend
     html,
   };
 }
+
+// ── "Remind me to invoice" (migration 028) ──────────────────────────────────
+
+export interface ScheduleReminderEmailInput {
+  title: string;       // from noticeMessage, e.g. "Invoice Hartley Plumbing in 5 days"
+  body: string;
+  scheduleId: string;
+}
+
+// The email a schedule's notice falls back to when no phone takes the push.
+// A note to the person about their own reminder: no invoice, no client email.
+export function buildScheduleReminderEmail(input: ScheduleReminderEmailInput): RenderedEmail {
+  const link = `https://invoiceprepper.com/?invoiceFor=${encodeURIComponent(input.scheduleId)}`;
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f4f0;font-family:helvetica,arial,sans-serif;">
+  <div style="max-width:560px;margin:32px auto;background:#fff;border:1px solid #e0ddd6;">
+    <div style="padding:28px 32px 8px;font-size:13px;line-height:1.6;color:#1e1c18;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;color:#908e8a;margin-bottom:12px;">YOUR REMINDER</div>
+      <p style="margin:0 0 16px;font-size:15px;font-weight:700;">${escapeHtml(input.title)}</p>
+      <p style="margin:0 0 20px;">${escapeHtml(input.body.replace("Tap to", "Open the app to"))}</p>
+      <p style="margin:0 0 24px;"><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#e7ddc7;color:#1a1a1a;border:1px solid #c8b89a;text-decoration:none;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;">Start the invoice</a></p>
+      <p style="margin:0 0 16px;color:#555553;">Nothing has been sent to your client. You make and send the invoice yourself.</p>
+    </div>
+    <div style="padding:16px 32px 24px;border-top:1px solid #e0ddd6;font-size:11px;line-height:1.6;color:#908e8a;">
+      <p style="margin:0 0 6px;">You set this reminder in InvoicePrepper. To change it or turn it off, open Profile, then Remind me to invoice. Turn on phone notifications there to get these on your phone instead.</p>
+      <p style="margin:0;">Sent by ${escapeHtml(SENDER_BUSINESS)}. Questions? Write to ${escapeHtml(SUPPORT_EMAIL)}.</p>
+    </div>
+  </div>
+</body></html>`;
+  return { subject: headerSafe(input.title), html };
+}

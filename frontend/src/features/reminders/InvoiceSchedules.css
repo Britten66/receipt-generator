@@ -1,0 +1,40 @@
+/* "Remind me to invoice" in the Profile window. Same square, bordered look as
+   the rest of the app; colours only from the theme variables. */
+
+.sched { display: flex; flex-direction: column; gap: 12px; }
+
+.sched-intro { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.sched-muted { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.sched-error { font-size: 12px; color: var(--voided); }
+
+.sched-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-light); }
+.sched-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-top: 1px solid var(--border-light);
+}
+.sched-row:first-child { border-top: 0; }
+.sched-row.is-paused .sched-client { color: var(--text-muted); }
+.sched-info { min-width: 0; }
+.sched-client { font-size: 14px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+
+.sched-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+
+/* Client name across the top, day and lead side by side, then the button.
+   Stacks into one column on a phone. */
+.sched-add {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  align-items: end;
+}
+.sched-add-client, .sched-add-btn { grid-column: 1 / -1; }
+.sched-add-btn { justify-self: start; min-height: 44px; }
+
+.sched-push { border: 1px solid var(--border-light); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sched-push-text { margin: 0; font-size: 13px; color: var(--text); line-height: 1.5; }
+.sched-push .btn, .sched-row .btn { min-height: 44px; }
+
+@media (max-width: 480px) {
+  .sched-add { grid-template-columns: minmax(0, 1fr); }
+  .sched-row { flex-direction: column; align-items: stretch; }
+}
