@@ -139,4 +139,43 @@ describe("InvoiceGrid: interactions", () => {
 });
 
 
+// On a phone, scrolling the list used to open invoices: a finger that
+// scrolled, or a tap that only stopped a moving list, counted as a tap.
+describe("InvoiceGrid: scrolling on a phone does not open invoices", () => {
+  const touch = (x, y) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] });
+
+  it("a finger that moved up the list does not open the card it started on", () => {
+    const { selectFull } = renderGrid();
+    const card = document.querySelectorAll(".receipt-card")[0];
+    fireEvent.touchStart(card, touch(100, 300));
+    fireEvent.touchMove(card, touch(102, 240));
+    fireEvent.touchEnd(card, touch(102, 240));
+    fireEvent.click(card);
+    expect(selectFull).not.toHaveBeenCalled();
+  });
+
+  it("a tap that stops a moving list does not open a card", () => {
+    const { selectFull } = renderGrid();
+    const card = document.querySelectorAll(".receipt-card")[0];
+    fireEvent.scroll(document);
+    fireEvent.touchStart(card, touch(100, 300));
+    fireEvent.touchEnd(card, touch(100, 300));
+    fireEvent.click(card);
+    expect(selectFull).not.toHaveBeenCalled();
+  });
+
+  it("a plain tap still opens the card, even right after a scroll was ignored", () => {
+    const { selectFull } = renderGrid();
+    const card = document.querySelectorAll(".receipt-card")[0];
+    fireEvent.touchStart(card, touch(100, 300));
+    fireEvent.touchMove(card, touch(100, 220));
+    fireEvent.click(card);
+    expect(selectFull).not.toHaveBeenCalled();
+    fireEvent.touchStart(card, touch(100, 300));
+    fireEvent.touchEnd(card, touch(101, 301));
+    fireEvent.click(card);
+    expect(selectFull).toHaveBeenCalledWith("1");
+  });
+});
+
 }); // Dashboard

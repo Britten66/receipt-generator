@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { fmt, fmtDate, STATUS_CONFIG, isQuote } from "../../lib/constants";
 import StatusBadge from "./StatusBadge";
 import { whenText } from "./humanDates";
@@ -31,8 +31,21 @@ export default function InvoiceGrid({
       dragging     became true once intent is clearly horizontal
       justSwiped   set right after a swipe ends so the synthetic click that
                    iOS fires next does not immediately close the swipe
+      moved        the finger travelled more than a tap would, so the touch
+                   was a scroll (or a swipe) and must not open the invoice
+      scrolling    the list was still moving when the finger landed: that
+                   touch only stops the scroll, it is not a tap on a card
   */
-  const touchState = useRef({ x: 0, y: 0, dragging: false, justSwiped: false });
+  const touchState = useRef({ x: 0, y: 0, dragging: false, justSwiped: false, moved: false, scrolling: false });
+
+  // When something on the page last scrolled. Scroll events don't bubble, so
+  // listen in the capture phase to hear the list's own scroll container.
+  const lastScrollAt = useRef(0);
+  useEffect(() => {
+    const onScroll = () => { lastScrollAt.current = Date.now(); };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+  }, []);
 
   if (loading) return <div className="empty" role="status">Loading...</div>;
 
@@ -71,12 +84,17 @@ export default function InvoiceGrid({
                 y: e.touches[0].clientY,
                 dragging: false,
                 justSwiped: false,
+                moved: false,
+                // A scroll event in the last 150ms means momentum was still
+                // carrying the list when this finger came down.
+                scrolling: Date.now() - lastScrollAt.current < 150,
               };
             }}
             onTouchMove={(e) => {
               const t = e.touches[0];
               const dx = t.clientX - touchState.current.x;
               const dy = t.clientY - touchState.current.y;
+              if (Math.abs(dx) > 10 || Math.abs(dy) > 10) touchState.current.moved = true;
               /*
                 Intent detection. Until the user moves past a small dead zone,
                 do nothing. Once they move, if vertical motion dominates, bail
@@ -127,6 +145,12 @@ export default function InvoiceGrid({
             }}
             onClick={() => {
               if (touchState.current.justSwiped) return;
+              // A scroll, or a touch that only stopped one, is not a tap.
+              // Reset first so the next real tap (or a mouse click) works.
+              const notATap = touchState.current.moved || touchState.current.scrolling;
+              touchState.current.moved = false;
+              touchState.current.scrolling = false;
+              if (notATap) return;
               if (swipedId === r.id) { setSwipedId(null); return; }
               selectFull(r.id);
             }}

@@ -399,10 +399,13 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   useEffect(() => {
     if (!planIntent || !entered || !session || profileLoading || showConsent) return;
     setPlanIntent("");
+    // Already on Pro (or Voice AI): there is nothing to choose, so don't open
+    // the plans just because Pro was tapped on the landing page.
+    if (profile?.tier === "pro" || profile?.tier === "voice") return;
     setShowWelcome(false);
     posthog.capture("upgrade prompt shown", { source: "landing" });
     setShowPlansModal(true);
-  }, [planIntent, entered, session, profileLoading, showConsent]);
+  }, [planIntent, entered, session, profileLoading, showConsent, profile?.tier]);
 
   async function handleExport() {
     try {

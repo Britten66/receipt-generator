@@ -103,6 +103,17 @@ describe("PlansModal: pro user view", () => {
     expect(screen.queryByRole("button", { name: /get pro/i })).not.toBeInTheDocument();
     expect(screen.getByText("Choose your plan")).toBeInTheDocument();
   });
+
+  it("gives a paying user a Done button, not just the X", () => {
+    const props = renderModal("voice");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no Done button to someone who can still buy Pro", () => {
+    renderModal("free");
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
+  });
 });
 
 describe("PlansModal: pricing", () => {
