@@ -2,7 +2,7 @@
   Tutorial.jsx: the short first-run tour that replaced WelcomeModal.
 
   Four steps (business details, first invoice, emailing, reminders) with
-  Back, Next and Skip, progress dots, and the guide avatar beside each step.
+  Back, Next and Skip, progress dots, and the briefcase buddy beside each step.
 
   When it shows:
     - Once, on a brand-new account's first sign-in. AuthContext sets
@@ -27,8 +27,10 @@ import { getEmailAccess } from "./emailAccess";
 import "./Tutorial.css";
 
 const AVATARS = {
-  wave: "/brand/guide-avatar-wave.svg",
-  clipboard: "/brand/guide-avatar.svg",
+  // The briefcase buddy, same family as the app icon. Winks on the first and
+  // last steps, smiles in between.
+  wink: "/brand/guide-buddy-wink.svg",
+  smile: "/brand/guide-buddy.svg",
 };
 
 function emailStep(profile) {
@@ -60,18 +62,18 @@ function buildSteps(profile) {
       title: "Add your business details",
       text: "Your business name, address and phone number go on every invoice, so clients know who it is from and how to pay you. It takes about a minute.",
       action: { label: "Open my profile", run: "profile" },
-      avatar: "wave",
+      avatar: "wink",
     },
     {
       title: "Create your first invoice",
       text: "Add your client, the work you did and what it costs. We add up the totals and save it to your account, and you can download a PDF any time.",
       action: { label: "Start an invoice", run: "invoice" },
-      avatar: "clipboard",
+      avatar: "smile",
     },
     {
       title: "Email it straight to your client",
       ...emailStep(profile),
-      avatar: "clipboard",
+      avatar: "smile",
     },
     {
       title: "Turn on automatic reminders",
@@ -79,7 +81,7 @@ function buildSteps(profile) {
         ? "We can send your clients a friendly reminder when a payment is due, so you get paid on time without chasing. Switch it on in your profile."
         : "With Pro, we can send your clients a friendly reminder when a payment is due, so you get paid on time without chasing. The setting is in your profile.",
       action: { label: "Set up reminders", run: "profile" },
-      avatar: "wave",
+      avatar: "wink",
     },
   ];
 }
