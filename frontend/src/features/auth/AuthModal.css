@@ -15,7 +15,7 @@
 .auth-page::after {
   content: "";
   position: absolute;
-  border-radius: 50%;
+  border-radius: var(--radius);
   filter: blur(80px);
   pointer-events: none;
 }

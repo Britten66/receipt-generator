@@ -32,3 +32,7 @@ allure-results
 allure-report
 src/__tests__/e2e/.auth/user.json
 .env.test
+
+# Satoshi is downloaded at build time (scripts/site/fetch-fonts.mjs): its
+# licence allows self-hosting but not sharing the files in a public repo.
+public/fonts/*.woff2

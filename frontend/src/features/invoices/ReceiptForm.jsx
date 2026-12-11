@@ -55,7 +55,43 @@ const CORNER_LABELS = {
   "bottom-left":  "Bottom Left",
 };
 
+// "2026-12-10" plus a number of days, as a "YYYY-MM-DD" string. Worked out in
+// UTC so a daylight saving change can't move the date.
+function addDays(isoDate, days) {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// Today in the person's own time zone, as "YYYY-MM-DD". toISOString() gives
+// the UTC date, which is already tomorrow in the evening across Canada.
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Line items from a prefill (an invoice drafted on /try before signing up),
+// as the strings the form's inputs hold. null when there are none.
+function prefillItems(prefill) {
+  if (!Array.isArray(prefill?.line_items) || prefill.line_items.length === 0) return null;
+  return prefill.line_items.slice(0, 50).map((item) => ({
+    description: String(item.description ?? "").slice(0, 500),
+    quantity: String(item.quantity ?? "1"),
+    unit_price: String(item.unit_price ?? ""),
+    total: String(item.total ?? ""),
+  }));
+}
+
 export default function ReceiptForm({ onSubmit, onClose, initialData, documentType = "invoice", prefill = null, profile, userEmail, onLogoUpdate, onUpgradeClick }) {
+
+  // Default payment terms from the profile (migration 029), in days. A new
+  // invoice's due date starts at the invoice date plus this, and follows the
+  // invoice date until the person picks a due date themselves. Quotes use
+  // "Valid until" instead, so terms don't apply to them.
+  const termsDays = Number.isInteger(profile?.payment_terms_days) ? profile.payment_terms_days : null;
+  const startsWithTerms = !initialData && termsDays !== null && documentType !== "quote";
+  const [dueFollowsTerms, setDueFollowsTerms] = useState(startsWithTerms);
 
   /*
     form: the main fields of the receipt.
@@ -77,6 +113,12 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
     if (!initialData && profile && profile.business_name) {
       startingVendorName = profile.business_name;
     }
+    // A draft from /try brings the business name the person typed there.
+    if (!initialData && !startingVendorName && typeof prefill?.vendor_name === "string") {
+      startingVendorName = prefill.vendor_name.slice(0, 200);
+    }
+    const today = localToday();
+    const fromDraft = !initialData && prefill ? prefill : null;
 
     return {
       vendor_name: startingVendorName,
@@ -84,14 +126,14 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
       // starts with that client's name; everything else is up to the person.
       customer_name: !initialData && typeof prefill?.customer_name === "string" ? prefill.customer_name : "",
       receipt_number: "",
-      date: new Date().toISOString().split("T")[0], // today in YYYY-MM-DD format
-      due_by: "",
+      date: today, // today in YYYY-MM-DD format
+      due_by: startsWithTerms ? addDays(today, termsDays) : "",
       billing_period: "",
       isTaxExempt: false,
-      taxRate: String(DEFAULT_TAX_RATE * 100), // stored as percent string, e.g. "13" = 13%
-      taxLabel: "Tax",                          // e.g. "GST", "VAT", "HST": user sets per invoice
-      currency: localStorage.getItem("lastCurrency") || "CAD",
-      notes: "",
+      taxRate: typeof fromDraft?.taxRate === "string" ? fromDraft.taxRate : String(DEFAULT_TAX_RATE * 100), // stored as percent string, e.g. "13" = 13%
+      taxLabel: typeof fromDraft?.taxLabel === "string" && fromDraft.taxLabel ? fromDraft.taxLabel.slice(0, 50) : "Tax", // e.g. "GST", "VAT", "HST": user sets per invoice
+      currency: (typeof fromDraft?.currency === "string" && fromDraft.currency) || localStorage.getItem("lastCurrency") || "CAD",
+      notes: typeof fromDraft?.notes === "string" ? fromDraft.notes.slice(0, 2000) : "",
       unit_label: "Qty",
       document_type: initialData?.document_type ?? documentType,
       id: null,
@@ -99,10 +141,10 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
   });
 
   // The list of line items. Starts with one blank row.
-  const [items, setItems] = useState([{ ...EMPTY_ITEM }]);
+  const [items, setItems] = useState(() => (!initialData && prefillItems(prefill)) || [{ ...EMPTY_ITEM }]);
 
   // Controls whether the notes textarea is visible. Hidden by default, shown when "+ Add Note" is clicked.
-  const [showNotes, setShowNotes] = useState(false);
+  const [showNotes, setShowNotes] = useState(() => !initialData && typeof prefill?.notes === "string" && prefill.notes.trim() !== "");
 
   // Controls whether the logo placement panel is visible (Pro only).
   const [showLogoPanel, setShowLogoPanel] = useState(false);
@@ -731,7 +773,11 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
               <DatePicker
                 labelledBy="rf-date-label"
                 value={form.date}
-                onChange={(v) => setField("date", v)}
+                onChange={(v) => {
+                  setField("date", v);
+                  // Keep the due date on the default terms until it is set by hand.
+                  if (dueFollowsTerms && v) setField("due_by", addDays(v, termsDays));
+                }}
                 placeholder="Pick a date"
                 clearable={false}
               />
@@ -741,7 +787,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
               <DatePicker
                 labelledBy="rf-due-label"
                 value={form.due_by}
-                onChange={(v) => setField("due_by", v)}
+                onChange={(v) => { setDueFollowsTerms(false); setField("due_by", v); }}
                 placeholder={isQuoteDoc ? "No expiry" : "No due date"}
               />
             </div>
@@ -1055,9 +1101,9 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                         {/* Dark header strip */}
                         <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 11, background: "#1e1c18" }} />
                         {/* Faint body lines to suggest content */}
-                        <div style={{ position: "absolute", top: 16, left: 4, right: 14, height: 2, background: "var(--border)", borderRadius: 1 }} />
-                        <div style={{ position: "absolute", top: 21, left: 4, right: 22, height: 2, background: "var(--border)", borderRadius: 1 }} />
-                        <div style={{ position: "absolute", top: 26, left: 4, right: 10, height: 2, background: "var(--border)", borderRadius: 1 }} />
+                        <div style={{ position: "absolute", top: 16, left: 4, right: 14, height: 2, background: "var(--border)", borderRadius: 0 }} />
+                        <div style={{ position: "absolute", top: 21, left: 4, right: 22, height: 2, background: "var(--border)", borderRadius: 0 }} />
+                        <div style={{ position: "absolute", top: 26, left: 4, right: 10, height: 2, background: "var(--border)", borderRadius: 0 }} />
                         {/* Footer strip */}
                         <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 7, background: "var(--surface-2)", borderTop: "1px solid var(--border)" }} />
                         {/* Logo position indicator: moves to current corner */}
@@ -1065,7 +1111,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                           position: "absolute",
                           width: 16,
                           height: 8,
-                          borderRadius: 1,
+                          borderRadius: 0,
                           background: "var(--accent)",
                           ...(logoCorner === "top-left"     ? { top: 1,    left:  2 }
                             : logoCorner === "top-right"    ? { top: 1,    right: 2 }

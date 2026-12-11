@@ -1,24 +1,88 @@
 import { useState, useEffect, useRef } from "react";
-import { Gift, PenLine, Send, CircleCheck } from "lucide-react";
+import { Gift, PenLine, Send, CircleCheck, MapPin, CreditCard, Trash2, ShieldCheck } from "lucide-react";
 import posthog from "posthog-js";
 import LegalModal from "../features/profile/LegalModal";
 import ReferralModal from "../features/referrals/ReferralModal";
 import BorderGlow from "./BorderGlow";
 import HeroVideo from "./HeroVideo";
 import VideoDialog from "./VideoDialog";
-import FloatingCurrency from "./FloatingCurrency";
-import Threads from "./Threads";
 import "./LandingPage.css";
 import { openCookieSettings } from "../features/consent/consentStore";
-import { PLAN_PRICES_CENTS, FREE_INVOICE_LIMIT, CARD_TRIAL_DAYS, formatCad } from "../lib/constants";
-import { defaultBillingCurrency } from "../lib/billingCurrency";
+import { formatCad } from "../lib/constants";
+import { BILLING_CURRENCIES, defaultBillingCurrency } from "../lib/billingCurrency";
+import { FREE_FEATURES, PRO_FEATURES } from "../lib/planFeatures";
+import { FINAL_CTA, HERO, PHONE, STEPS, TRUST, landingFaq, pricingCopy } from "../lib/landingCopy";
+import { FOOTER_GROUPS, LEGAL_LINE, SUPPORT_EMAIL, footerLinks } from "../lib/sitePages";
+import SocialProof from "./SocialProof";
 
-// Card and table prices come from the same constants as the plan screen and
-// the pre-checkout consent screen, so a price change is made in one place.
-// Two plans: Free and Pro. AI fill-in is a closed test, not part of Pro.
-const PRO_MONTH = formatCad(PLAN_PRICES_CENTS.pro.month);
-const PRO_YEAR = formatCad(PLAN_PRICES_CENTS.pro.year);
+/*
+  The landing page (invoiceprepper.com/).
+
+  The words, prices and plan lists come from lib/ (landingCopy.js,
+  planFeatures.js, sitePages.js). scripts/site/build-site.mjs writes the same
+  words into index.html for crawlers and into the static pages, so a change
+  there shows up everywhere. Two plans: Free and Pro. AI fill-in is a closed
+  test, not part of Pro.
+
+  Design rules (Dec 2026 design pass):
+    - One primary action per screen, in the action colour (--action, gold).
+      Gold is used for nothing else; secondary actions are outlined.
+    - The hero sells only the free start. Pro's first month is offered in
+      the pricing section, where the choice is made.
+    - Square corners everywhere (--radius: 0).
+    - Motion only where it explains: the product clips, which pause off
+      screen and stay still for people who ask for reduced motion.
+*/
+
 const FREE_PRICE = formatCad(0);
+const STEP_ICONS = [PenLine, Send, CircleCheck];
+const TRUST_ICONS = { canada: MapPin, stripe: CreditCard, delete: Trash2, privacy: ShieldCheck };
+
+// The support answer in the FAQ, with the address as a link.
+function FaqAnswer({ text, email }) {
+  if (!email || !text.includes(SUPPORT_EMAIL)) return text;
+  const [before, after] = text.split(SUPPORT_EMAIL);
+  return <>{before}<a href={`mailto:${SUPPORT_EMAIL}`} className="lv2-faq-link">{SUPPORT_EMAIL}</a>{after}</>;
+}
+
+// Plain, checkable facts (landingCopy.js TRUST). Shown under the hero and
+// again just above pricing, where the decision is made.
+function TrustStrip({ label }) {
+  return (
+    <section className="lv3-trust" aria-label={label}>
+      <ul>
+        {TRUST.map(({ id, text }) => {
+          const Icon = TRUST_ICONS[id];
+          return (
+            <li key={id}>
+              <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
+              <span>{text}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// A two-way switch (Monthly/Yearly, USD/CAD): square, one choice pressed.
+function Segmented({ label, options, value, onChange }) {
+  return (
+    <div className="lv3-segmented" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          className={value === o.value ? "is-on" : undefined}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 // onStartTrial: every Pro button here. It signs the person up (or in), then
 // the app opens the plans and the consent screen; nothing goes to Stripe
@@ -28,6 +92,8 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
   // USD or CAD: the same guess the plans screen starts on, where the
   // person can switch before paying (lib/billingCurrency.js).
   const payCurrency = defaultBillingCurrency(currency);
+  const [billingInterval, setBillingInterval] = useState("month");
+  const pricing = pricingCopy(payCurrency, billingInterval);
   const [ctaVariant, setCtaVariant] = useState("control");
   const refCode = typeof localStorage !== "undefined" ? localStorage.getItem("pending_ref_code") : null;
   const [showReferralModal, setShowReferralModal] = useState(false);
@@ -35,11 +101,14 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
   const [exampleLoading, setExampleLoading] = useState(false);
   const [examplePdfUrl, setExamplePdfUrl] = useState(null);
   const [navScrolled, setNavScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   const navSentinelRef = useRef(null);
+  const heroCtaRef = useRef(null);
 
   async function handleTryMe() {
     if (exampleLoading) return;
     setExampleLoading(true);
+    posthog.capture("sample_pdf_opened", { location: "hero" });
     try {
       const { getExamplePDFBlobUrl } = await import("../features/invoices/ReceiptPDF");
       const url = await getExamplePDFBlobUrl();
@@ -52,6 +121,11 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
   function closeExamplePdf() {
     if (examplePdfUrl) URL.revokeObjectURL(examplePdfUrl);
     setExamplePdfUrl(null);
+  }
+
+  function startFree(location) {
+    posthog.capture("cta_clicked", { variant: ctaVariant, location });
+    onEnter();
   }
 
   useEffect(() => {
@@ -83,41 +157,41 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
     return () => observer.disconnect();
   }, []);
 
+  // The phone bar (CSS shows it under 768px only): appears once the hero's
+  // button has scrolled up out of view, so the main action is always one tap
+  // away, and never competes with the hero button itself.
+  useEffect(() => {
+    const cta = heroCtaRef.current;
+    if (!cta || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setPastHero(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(cta);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="landing-v2">
 
       {/* Sentinel: nav goes solid the moment this scrolls out of view */}
       <div ref={navSentinelRef} className="lv2-nav-sentinel" aria-hidden="true" />
 
+      {/* One nav on every marketing page: logo, How it works, Pricing, FAQ,
+          Sign in, and Sign up as the one primary action. The theme switch
+          is in the footer and the currency switch in the pricing section. */}
       <nav className={`lv2-topbar${navScrolled ? " lv2-topbar-scrolled" : ""}`} aria-label="Primary">
         <div className="lv2-topbar-inner">
           <div className="lv2-nav-left">
-            <span className="lv2-nav-wordmark">
+            <a className="lv2-nav-wordmark" href="/" aria-label="InvoicePrepper home">
               Invoice <span className="lv2-nav-wordmark-divider">|</span> <span className="lv2-nav-wordmark-chip">Prepper</span>
-            </span>
+            </a>
             <a className="lv2-nav-link" href="#how-it-works">How it works</a>
-            <a className="lv2-nav-link" href="#pricing">Pricing</a>
+            <a className="lv2-nav-link" href="/pricing">Pricing</a>
             <a className="lv2-nav-link" href="#faq">FAQ</a>
           </div>
           <div className="lv2-nav-controls">
-            <button className="dark-toggle" onClick={onToggleDark}>
-              {darkMode ? "Light" : "Dark"}
-            </button>
-            <select
-              className="lv2-currency-select"
-              value={currency}
-              onChange={(e) => onCurrencyChange(e.target.value)}
-              aria-label="Select currency"
-            >
-              <option value="CAD">$ CAD</option>
-              <option value="USD">$ USD</option>
-              <option value="GBP">£ GBP</option>
-              <option value="EUR">€ EUR</option>
-              <option value="AUD">$ AUD</option>
-              <option value="INR">₹ INR</option>
-            </select>
-            <button className="lv2-nav-login" onClick={onSignIn}>Sign In</button>
-            <button className="lv2-signin" onClick={onSignUp}>Sign Up</button>
+            <button type="button" className="lv2-nav-login" onClick={onSignIn}>Sign in</button>
+            <button type="button" className="lv2-signin lv3-btn-action" onClick={onSignUp}>Sign up</button>
           </div>
         </div>
       </nav>
@@ -129,40 +203,44 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
         </div>
       )}
 
-      {/* 2: Hero: hook + invoice preview */}
+      {/* Hero: one offer (the free start), one secondary action (the sample). */}
       <section className="lv2-hero">
-        <FloatingCurrency />
         <div className="lv2-hero-text">
-          <p className="lv2-eyebrow">InvoicePrepper</p>
-          <h1 className="lv2-title">The invoice generator<br />for people who<br />just want to get paid.</h1>
-          <p className="lv2-desc">Create, send, and track invoices. 3 free a month, no credit card, no setup, no learning curve.</p>
-          <button className="lv2-cta" onClick={() => {
-            posthog.capture("cta_clicked", { variant: ctaVariant, location: "hero" });
-            onEnter();
-          }}>
-            Make your first invoice free
-          </button>
-          <button type="button" className="lv2-sample-link" onClick={handleTryMe} disabled={exampleLoading}>
-            {exampleLoading ? "Opening sample..." : "See a sample"}
-          </button>
-          <p className="lv2-sub">First month of Pro free · Cancel anytime</p>
+          <p className="lv2-eyebrow">{HERO.eyebrow}</p>
+          <h1 className="lv2-title">
+            {HERO.titleLines.map((line, i) => <span key={line}>{i > 0 && <br />}{line}</span>)}
+          </h1>
+          <p className="lv2-desc">{HERO.desc}</p>
+          <div className="lv3-hero-actions">
+            <button ref={heroCtaRef} type="button" className="lv2-cta lv3-btn-action" onClick={() => startFree("hero")}>
+              {HERO.cta}
+            </button>
+            <button type="button" className="lv3-btn-secondary" onClick={handleTryMe} disabled={exampleLoading}>
+              {exampleLoading ? "Opening sample..." : HERO.secondary}
+            </button>
+          </div>
         </div>
 
         <div className="lv2-preview-wrap">
+          {/* Neutral glow only: gold is kept for buttons. */}
           <BorderGlow
             borderRadius={0}
-            glowColor={darkMode ? "180 155 50" : "25 10 12"}
-            glowIntensity={darkMode ? 1.6 : 1.3}
-            glowRadius={48}
+            glowColor={darkMode ? "40 10 70" : "25 10 12"}
+            glowIntensity={darkMode ? 1.2 : 1.1}
+            glowRadius={40}
             edgeSensitivity={8}
             coneSpread={28}
-            fillOpacity={darkMode ? 0.28 : 0.22}
-            colors={darkMode ? ["#9098a8", "#D4AF37", "#4dd8e0"] : ["#606878", "#b8942a", "#28b8c0"]}
+            fillOpacity={darkMode ? 0.18 : 0.16}
+            colors={darkMode ? ["#9098a8", "#c4b99a", "#7d8490"] : ["#606878", "#7a756c", "#8a8f98"]}
             backgroundColor="transparent"
             className="lv2-border-glow"
           >
-            <div className="lv2-hero-preview" aria-label="Sample invoice preview">
+            <div className="lv2-hero-preview" aria-label="The InvoicePrepper dashboard with sample invoices">
               <HeroVideo
+                src="/clips/hero-dashboard.mp4"
+                poster="/clips/hero-dashboard-poster.jpg"
+                name="product demo"
+                rate={1}
                 onExpand={() => {
                   posthog.capture("demo_video_opened", { location: "hero" });
                   setShowVideo(true);
@@ -173,37 +251,34 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
         </div>
       </section>
 
-      {/* 5: How it works */}
+      <TrustStrip label="About InvoicePrepper" />
+
+      {/* How it works */}
       <section id="how-it-works" className="lv2-steps">
-        <p className="lv2-steps-eyebrow">How it works</p>
-        <h2 className="lv2-steps-title">Invoice sent in under 60 seconds</h2>
+        <p className="lv2-steps-eyebrow">{STEPS.eyebrow}</p>
+        <h2 className="lv2-steps-title">{STEPS.title}</h2>
         <div className="lv2-steps-grid">
-          <div className="lv2-step">
-            <PenLine className="lv2-step-icon" size={26} strokeWidth={1.6} aria-hidden="true" />
-            <div className="lv2-step-label">Fill in your invoice</div>
-            <p className="lv2-step-desc">Enter your client, line items, and amounts in a clean simple form. It works the same on your phone.</p>
-          </div>
-          <div className="lv2-step">
-            <Send className="lv2-step-icon" size={26} strokeWidth={1.6} aria-hidden="true" />
-            <div className="lv2-step-label">Download or send</div>
-            <p className="lv2-step-desc">Get a professional PDF instantly. Download it, or on Pro, email it directly to your client from the app.</p>
-          </div>
-          <div className="lv2-step">
-            <CircleCheck className="lv2-step-icon" size={26} strokeWidth={1.6} aria-hidden="true" />
-            <div className="lv2-step-label">Track what is paid</div>
-            <p className="lv2-step-desc">Every invoice shows Draft, Sent, or Paid. See your outstanding balance at a glance without touching a spreadsheet.</p>
-          </div>
+          {STEPS.items.map((step, i) => {
+            const Icon = STEP_ICONS[i];
+            return (
+              <div className="lv2-step" key={step.label}>
+                <Icon className="lv2-step-icon" size={26} strokeWidth={1.6} aria-hidden="true" />
+                <div className="lv2-step-label">{step.label}</div>
+                <p className="lv2-step-desc">{step.desc}</p>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* 6: On your phone: the real dashboard in an iPhone frame, sample data */}
+      {/* On your phone: the real dashboard in an iPhone frame, sample data */}
       <section className="lv2-phone" aria-labelledby="lv2-phone-title">
         <div className="lv2-phone-text">
-          <p className="lv2-steps-eyebrow">On your phone</p>
-          <h2 id="lv2-phone-title" className="lv2-phone-title">Make an invoice on your phone in under a minute</h2>
-          <p className="lv2-phone-desc">Type who it's for, what you did and the price. The total adds itself up, and it's ready to download as a PDF. Free for {FREE_INVOICE_LIMIT} invoices or quotes a month.</p>
-          <p className="lv2-phone-desc">Pro adds the extras: unlimited invoices, emailing them with your logo, reminders when a client is late, and a heads-up when someone hasn't paid.</p>
-          <p className="lv2-phone-note">The app with sample data. No real clients.</p>
+          <p className="lv2-steps-eyebrow">{PHONE.eyebrow}</p>
+          <h2 id="lv2-phone-title" className="lv2-phone-title">{PHONE.title}</h2>
+          <p className="lv2-phone-desc">{PHONE.desc}</p>
+          <p className="lv2-phone-desc">{PHONE.pro}</p>
+          <p className="lv2-phone-note">{PHONE.note}</p>
         </div>
         <div className="lv2-phone-media">
           {/* Two copies of the clip, each rendered on its theme's page grey so
@@ -221,20 +296,31 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
         </div>
       </section>
 
-      {/* 7: Threads break */}
-      <div className="lv2-texture-break" aria-hidden="true">
-        <Threads
-          color={darkMode ? [0.85, 0.72, 0.45] : [0.22, 0.2, 0.18]}
-          amplitude={1.0}
-          distance={0.2}
-          enableMouseInteraction={true}
-        />
-      </div>
+      {/* Right above pricing: the same plain facts, and real quotes once there
+          are some (SocialProof renders nothing until then). */}
+      <TrustStrip label="Before you choose a plan" />
+      <SocialProof />
 
-      {/* 8: Pricing */}
+      {/* Pricing: Pro is the recommended choice (gold border, gold button);
+          Free is outlined and quieter. Both buttons sit right under the price,
+          so they line up without leaving a gap in the shorter card. */}
       <section id="pricing" className="lv2-pricing">
-        <h2 className="lv2-pricing-title">Simple pricing</h2>
-        <p className="lv2-pricing-sub">Free covers {FREE_INVOICE_LIMIT} invoices or quotes a month. Pro's first month is free, then {payCurrency} {PRO_MONTH} a month. Cancel before the free month ends and you pay nothing.</p>
+        <h2 className="lv2-pricing-title">{pricing.title}</h2>
+        <p className="lv2-pricing-sub">{pricing.sub}</p>
+        <div className="lv3-pricing-controls">
+          <Segmented
+            label="Billing period"
+            value={billingInterval}
+            onChange={setBillingInterval}
+            options={[{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly" }]}
+          />
+          <Segmented
+            label="Currency"
+            value={payCurrency}
+            onChange={onCurrencyChange}
+            options={BILLING_CURRENCIES.map((c) => ({ value: c, label: c }))}
+          />
+        </div>
         <div className="lv2-plans">
 
           <BorderGlow
@@ -249,50 +335,43 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
             backgroundColor="transparent"
             className="lv2-plan-glow"
           >
-            <div className="lv2-plan">
-              <div className="lv2-plan-name">Free</div>
-              <div className="lv2-plan-price">{FREE_PRICE}</div>
-              <p className="lv2-plan-note">No card needed</p>
-              <ul className="lv2-plan-list">
-                <li>{FREE_INVOICE_LIMIT} invoices or quotes a month</li>
-                <li>PDF download, no watermark</li>
-                <li>See what's paid and what's owed</li>
-                <li>Export to a spreadsheet</li>
-              </ul>
-              <div className="lv2-plan-actions">
-                <button className="lv2-plan-btn lv2-plan-btn-ghost" onClick={onEnter}>Get Started Free</button>
+            <div className="lv2-plan lv3-plan">
+              <div className="lv3-plan-head">
+                <div className="lv2-plan-name">Free</div>
+                <div className="lv2-plan-price">{FREE_PRICE}</div>
+                <p className="lv2-plan-note">No card needed. Free for as long as you like.</p>
               </div>
+              <button type="button" className="lv2-plan-btn lv3-btn-secondary" onClick={() => startFree("pricing_free")}>Get started free</button>
+              <ul className="lv2-plan-list">
+                {FREE_FEATURES.map((f) => <li key={f}>{f}</li>)}
+              </ul>
             </div>
           </BorderGlow>
 
           <BorderGlow
             borderRadius={0}
-            glowColor={darkMode ? "43 78 55" : "43 85 38"}
+            glowColor={darkMode ? "220 12 70" : "220 20 18"}
             glowIntensity={darkMode ? 1.0 : 2.2}
             glowRadius={darkMode ? 40 : 62}
             edgeSensitivity={5}
             coneSpread={35}
             fillOpacity={darkMode ? 0.2 : 0.55}
-            colors={darkMode ? ["#E8B840", "#D4A030", "#C09020"] : ["#1a1814", "#252318", "#2e2c20"]}
+            colors={darkMode ? ["#b8bcc8", "#a4a8b4", "#9094a0"] : ["#555866", "#464a58", "#383c4a"]}
             backgroundColor="transparent"
             className="lv2-plan-glow"
           >
-            <div className="lv2-plan lv2-plan-pro">
-              <div className="lv2-plan-name">Pro</div>
-              <div className="lv2-plan-price">{PRO_MONTH}<span>/mo</span></div>
-              <p className="lv2-plan-note">or {PRO_YEAR} a year · Billed in {payCurrency}</p>
-              <p className="lv2-plan-first">Your first month is free.</p>
-              <ul className="lv2-plan-list">
-                <li>Unlimited invoices and quotes</li>
-                <li>Email invoices with your logo</li>
-                <li>Automatic payment reminders</li>
-                <li>Insights on who pays on time</li>
-                <li>Receipts and GST/HST totals</li>
-              </ul>
-              <p className="lv2-plan-note">Card required. Free for {CARD_TRIAL_DAYS} days, then {PRO_MONTH} a month until you cancel. Cancel in Billing before day {CARD_TRIAL_DAYS} and you pay nothing.</p>
-              <div className="lv2-plan-actions">
-                <button className="lv2-plan-btn lv2-plan-btn-primary" onClick={onStartTrial ?? onEnter}>Get your first month free</button>
+            <div className="lv2-plan lv2-plan-pro lv3-plan lv3-plan-recommended">
+              <span className="lv3-plan-badge">Recommended</span>
+              <div className="lv3-plan-head">
+                <div className="lv2-plan-name">Pro</div>
+                <div className="lv2-plan-price">{pricing.proPrice}<span>/mo</span></div>
+                <p className="lv2-plan-note">{pricing.proPriceNote} Billed in {payCurrency}.</p>
               </div>
+              <button type="button" className="lv2-plan-btn lv3-btn-action" onClick={onStartTrial ?? onEnter}>Get your first month free</button>
+              <ul className="lv2-plan-list">
+                {PRO_FEATURES.map((f) => <li key={f}>{f}</li>)}
+              </ul>
+              <p className="lv3-plan-terms">{pricing.proNote}</p>
             </div>
           </BorderGlow>
 
@@ -302,10 +381,10 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
           <Gift size={15} strokeWidth={1.75} aria-hidden="true" />
           Refer a friend: you both get a free month
         </button>
+        <a className="lv2-plans-full" href="/pricing">Full pricing and the Community discount</a>
       </section>
 
-      {/* 8: FAQ */}
-
+      {/* FAQ */}
       <section id="faq" className="lv2-faq-editorial">
         <div className="lv2-faq-left">
           <span className="lv2-faq-eyebrow">Common Questions</span>
@@ -313,73 +392,71 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
           <p className="lv2-faq-tagline">Everything you need to know before you send your first invoice.</p>
         </div>
         <div className="lv2-faq-right">
-          <div className="lv2-faq-item2">
-            <h3 className="lv2-faq-q2">Is the free plan really free?</h3>
-            <p className="lv2-faq-a2">Yes. No card needed. You get {FREE_INVOICE_LIMIT} invoices or quotes a month, no ads, no watermark, and you can export your invoices to CSV anytime.</p>
-          </div>
-          <div className="lv2-faq-item2">
-            <h3 className="lv2-faq-q2">Do I need a card for the free month?</h3>
-            <p className="lv2-faq-a2">Yes. Pro is free for {CARD_TRIAL_DAYS} days, then {payCurrency} {PRO_MONTH} a month (or {PRO_YEAR} a year) until you cancel. We email you 7 days before the first charge. Cancel in Billing before then and you are not charged.</p>
-          </div>
-          <div className="lv2-faq-item2">
-            <h3 className="lv2-faq-q2">Which currency do I pay in?</h3>
-            <p className="lv2-faq-a2">US dollars or Canadian dollars, at the same numbers: {PRO_MONTH} a month or {PRO_YEAR} a year. You choose before you pay, and the price you see is the price you are charged. If your card is in another currency, your bank converts it and may charge a fee.</p>
-          </div>
-          <div className="lv2-faq-item2">
-            <h3 className="lv2-faq-q2">Can I cancel anytime?</h3>
-            <p className="lv2-faq-a2">Yes. Open Billing in the app and choose Cancel. During the free month you are not charged. After that you keep Pro until the end of the period you paid for. No cancellation fees.</p>
-          </div>
-          <div className="lv2-faq-item2">
-            <h3 className="lv2-faq-q2">Is there AI?</h3>
-            <p className="lv2-faq-a2">Not yet for everyone. Filling in an invoice by speaking or typing a sentence is in a closed test, and we'll announce it when it's ready. It isn't part of what Pro costs today.</p>
-          </div>
-          <div className="lv2-faq-item2">
-            <h3 className="lv2-faq-q2">Need help?</h3>
-            <p className="lv2-faq-a2">Email <a href="mailto:support@invoiceprepper.com" className="lv2-faq-link">support@invoiceprepper.com</a> and we will get back to you.</p>
-          </div>
+          {landingFaq(payCurrency).map(({ q, a, email }) => (
+            <div className="lv2-faq-item2" key={q}>
+              <h3 className="lv2-faq-q2">{q}</h3>
+              <p className="lv2-faq-a2"><FaqAnswer text={a} email={email} /></p>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* 9: Final CTA */}
+      {/* Final CTA */}
       <section className="lv2-final-cta">
-        <h2 className="lv2-final-cta-title">Ready to send your first invoice?</h2>
-        <p className="lv2-final-cta-sub">{FREE_INVOICE_LIMIT} free invoices or quotes a month, no card needed. Your first month of Pro is free when you're ready.</p>
-        <button className="lv2-cta" onClick={onEnter}>Start Invoicing Free</button>
+        <h2 className="lv2-final-cta-title">{FINAL_CTA.title}</h2>
+        <p className="lv2-final-cta-sub">{FINAL_CTA.sub}</p>
+        <button type="button" className="lv2-cta lv3-btn-action" onClick={() => startFree("final")}>{FINAL_CTA.cta}</button>
       </section>
 
       </main>
 
-      {/* Footer: slim, in the First Sip style. One row of links, one short line
-          that keeps the links to the trade pages (already indexed), and who
-          runs it under its registered name. */}
+      {/* Footer: every public page, grouped, from lib/sitePages.js (the
+          static pages get the same list from scripts/site/build-site.mjs),
+          the theme switch, then who runs it under its registered name. */}
       <footer className="lv2-footer lv2-footer-slim">
         <div className="lv2-footer-brandline">
           <span className="lv2-footer-icon" aria-hidden="true" />
           <span className="lv2-footer-name">InvoicePrepper</span>
         </div>
-        <nav className="lv2-footer-row" aria-label="Footer">
-          <a href="#pricing" className="lv2-footer-link">Pricing</a>
-          <a href="#faq" className="lv2-footer-link">Questions</a>
-          <a href="/changelog" className="lv2-footer-link">What's new</a>
-          <a href="/community-discount" className="lv2-footer-link">Community discount</a>
-          <a href="/terms" className="lv2-footer-link">Terms</a>
-          <a href="/privacy" className="lv2-footer-link">Privacy</a>
-          <button type="button" className="lv2-footer-link" onClick={openCookieSettings}>Cookie settings</button>
-          <a href="mailto:support@invoiceprepper.com" className="lv2-footer-link">Contact</a>
-        </nav>
-        <p className="lv2-footer-made">
-          Made for <a href="/invoice-for-freelancers">freelancers</a>, <a href="/invoice-for-contractors">contractors</a>, <a href="/invoice-for-designers">designers</a>, <a href="/invoice-for-photographers">photographers</a>, <a href="/invoice-for-tutors">tutors</a>, <a href="/invoice-for-personal-trainers">trainers</a>, <a href="/invoice-for-cleaners">cleaners</a>, <a href="/invoice-for-electricians">electricians</a>, <a href="/invoice-for-plumbers">plumbers</a>, <a href="/invoice-for-painters">painters</a>, <a href="/invoice-for-landscapers">landscapers</a> and <a href="/invoice-for-handymen">handymen</a>. Also see the <a href="/free-invoice-generator">free invoice generator</a>, <a href="/voice-invoicing">voice invoicing</a>, <a href="/how-to-invoice-clients">how to invoice clients</a> and <a href="/blog">our story</a>.
-        </p>
-        <p className="lv2-footer-copyline">© {new Date().getFullYear()} InvoicePrepper by First Sip Solutions Web Development, Nova Scotia. InvoicePrepper helps you make and track invoices. It is not accounting or tax advice.</p>
+        <div className="lv2-footer-groups">
+          {FOOTER_GROUPS.map((group) => (
+            <nav className="lv2-footer-group" aria-label={group.label} key={group.id}>
+              <h2 className="lv2-footer-heading">{group.label}</h2>
+              <ul>
+                {footerLinks(group.id).filter((p) => p.path !== "/").map((p) => (
+                  <li key={p.path}><a href={p.path} className="lv2-footer-link">{p.label}</a></li>
+                ))}
+                {group.id === "company" && (
+                  <>
+                    <li><button type="button" className="lv2-footer-link" onClick={openCookieSettings}>Cookie settings</button></li>
+                    <li><a href={`mailto:${SUPPORT_EMAIL}`} className="lv2-footer-link">Contact</a></li>
+                  </>
+                )}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <button type="button" className="lv3-theme-toggle" onClick={onToggleDark} aria-pressed={darkMode}>
+          Dark mode: {darkMode ? "on" : "off"}
+        </button>
+        <p className="lv2-footer-copyline">© {new Date().getFullYear()} {LEGAL_LINE}</p>
       </footer>
+
+      {/* Phones: once the hero's button is out of view, keep the main action
+          one tap away. Hidden on wider screens (CSS). */}
+      <div className={`lv3-sticky-cta${pastHero ? " is-shown" : ""}`} aria-hidden={!pastHero}>
+        <button type="button" className="lv3-btn-action" tabIndex={pastHero ? 0 : -1} onClick={() => startFree("sticky_mobile")}>
+          {HERO.cta}
+        </button>
+      </div>
 
       {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}
 
       {examplePdfUrl && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 600, display: "flex", flexDirection: "column", background: "#000", paddingTop: "env(safe-area-inset-top)" }}>
+        <div style={{ position: "fixed", inset: 0, zIndex: 600, display: "flex", flexDirection: "column", background: "var(--bg)", paddingTop: "env(safe-area-inset-top)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", background: "var(--surface)", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
-            <span style={{ fontFamily: "var(--mono)", fontSize: 12, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--text-dim)" }}>Example Invoice</span>
-            <button onClick={closeExamplePdf} style={{ fontFamily: "var(--mono)", fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", background: "none", border: "1px solid var(--border)", color: "var(--text-dim)", padding: "4px 12px", cursor: "pointer" }}>Close</button>
+            <span style={{ fontFamily: "var(--mono)", fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--text-dim)" }}>Example Invoice</span>
+            <button onClick={closeExamplePdf} style={{ fontFamily: "var(--mono)", fontSize: 13, letterSpacing: "0.1em", textTransform: "uppercase", background: "none", border: "1px solid var(--border)", color: "var(--text)", padding: "6px 12px", cursor: "pointer" }}>Close</button>
           </div>
           <iframe src={examplePdfUrl} title="Example Invoice" style={{ flex: 1, border: "none", width: "100%" }} />
         </div>
@@ -388,10 +465,10 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
       <VideoDialog
         open={showVideo}
         onClose={() => setShowVideo(false)}
-        src="/hero.mp4"
-        poster="/hero-poster.jpg"
+        src="/clips/hero-dashboard.mp4"
+        poster="/clips/hero-dashboard-poster.jpg"
         title="InvoicePrepper in action"
-        label="Demo: making an invoice in InvoicePrepper"
+        label="Demo: the InvoicePrepper dashboard with sample invoices"
       />
 
       {showReferralModal && (

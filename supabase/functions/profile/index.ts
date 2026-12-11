@@ -12,6 +12,22 @@ function str(val: unknown, maxLen: number): string | null {
   return val.trim().slice(0, maxLen) || null;
 }
 
+// Default payment terms in days (migration 029): a whole number from 0 (due
+// on receipt) to 365, or null for no default. Anything else is null, so a
+// bad value clears the default rather than saving nonsense.
+function termsDays(val: unknown): number | null {
+  // Only a real number or a string of digits: Number([]) is 0 and
+  // Number(true) is 1, which must not count as a choice.
+  const n = typeof val === "number" ? val
+    : typeof val === "string" && /^\d{1,3}$/.test(val.trim()) ? Number(val.trim())
+    : NaN;
+  return Number.isInteger(n) && n >= 0 && n <= 365 ? n : null;
+}
+
+// Columns added by migration 029. If the function is deployed before that
+// migration runs, a save that includes them is retried without them.
+const PROFILE_029_FIELDS = ["tax_number", "payment_terms_days"];
+
 // URL fields: must start with https:// or http:// to prevent javascript: injection
 function safeUrl(val: unknown, maxLen = 500): string | null {
   const s = str(val, maxLen);
@@ -192,6 +208,8 @@ Deno.serve(async (req) => {
     if (body.theme         !== undefined) payload.theme         = str(body.theme, 50);
     if (body.tax_rate      !== undefined) payload.tax_rate      = isNaN(tax_rate_val) ? 0 : Math.min(Math.max(tax_rate_val, 0), 100);
     if (body.tax_label     !== undefined) payload.tax_label     = str(body.tax_label, 50);
+    if (body.tax_number    !== undefined) payload.tax_number    = str(body.tax_number, 40);
+    if (body.payment_terms_days !== undefined) payload.payment_terms_days = termsDays(body.payment_terms_days);
     if (body.currency      !== undefined) payload.currency      = VALID_CURRENCIES.has(body.currency) ? body.currency : "CAD";
     if (body.terms_agreed_at   !== undefined) payload.terms_agreed_at   = typeof body.terms_agreed_at === "string" ? body.terms_agreed_at : null;
     if (body.email_marketing_ok !== undefined) payload.email_marketing_ok = !!body.email_marketing_ok;
@@ -206,6 +224,18 @@ Deno.serve(async (req) => {
     }
 
     let { data, error } = await supabase.from("profiles").upsert(payload, { onConflict: "user_id" }).select().single();
+
+    // If migration 029 (GST/HST number, payment terms) has not been run yet,
+    // save the rest of the profile so nobody is stuck, and log loudly. Checked
+    // first, and only when the error names one of those columns, so it can't
+    // drop consent fields that would have saved.
+    const errorText = error?.message ?? "";
+    if (error?.code === "PGRST204" && PROFILE_029_FIELDS.some((k) => k in payload && errorText.includes(k))) {
+      console.error("profile PUT: tax_number / payment_terms_days missing, run migration 029_profile_tax_number_terms.sql");
+      const fallback = { ...payload };
+      for (const k of PROFILE_029_FIELDS) delete fallback[k];
+      ({ data, error } = await supabase.from("profiles").upsert(fallback, { onConflict: "user_id" }).select().single());
+    }
 
     // If migration 022 has not been run yet, PostgREST rejects the unknown
     // columns and nobody could get past the consent screen. Save what the

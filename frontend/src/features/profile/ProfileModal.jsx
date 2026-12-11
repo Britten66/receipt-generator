@@ -28,6 +28,19 @@ import { ProLockedButton } from "../billing/ProLock";
 import { hasProAccess } from "../billing/proAccess";
 import InvoiceSchedules from "../reminders/InvoiceSchedules";
 
+// Payment terms presets for the profile. "" is no default (how every account
+// starts, so nobody's invoices change until they choose). Values are days.
+const PAYMENT_TERMS = [
+  { value: "", label: "No default" },
+  { value: "0", label: "Due on receipt" },
+  { value: "7", label: "Net 7" },
+  { value: "14", label: "Net 14" },
+  { value: "15", label: "Net 15" },
+  { value: "30", label: "Net 30" },
+  { value: "45", label: "Net 45" },
+  { value: "60", label: "Net 60" },
+];
+
 // Shown under the automatic reminders switch. Must match the schedule in
 // supabase/functions/_shared/reminders.ts (3 days, weekly, 3 reminders).
 const AUTO_REMINDER_SCHEDULE =
@@ -58,6 +71,9 @@ export default function ProfileModal({ profile, userEmail, onSave, onClose, onUp
       avatar_url: "",
       tax_rate:  "",
       tax_label: "",
+      tax_number: "",
+      // "" = no default terms; otherwise days as a string, for the select.
+      payment_terms_days: "",
     };
 
     if (profile) {
@@ -73,6 +89,9 @@ export default function ProfileModal({ profile, userEmail, onSave, onClose, onUp
       // tax_rate is a number so check !== undefined rather than truthiness (0 would be falsy)
       if (profile.tax_rate  !== undefined && profile.tax_rate  !== null) { initial.tax_rate  = (profile.tax_rate * 100).toString(); }
       if (profile.tax_label !== undefined && profile.tax_label !== null) { initial.tax_label = profile.tax_label; }
+      if (profile.tax_number) { initial.tax_number = profile.tax_number; }
+      // 0 is a real choice (due on receipt), so check for a number, not truthiness.
+      if (Number.isInteger(profile.payment_terms_days)) { initial.payment_terms_days = String(profile.payment_terms_days); }
     }
 
     return initial;
@@ -200,6 +219,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
     const dataToSave = {
       ...form,
       tax_rate: form.tax_rate !== "" ? parseFloat(form.tax_rate) / 100 : null,
+      payment_terms_days: form.payment_terms_days !== "" ? Number(form.payment_terms_days) : null,
     };
     const result = await saveProfile(dataToSave);
     setSaving(false);
@@ -443,6 +463,38 @@ const [logoUploading,   setLogoUploading]   = useState(false);
             Applied to all new invoices. Leave blank for no tax.
           </span>
 
+          {/* GST/HST number and default payment terms (migration 029). Both
+              print on every invoice PDF; the terms also set a new invoice's
+              due date, which can still be changed on the invoice. */}
+          <div className="field-row" style={{ marginTop: 12 }}>
+            <div className="field-group">
+              <label className="field-label" htmlFor="profile-tax-number">GST/HST number</label>
+              <input
+                id="profile-tax-number"
+                className="field"
+                placeholder="123456789 RT0001"
+                maxLength={40}
+                autoComplete="off"
+                value={form.tax_number}
+                onChange={(e) => setField("tax_number", e.target.value)}
+              />
+            </div>
+            <div className="field-group">
+              <label className="field-label" htmlFor="profile-payment-terms">Payment terms</label>
+              <select
+                id="profile-payment-terms"
+                className="field"
+                value={form.payment_terms_days}
+                onChange={(e) => setField("payment_terms_days", e.target.value)}
+              >
+                {PAYMENT_TERMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </div>
+          </div>
+          <span style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
+            Both print on every invoice. Terms set each new invoice&apos;s due date.
+          </span>
+
           {/* ---- Contact section ---- */}
           <div className="profile-section-label" style={{ marginTop: 16 }}>Contact</div>
 
@@ -526,7 +578,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
               style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "8px 0", background: "none", border: "none", textAlign: "left", cursor: "pointer", color: "inherit", font: "inherit" }}
             >
               {/* Buttons may only hold inline content, so spans stand in for the checkbox and text. */}
-              <span aria-hidden="true" style={{ width: 14, height: 14, border: "1px solid var(--border)", borderRadius: 2, flexShrink: 0 }} />
+              <span aria-hidden="true" style={{ width: 14, height: 14, border: "1px solid var(--border)", borderRadius: 0, flexShrink: 0 }} />
               <span style={{ display: "block", flex: 1 }}>
                 <span style={{ display: "block", fontSize: 12, color: "var(--text)", fontWeight: 500 }}>Email clients a reminder when an invoice is overdue</span>
                 <span style={{ display: "block", fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{AUTO_REMINDER_SCHEDULE}</span>
@@ -576,7 +628,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
           </div>
 
           {/* ---- Danger Zone ---- */}
-          <div style={{ marginTop: 20, padding: "12px 14px", border: "1px solid var(--voided)", borderRadius: 4 }}>
+          <div style={{ marginTop: 20, padding: "12px 14px", border: "1px solid var(--voided)", borderRadius: 0 }}>
             <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--voided)", marginBottom: 8 }}>Danger Zone</div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <div>

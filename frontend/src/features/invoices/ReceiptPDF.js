@@ -95,6 +95,46 @@ function fmtMoney(n, currency) {
   return symbol + parseFloat(n || 0).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
+/*
+  The label printed before the business's tax registration number (profile
+  tax_number, migration 029). Canadian accounts get "GST/HST No.", the form
+  the CRA and business clients look for; a VAT or other label from the
+  profile is used as is, so a non-Canadian number isn't called GST/HST.
+*/
+function taxNumberLabel(receipt) {
+  const label = String(receipt.vendor_tax_label || "").trim();
+  if (label && !/^(tax|gst|hst|gst\/hst|pst|qst)$/i.test(label)) return `${label} No.`;
+  return "GST/HST No.";
+}
+
+/*
+  "Net 14" or "Due on receipt", from the invoice's own date and due date, so
+  an old invoice still prints the terms it was made with even if the default
+  in the profile has changed since. Printed only when the person has chosen
+  default terms (show_payment_terms), so nobody's PDFs change until they do.
+*/
+function paymentTermsText(receipt) {
+  if (!receipt.show_payment_terms || !receipt.date || !receipt.due_by) return null;
+  const days = Math.round(
+    (new Date(`${receipt.due_by}T00:00:00Z`) - new Date(`${receipt.date}T00:00:00Z`)) / 86400000
+  );
+  if (!Number.isFinite(days) || days < 0) return null;
+  return days === 0 ? "Terms: Due on receipt" : `Terms: Net ${days}`;
+}
+
+// A big diagonal word across the middle of every page, in light grey.
+function stampWatermark(doc, text) {
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  for (let page = 1; page <= doc.getNumberOfPages(); page++) {
+    doc.setPage(page);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(36);
+    doc.setTextColor(210, 207, 202);
+    doc.text(text, pageW / 2, pageH / 2, { angle: 30, align: "center", baseline: "middle" });
+  }
+}
+
 function pdfFilename(receipt) {
   return `${receipt.document_type === "quote" ? "quote" : "invoice"}-${receipt.receipt_number}.pdf`;
 }
@@ -177,6 +217,7 @@ async function buildDoc(receipt) {
     receipt.vendor_phone,
     receipt.vendor_email,
     receipt.vendor_website,
+    receipt.vendor_tax_number ? `${taxNumberLabel(receipt)} ${receipt.vendor_tax_number}` : null,
   ].filter(Boolean);
 
   if (contactLines.length) {
@@ -214,8 +255,11 @@ async function buildDoc(receipt) {
     if (receipt.due_by) {
       metaParts.push(`${isQuote ? "Valid until" : "Due"}: ${new Date(receipt.due_by + "T00:00:00").toLocaleDateString("en-CA")}`);
     }
+    const terms = isQuote ? null : paymentTermsText(receipt);
+    if (terms) metaParts.push(terms);
   }
-  if (!isQuote) metaParts.push(`Status: ${receipt.status.toUpperCase()}`);
+  // A sample from /try has no real status, so none is printed.
+  if (!isQuote && !receipt.sample) metaParts.push(`Status: ${receipt.status.toUpperCase()}`);
   metaParts.forEach((text, i) => doc.text(text, m + i * 50, metaY));
 
   let dividerY = metaY + 6;
@@ -420,6 +464,16 @@ export async function getPDFBlobUrl(receipt) {
   Caller is responsible for revoking via URL.revokeObjectURL when done.
 */
 export async function getExamplePDFBlobUrl() {
+  const doc = await buildExampleDoc();
+  return doc.output("bloburl");
+}
+
+/*
+  buildExampleDoc(): the sample invoice from the landing page as a jsPDF
+  document. scripts/site/make-sample-pdf.mjs saves it as
+  public/sample-invoice.pdf for the static pages.
+*/
+export async function buildExampleDoc() {
   const example = {
     receipt_number: "INV-001042",
     // Made-up names only: a real business on a sample could read as an endorsement.
@@ -440,16 +494,33 @@ export async function getExamplePDFBlobUrl() {
   };
 
   const doc = await buildDoc(example);
+  stampWatermark(doc, "EXAMPLE");
+  return doc;
+}
 
+/*
+  downloadSamplePDF(receipt): the PDF from /try, made without an account.
+  Marked SAMPLE across every page, with a line at the foot saying a free
+  account removes the mark. Nothing is saved anywhere.
+*/
+export async function downloadSamplePDF(receipt) {
+  const doc = await buildSampleDoc(receipt);
+  doc.save("invoice-sample.pdf");
+}
+
+// The /try sample as a jsPDF document, before it is saved.
+export async function buildSampleDoc(receipt) {
+  const doc = await buildDoc({ ...receipt, sample: true, receipt_number: "SAMPLE" });
+  stampWatermark(doc, "SAMPLE");
   const pageW = doc.internal.pageSize.getWidth();
-  const pageH = doc.internal.pageSize.getHeight();
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(36);
-  doc.setTextColor(210, 207, 202);
-  doc.text("EXAMPLE", pageW / 2, pageH / 2, { angle: 30, align: "center", baseline: "middle" });
-
-  return doc.output("bloburl");
+  for (let page = 1; page <= doc.getNumberOfPages(); page++) {
+    doc.setPage(page);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(130, 126, 118);
+    doc.text("Made with InvoicePrepper. A free account at invoiceprepper.com removes the SAMPLE mark.", pageW / 2, 290, { align: "center" });
+  }
+  return doc;
 }
 
 /*

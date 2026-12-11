@@ -189,7 +189,7 @@ export default function AuthModal({ onClose, onBack, initialMode = "signup" }) {
                       <div style={{ display: "flex", gap: 3 }}>
                         {["weak","good","strong"].map((lvl, i) => (
                           <div key={i} style={{
-                            width: 28, height: 3, borderRadius: 2,
+                            width: 28, height: 3, borderRadius: 0,
                             background: (["weak","good","strong"].indexOf(s.level) >= i) ? color : "var(--border)",
                             transition: "background 0.2s",
                           }} />

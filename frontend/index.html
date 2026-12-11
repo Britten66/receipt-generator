@@ -13,9 +13,14 @@
     <meta name="apple-mobile-web-app-title" content="InvoicePrepper" />
     <meta name="application-name" content="InvoicePrepper" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-    <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
+    <!-- Satoshi is served from this site; these two weights are used above the fold. -->
+    <link rel="preload" href="/fonts/satoshi-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/satoshi-700.woff2" as="font" type="font/woff2" crossorigin />
     <script>
+      // The homepage words are also in the HTML below (#ssr) for crawlers that
+      // don't run JavaScript. With JavaScript the app draws the same page, so
+      // the plain copy is hidden from the start instead of flashing up first.
+      document.documentElement.classList.add("js");
       try {
         var stored = localStorage.getItem("dark_mode");
         var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -30,31 +35,33 @@
       } catch {}
     </script>
 
+    <style>html.js #ssr { display: none; }</style>
+
     <title>InvoicePrepper | Free Invoice Generator for Freelancers and Contractors</title>
     <meta name="description" content="Free invoice generator for freelancers and contractors. Create a professional invoice, download the PDF, and track payments. 3 free invoices a month with a free account, no credit card." />
     <link rel="canonical" href="https://invoiceprepper.com/" />
-    <meta name="theme-color" content="#1e1c18" />
-
-    <!-- Open Graph -->
+    <!-- site:social -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://invoiceprepper.com/" />
     <meta property="og:title" content="InvoicePrepper | Free Invoice Generator for Freelancers and Contractors" />
     <meta property="og:description" content="Free invoice generator. Build an invoice, download the PDF, track payments. 3 free invoices a month, no credit card required." />
-    <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
-    <meta property="og:image:alt" content="InvoicePrepper, the free invoice generator for freelancers and contractors" />
+    <meta property="og:image" content="https://invoiceprepper.com/social-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="InvoicePrepper: make an invoice on your phone and get paid" />
     <meta property="og:site_name" content="InvoicePrepper" />
     <meta property="og:locale" content="en_CA" />
-
-    <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="InvoicePrepper | Free Invoice Generator for Freelancers and Contractors" />
     <meta name="twitter:description" content="Free invoice generator. Build an invoice, download the PDF, track payments. 3 free invoices a month, no credit card required." />
-    <meta name="twitter:image" content="https://invoiceprepper.com/og-image.png" />
-    <meta name="twitter:image:alt" content="InvoicePrepper, the free invoice generator for freelancers and contractors" />
+    <meta name="twitter:image" content="https://invoiceprepper.com/social-card.png" />
+    <meta name="twitter:image:alt" content="InvoicePrepper: make an invoice on your phone and get paid" />
+    <!-- /site:social -->
+    <meta name="theme-color" content="#1e1c18" />
 
-    <!-- Structured Data: SoftwareApplication -->
+
+
+    <!-- site:app-ld -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -63,42 +70,50 @@
       "url": "https://invoiceprepper.com",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
-      "description": "Free invoice generator for freelancers, contractors, and small businesses. Make an invoice, download the PDF, and track who has paid. Pro adds email delivery with your logo, automatic payment reminders, insights, expense tracking from receipt photos, and a GST/HST summary.",
+      "description": "Free invoice generator for freelancers, contractors, and small businesses. Make an invoice, download the PDF, and track who has paid. Pro adds unlimited invoices and quotes, your logo on every invoice, sending invoices straight to your client's inbox, automatic reminders to late payers, Insights that show who pays late before you take their next job, receipt photos that keep your expenses ready for tax time, and a GST/HST summary ready when you file.",
+      "image": "https://invoiceprepper.com/social-card.png",
       "offers": [
         {
           "@type": "Offer",
-          "name": "Free",
+          "name": "Free (CAD)",
           "price": "0",
           "priceCurrency": "CAD",
-          "description": "3 invoices or quotes a month"
-        },
-        {
-          "@type": "Offer",
-          "name": "Pro, monthly (USD)",
-          "price": "4.99",
-          "priceCurrency": "USD",
-          "description": "per month, first month free"
-        },
-        {
-          "@type": "Offer",
-          "name": "Pro, yearly (USD)",
-          "price": "49.99",
-          "priceCurrency": "USD",
-          "description": "per year, first month free"
+          "description": "3 invoices or quotes a month. PDF download, no watermark. Track draft, sent and paid. Export invoices (CSV)"
         },
         {
           "@type": "Offer",
           "name": "Pro, monthly (CAD)",
           "price": "4.99",
           "priceCurrency": "CAD",
-          "description": "per month, first month free"
+          "description": "Per month, first month free. Unlimited invoices and quotes. Your logo on every invoice. Send invoices straight to your client's inbox. Stop chasing late payers: reminders go out for you. See who pays late before you take their next job. Keep every receipt for tax time: snap a photo. GST/HST totals ready when you file"
         },
         {
           "@type": "Offer",
           "name": "Pro, yearly (CAD)",
           "price": "49.99",
           "priceCurrency": "CAD",
-          "description": "per year, first month free"
+          "description": "Per year, first month free. Unlimited invoices and quotes. Your logo on every invoice. Send invoices straight to your client's inbox. Stop chasing late payers: reminders go out for you. See who pays late before you take their next job. Keep every receipt for tax time: snap a photo. GST/HST totals ready when you file"
+        },
+        {
+          "@type": "Offer",
+          "name": "Free (USD)",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "3 invoices or quotes a month. PDF download, no watermark. Track draft, sent and paid. Export invoices (CSV)"
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro, monthly (USD)",
+          "price": "4.99",
+          "priceCurrency": "USD",
+          "description": "Per month, first month free. Unlimited invoices and quotes. Your logo on every invoice. Send invoices straight to your client's inbox. Stop chasing late payers: reminders go out for you. See who pays late before you take their next job. Keep every receipt for tax time: snap a photo. GST/HST totals ready when you file"
+        },
+        {
+          "@type": "Offer",
+          "name": "Pro, yearly (USD)",
+          "price": "49.99",
+          "priceCurrency": "USD",
+          "description": "Per year, first month free. Unlimited invoices and quotes. Your logo on every invoice. Send invoices straight to your client's inbox. Stop chasing late payers: reminders go out for you. See who pays late before you take their next job. Keep every receipt for tax time: snap a photo. GST/HST totals ready when you file"
         }
       ],
       "publisher": {
@@ -108,9 +123,156 @@
       }
     }
     </script>
+    <!-- /site:app-ld -->
+      <!-- site:faq-ld -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is the free plan really free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. No card needed. You get 3 invoices or quotes a month, no ads, no watermark, and you can export your invoices to CSV anytime."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need a card for the free month?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Pro is free for 30 days, then $4.99 (USD or CAD) a month (or $49.99 a year) until you cancel. We email you 7 days before the first charge. Cancel in Billing before then and you are not charged."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which currency do I pay in?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "US dollars or Canadian dollars, at the same numbers: $4.99 a month or $49.99 a year. You choose before you pay, and the price you see is the price you are charged. If your card is in another currency, your bank converts it and may charge a fee."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I cancel anytime?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Open Billing in the app and choose Cancel. During the free month you are not charged. After that you keep Pro until the end of the period you paid for. No cancellation fees."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there AI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet for everyone. Filling in an invoice by speaking or typing a sentence is in a closed test, and we'll announce it when it's ready. It isn't part of what Pro costs today."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Need help?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Email support@invoiceprepper.com and we will get back to you."
+          }
+        }
+      ]
+    }
+    </script>
+    <!-- /site:faq-ld -->
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!-- site:prerender -->
+      <div id="ssr" class="ssr">
+        <header><a href="/">InvoicePrepper</a> · <a href="/pricing">Pricing</a> · <a href="/?signup=1">Sign up</a></header>
+        <main>
+          <p>InvoicePrepper</p>
+          <h1>The invoice generator for people who just want to get paid.</h1>
+          <p>Create, send, and track invoices. 3 free a month, no credit card, no setup, no learning curve.</p>
+          <p><a href="/?signup=1">Make your first invoice free</a> · <a href="/sample-invoice.pdf">See a sample invoice</a></p>
+          <ul><li>Built and run in Nova Scotia, Canada</li><li>Payments handled by Stripe</li><li>Delete your account any time</li><li>Your data under Canada's privacy law (PIPEDA)</li></ul>
+          <h2>Your first invoice in under two minutes</h2>
+          <h3>Fill in your invoice</h3><p>Enter your client, line items, and amounts in a clean simple form. It works the same on your phone.</p>
+          <h3>Download or send</h3><p>Get a professional PDF instantly. Download it, or on Pro, email it directly to your client from the app.</p>
+          <h3>Track what is paid</h3><p>Every invoice shows Draft, Sent, or Paid. See your outstanding balance at a glance without touching a spreadsheet.</p>
+          <h2>Make an invoice on your phone in under two minutes</h2>
+          <p>Type who it's for, what you did and the price. The total adds itself up, and it's ready to download as a PDF. Free for 3 invoices or quotes a month.</p>
+          <p>Pro adds unlimited invoices and quotes, your logo on every invoice, sending invoices straight to your client's inbox, automatic reminders to late payers, Insights that show who pays late before you take their next job, receipt photos that keep your expenses ready for tax time, and a GST/HST summary ready when you file.</p>
+          <h2>Simple pricing</h2>
+          <p>Free covers 3 invoices or quotes a month. Pro's first month is free, then $4.99 (USD or CAD) a month. Cancel before the free month ends and you pay nothing.</p>
+          <h3>Free: $0</h3><ul><li>3 invoices or quotes a month</li><li>PDF download, no watermark</li><li>Track draft, sent and paid</li><li>Export invoices (CSV)</li></ul>
+          <h3>Pro: $4.99 a month or $49.99 a year</h3><ul><li>Unlimited invoices and quotes</li><li>Your logo on every invoice</li><li>Send invoices straight to your client's inbox</li><li>Stop chasing late payers: reminders go out for you</li><li>See who pays late before you take their next job</li><li>Keep every receipt for tax time: snap a photo</li><li>GST/HST totals ready when you file</li></ul>
+          <p>Card required. Free for 30 days, then $4.99 a month until you cancel. Cancel in Billing before day 30 and you pay nothing. The Community discount takes 30% off Pro ($3.49 a month or $34.99 a year) for skilled trades, firefighters, first responders and healthcare workers. <a href="/pricing">Full pricing</a></p>
+          <h2>Common questions</h2>
+          <h3>Is the free plan really free?</h3><p>Yes. No card needed. You get 3 invoices or quotes a month, no ads, no watermark, and you can export your invoices to CSV anytime.</p>
+          <h3>Do I need a card for the free month?</h3><p>Yes. Pro is free for 30 days, then $4.99 (USD or CAD) a month (or $49.99 a year) until you cancel. We email you 7 days before the first charge. Cancel in Billing before then and you are not charged.</p>
+          <h3>Which currency do I pay in?</h3><p>US dollars or Canadian dollars, at the same numbers: $4.99 a month or $49.99 a year. You choose before you pay, and the price you see is the price you are charged. If your card is in another currency, your bank converts it and may charge a fee.</p>
+          <h3>Can I cancel anytime?</h3><p>Yes. Open Billing in the app and choose Cancel. During the free month you are not charged. After that you keep Pro until the end of the period you paid for. No cancellation fees.</p>
+          <h3>Is there AI?</h3><p>Not yet for everyone. Filling in an invoice by speaking or typing a sentence is in a closed test, and we'll announce it when it's ready. It isn't part of what Pro costs today.</p>
+          <h3>Need help?</h3><p>Email <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a> and we will get back to you.</p>
+          <h2>Ready to send your first invoice?</h2>
+          <p>3 free invoices or quotes a month, no card needed. Your first month of Pro is free when you're ready.</p>
+          <p><a href="/?signup=1">Start Invoicing Free</a></p>
+        </main>
+        <footer class="site-footer">
+          <div class="site-footer-grid">
+            <div>
+              <h2>InvoicePrepper</h2>
+              <ul>
+                <li><a href="https://invoiceprepper.com">Home</a></li>
+                <li><a href="https://invoiceprepper.com/pricing">Pricing</a></li>
+                <li><a href="https://invoiceprepper.com/free-invoice-generator">Free invoice generator</a></li>
+                <li><a href="https://invoiceprepper.com/voice-invoicing">Voice invoicing</a></li>
+                <li><a href="https://invoiceprepper.com/how-to-invoice-clients">How to invoice clients</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-simple-alternative">Invoice Simple alternative</a></li>
+              </ul>
+            </div>
+            <div>
+              <h2>By trade</h2>
+              <ul>
+                <li><a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-electricians">Electricians</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-plumbers">Plumbers</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-painters">Painters</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-landscapers">Landscapers</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-handymen">Handymen</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-cleaners">Cleaners</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-designers">Designers</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-photographers">Photographers</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-tutors">Tutors</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-personal-trainers">Personal trainers</a></li>
+                <li><a href="https://invoiceprepper.com/invoice-for-freelancers">Freelancers</a></li>
+              </ul>
+            </div>
+            <div>
+              <h2>Discounts</h2>
+              <ul>
+                <li><a href="https://invoiceprepper.com/community-discount">Community discount</a></li>
+                <li><a href="https://invoiceprepper.com/trades-discount">Trades discount</a></li>
+                <li><a href="https://invoiceprepper.com/firefighter-discount">Firefighter discount</a></li>
+                <li><a href="https://invoiceprepper.com/first-responder-discount">First responder discount</a></li>
+                <li><a href="https://invoiceprepper.com/healthcare-worker-discount">Healthcare worker discount</a></li>
+              </ul>
+            </div>
+            <div>
+              <h2>Company</h2>
+              <ul>
+                <li><a href="https://invoiceprepper.com/changelog">What's new</a></li>
+                <li><a href="https://invoiceprepper.com/blog">Our story</a></li>
+                <li><a href="https://invoiceprepper.com/blog/whats-new-april-2026">April 2026 update</a></li>
+                <li><a href="https://invoiceprepper.com/terms">Terms</a></li>
+                <li><a href="https://invoiceprepper.com/privacy">Privacy</a></li>
+                <li><a href="mailto:support@invoiceprepper.com">Contact</a></li>
+              </ul>
+            </div>
+          </div>
+          <button type="button" class="site-theme-toggle" data-theme-toggle aria-pressed="false">Dark mode: off</button>
+          <p class="site-footer-legal">&copy; 2026 InvoicePrepper by First Sip Solutions Web Development, Nova Scotia. InvoicePrepper helps you make and track invoices. It is not accounting or tax advice.</p>
+        </footer>
+      </div>
+    <!-- /site:prerender --></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
