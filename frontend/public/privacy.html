@@ -232,7 +232,7 @@
   <div class="wrap header">
     <p class="eyebrow">Legal</p>
     <h1>Privacy Policy</h1>
-    <div class="meta">Version 2.1 &nbsp;·&nbsp; Last updated: 2026-12-07</div>
+    <div class="meta">Version 2.2 &nbsp;·&nbsp; Last updated: 2026-12-11</div>
   </div>
 
   <div class="wrap body" id="legal-body">
@@ -266,7 +266,7 @@
       <ul>
         <li><strong>Account:</strong> your email address and password. Passwords are stored only in hashed form by our database provider, and we never see them. If you sign in with Google, we receive the email address and basic profile details Google shares.</li>
         <li><strong>Consent records:</strong> when you agreed to these policies, which version you agreed to, and your email preferences.</li>
-        <li><strong>Business profile (optional):</strong> business name, address, email, phone, website, bio, payment link, logo, profile picture, and default tax rate and currency.</li>
+        <li><strong>Business profile (optional):</strong> business name, address, email, phone, website, bio, payment link, logo, profile picture, GST/HST or other tax number, default payment terms, and default tax rate and currency. Your tax number and payment terms print on your invoices.</li>
         <li><strong>Invoices:</strong> client names, line items, quantities, prices, tax, totals, dates, notes, status, due dates and follow-up dates. When you email an invoice, the recipient's email address.</li>
         <li><strong>Expenses (Pro):</strong> the date, vendor, category, description, subtotal, GST/HST, other tax, total and currency of each expense you save, and a photo of the receipt if you add one. See section 5a.</li>
         <li><strong>AI input (closed test):</strong> text you type into the AI box and voice recordings you make. See section 5.</li>
@@ -276,6 +276,8 @@
         <li><strong>Technical data:</strong> IP address, browser and device details, and request times, recorded in the logs of our hosting and database providers, and error reports when something breaks.</li>
         <li><strong>Analytics (only if you accept):</strong> pages viewed and features used in the app, linked to your account ID. See section 6.</li>
         <li><strong>Messages to us:</strong> anything you send by email or through the feedback form.</li>
+        <li><strong>Waitlists (no account needed):</strong> if you join the waitlist for a feature that is not out yet, such as voice invoicing, we keep your email address, which feature, the exact words you agreed to, when you agreed, and the page you were on. See sections 11 and 12.</li>
+        <li><strong>Invoices on the Try page:</strong> what you type on <a href="https://invoiceprepper.com/try">invoiceprepper.com/try</a> stays in your browser and is not sent to us. It reaches us only if you create an account and save it as an invoice. See section 14.</li>
       </ul>
     </div>
 
@@ -290,6 +292,7 @@
         <li>To keep the service secure, prevent abuse, and fix errors.</li>
         <li>To understand which features are used so we can improve the app, using analytics only if you accept it.</li>
         <li>To answer your questions and requests.</li>
+        <li>To email you once when a feature you joined the waitlist for is ready, and for nothing else.</li>
       </ul>
       <p>We do not sell personal information, and we do not use it for advertising.</p>
     </div>
@@ -330,16 +333,16 @@
       <h2>7. Service providers and where data is processed</h2>
       <p>We use these providers to run InvoicePrepper. Each receives only what it needs for its job.</p>
       <ul>
-        <li><strong>Supabase:</strong> database, sign-in, file storage, and server functions. Holds your account, profile, invoices, expenses, receipt photos, logo and avatar images, and temporary voice recordings.</li>
+        <li><strong>Supabase:</strong> database, sign-in, file storage, and server functions. Holds your account, profile, invoices, expenses, receipt photos, logo and avatar images, temporary voice recordings, and waitlist signups.</li>
         <li><strong>Stripe:</strong> payments for paid plans. Receives your email address and account ID, and your card details on its checkout page.</li>
-        <li><strong>Resend:</strong> email delivery. Sends account emails and the invoices you choose to email, including the recipient's address and the invoice PDF.</li>
+        <li><strong>Resend:</strong> email delivery. Sends account emails and the invoices you choose to email, including the recipient's address and the invoice PDF. When a feature with a waitlist is ready, it also sends that one email to the people on the list.</li>
         <li><strong>Groq:</strong> AI parsing, as described in section 5.</li>
         <li><strong>PostHog:</strong> product analytics, as described in section 6.</li>
         <li><strong>Sentry:</strong> error monitoring. Receives technical details about errors in the app. It is set up not to send personal information by default.</li>
         <li><strong>Cloudflare:</strong> website hosting and security. Processes IP addresses and request details for every visit.</li>
         <li><strong>Google:</strong> if you choose "Sign in with Google", Google handles that sign-in under its own privacy policy, and your Google profile picture may load from Google's servers.</li>
         <li><strong>Unsplash:</strong> a few public guide pages show photos loaded from Unsplash, which receives your IP address when those pages load.</li>
-        <li><strong>ntfy.sh:</strong> a push notification service we use to alert the owner when someone signs up, shows interest in a paid plan, or starts a paid plan. These alerts contain an account ID and plan, never an email address.</li>
+        <li><strong>ntfy.sh:</strong> a push notification service we use to alert the owner when someone signs up, joins a waitlist, shows interest in a paid plan, or starts a paid plan. These alerts contain at most an account ID, a plan, or the name of the waitlist, never an email address.</li>
         <li><strong>Tally:</strong> our feedback form. If you open the form and submit it, Tally receives what you type.</li>
       </ul>
     </div>
@@ -377,6 +380,8 @@
         <li><strong>Voice recordings:</strong> deleted from our storage after they are processed.</li>
         <li><strong>Expenses and receipt photos:</strong> kept while your account is open, until you delete them.</li>
         <li><strong>When you delete your account:</strong> we cancel any subscription, delete your customer record at Stripe, and delete your invoices, line items, expenses, receipt photos, profile, logo, profile picture, voice recordings, usage counts, sign-in account, and analytics profile. Stripe keeps its own payment records as its legal obligations require.</li>
+        <li><strong>Waitlist signups:</strong> kept until we send the one email about that feature, then deleted. If the feature is not out within 12 months of when you last joined, your signup is deleted automatically. A waitlist signup is not linked to an account, so deleting an account does not remove it: email us and we will delete it.</li>
+        <li><strong>Try page drafts:</strong> kept only in your browser, for up to one day.</li>
         <li><strong>Our billing records:</strong> kept as long as Canadian tax law requires.</li>
         <li><strong>Logs and backups:</strong> copies in provider logs and backups are deleted on those providers' own schedules.</li>
       </ul>
@@ -390,6 +395,7 @@
         <li><strong>Deletion:</strong> delete your account yourself in the app (Profile, then Delete account, then type DELETE to confirm). This cannot be undone. You can also ask us by email.</li>
         <li><strong>Analytics:</strong> accept or refuse analytics, and change your mind at any time, from the "Cookie settings" link.</li>
         <li><strong>Emails:</strong> marketing emails are sent only if you opt in. You can opt out at any time with the unsubscribe link in any marketing email, or by emailing us. Account emails such as password resets and billing notices are needed to run your account.</li>
+        <li><strong>Waitlists:</strong> to leave a waitlist before its email goes out, email us and we will delete your signup. The waitlist email itself also has an unsubscribe link.</li>
         <li><strong>Withdrawing consent:</strong> you can withdraw consent for anything optional. If you withdraw consent we need to run the service, the way to do that is to delete your account.</li>
       </ul>
       <p>Send requests to <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a> from the email address on your account, so we can confirm it is you. We answer within 30 days, at no cost.</p>
@@ -407,6 +413,7 @@
         <li><strong>Strictly necessary:</strong> your sign-in session, kept in your browser's local storage by Supabase, and Stripe's own cookies on its checkout page.</li>
         <li><strong>Preferences:</strong> settings such as dark mode, theme, currency, invoice view, and which notices you have seen, kept in your browser's local storage. They are not sent to anyone.</li>
         <li><strong>Analytics (only if you accept):</strong> a PostHog cookie and local storage entry that identify your browser to PostHog.</li>
+        <li><strong>Try page draft:</strong> if you start an invoice on the Try page and choose to create an account, what you typed is kept in your browser's local storage for up to one day so it can open in your new account. It is removed once it has been used. It is not sent to anyone until you save it.</li>
       </ul>
       <p>We do not use advertising cookies. The public guide pages and these legal pages do not load analytics.</p>
     </div>

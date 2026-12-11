@@ -15,6 +15,10 @@
 # worker, engine and language data are files on this site, so the existing
 # 'self' in script-src (workers fall back to it) and connect-src covers them
 # and no CDN is added. The photo is passed to the worker as data, not a URL.
+#
+# Error reports: connect-src allows Sentry's ingest hosts (both the default
+# and the US region, which DSNs like o123.ingest.us.sentry.io use). Without
+# them the browser blocked every error report, so live errors went unseen.
 /*
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
@@ -24,4 +28,4 @@
   X-XSS-Protection: 1; mode=block
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   X-Permitted-Cross-Domain-Policies: none
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' js.stripe.com static.cloudflareinsights.com us-assets.i.posthog.com; style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com data:; img-src 'self' data: blob: *.supabase.co https:; connect-src 'self' *.supabase.co wss://*.supabase.co https://api.stripe.com https://us.i.posthog.com https://us-assets.i.posthog.com; frame-src js.stripe.com blob:; object-src 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' js.stripe.com static.cloudflareinsights.com us-assets.i.posthog.com; style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com data:; img-src 'self' data: blob: *.supabase.co https:; connect-src 'self' *.supabase.co wss://*.supabase.co https://api.stripe.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io; frame-src js.stripe.com blob:; object-src 'none'; base-uri 'self'; form-action 'self'
