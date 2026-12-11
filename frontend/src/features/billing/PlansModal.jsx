@@ -37,9 +37,10 @@ import BorderGlow from "../../layout/BorderGlow";
 import { useDialog } from "../../lib/useDialog";
 import {
   PLAN_PRICES_CENTS, COMMUNITY_PRICES_CENTS, COMMUNITY_DISCOUNT_PERCENT, COMMUNITY_GROUPS,
-  FREE_INVOICE_LIMIT, CARD_TRIAL_DAYS, formatCad, yearlySavingCents,
+  CARD_TRIAL_DAYS, formatCad, yearlySavingCents,
 } from "../../lib/constants";
 import { BILLING_CURRENCIES, normalizeBillingCurrency } from "../../lib/billingCurrency";
+import { FREE_FEATURES, PRO_FEATURES } from "../../lib/planFeatures";
 
 // Price line under the Pro card. Every number comes from the price
 // constants, and the yearly saving is the exact dollar difference, so the
@@ -66,7 +67,9 @@ function PlanPrice({ billing, discounted }) {
   );
 }
 
-export default function PlansModal({ profile, darkMode, currency, onClose, onSelectPro }) {
+// reason: optional { title, body } from upgradeReasons.js, when the plans
+// opened because the person tried something Pro does. Shown above the cards.
+export default function PlansModal({ profile, darkMode, currency, onClose, onSelectPro, reason = null }) {
   // profile.tier reads "pro" during a referral grant or an old no-card
   // trial (the profile function's overlay), but those accounts pay nothing,
   // so decide from what they actually pay for: stripe_tier.
@@ -111,6 +114,14 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
           className="modal-body plans-modal-body"
           style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, padding: 20 }}
         >
+
+          {/* Why the plans opened: names what the person just tried. */}
+          {reason && (
+            <div className="plans-modal-reason" style={{ gridColumn: "1 / -1" }}>
+              <p className="plans-modal-reason-title">{reason.title}</p>
+              {reason.body && <p className="plans-modal-reason-body">{reason.body}</p>}
+            </div>
+          )}
 
           {/* Monthly / yearly, and USD / CAD. Both choices are passed on to
               the consent screen and checkout. */}
@@ -211,11 +222,9 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
               <div className="plans-modal-price">{formatCad(0)}</div>
               <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "0 0 8px" }}>No card needed</p>
               <p className="plans-modal-for">For a few invoices a month.</p>
+              {/* Feature lists from lib/planFeatures.js, the same lists every page uses. */}
               <ul className="plans-modal-features">
-                <li>{FREE_INVOICE_LIMIT} invoices or quotes a month</li>
-                <li>PDF download, no watermark</li>
-                <li>Track draft, sent and paid</li>
-                <li>Export invoices (CSV)</li>
+                {FREE_FEATURES.map((f) => <li key={f}>{f}</li>)}
               </ul>
             </div>
           </BorderGlow>
@@ -245,11 +254,7 @@ export default function PlansModal({ profile, darkMode, currency, onClose, onSel
               <p className="plans-modal-for">For people who invoice every week.</p>
               <ul className="plans-modal-features">
                 <li className="plans-modal-includes">Everything in Free, plus:</li>
-                <li>Unlimited invoices and quotes</li>
-                <li>Email invoices with your logo, and late clients get reminded automatically</li>
-                <li>GST/HST totals ready at tax time</li>
-                <li>Snap receipts and track expenses</li>
-                <li>Insights with graphs and late-payment alerts</li>
+                {PRO_FEATURES.map((f) => <li key={f}>{f}</li>)}
               </ul>
               {trialAvailable && (
                 <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>

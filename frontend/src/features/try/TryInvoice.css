@@ -1,0 +1,25 @@
+/* /try: make an invoice without an account. App colours only (variables). */
+.try-page { min-height: 100vh; background: var(--bg); color: var(--text); }
+.try-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.try-brand { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text); text-decoration: none; }
+.try-main { max-width: 720px; margin: 0 auto; padding: 28px 20px 64px; display: grid; gap: 20px; }
+.try-main h1 { font-size: clamp(24px, 5vw, 34px); font-weight: 700; margin: 0; }
+.try-lead { color: var(--text-dim); margin: 0; line-height: 1.6; }
+.try-form { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); }
+.try-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.try-item { display: grid; grid-template-columns: minmax(0, 1fr) 72px 110px 36px; gap: 8px; align-items: end; }
+.try-item .field-group { margin: 0; }
+.try-remove { height: 40px; }
+.try-totals { display: grid; gap: 4px; justify-items: end; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.try-totals strong { font-size: 18px; color: var(--text); }
+.try-save { display: grid; gap: 10px; padding: 20px; border: 1px solid var(--text); border-radius: var(--radius); background: var(--surface-2); }
+.try-save h2 { font-size: 18px; margin: 0; }
+.try-save p { margin: 0; color: var(--text-dim); line-height: 1.6; }
+.try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.try-error { color: var(--text); font-weight: 600; margin: 0; }
+/* Phones: the description gets its own row, then quantity, price and remove. */
+@media (max-width: 560px) {
+  .try-row { grid-template-columns: 1fr; }
+  .try-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; padding-bottom: 12px; border-bottom: 1px solid var(--border-light); }
+  .try-item .try-desc { grid-column: 1 / -1; }
+}

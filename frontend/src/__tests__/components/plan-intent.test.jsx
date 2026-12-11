@@ -78,6 +78,36 @@ describe("Plan intent", () => {
       expect(auth().planIntent).toBe("pro");
     });
 
+    it("a Pro button on /pricing (?signup=1&plan=pro) is remembered and opens the sign-up", async () => {
+      window.history.replaceState({}, "", "/?signup=1&plan=pro");
+      const auth = renderWithAuth();
+      await act(async () => {});
+      expect(auth().planIntent).toBe("pro");
+      expect(readPlanIntent()).toBe("pro");
+      expect(auth().showAuthModal).toBe(true);
+      expect(auth().authModalMode).toBe("signup");
+      // The query is cleaned from the address bar.
+      expect(window.location.search).toBe("");
+    });
+
+    it("?signin=1 (Sign in on the static pages) opens the sign-in, not the sign-up", async () => {
+      window.history.replaceState({}, "", "/?signin=1");
+      const auth = renderWithAuth();
+      await act(async () => {});
+      expect(auth().showAuthModal).toBe(true);
+      expect(auth().authModalMode).toBe("login");
+      expect(auth().planIntent).toBe("");
+      expect(window.location.search).toBe("");
+    });
+
+    it("a plain ?signup=1 does not choose Pro", async () => {
+      window.history.replaceState({}, "", "/?signup=1");
+      const auth = renderWithAuth();
+      await act(async () => {});
+      expect(auth().planIntent).toBe("");
+      expect(auth().showAuthModal).toBe(true);
+    });
+
     it("clearing it removes the saved copy, so the plans open only once", () => {
       save({ plan: "pro", at: Date.now() });
       const auth = renderWithAuth();

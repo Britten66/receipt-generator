@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "../../lib/supabase";
 import posthog from "posthog-js";
+import { businessDetails } from "./pdfDetails";
 
 export function useSendInvoice({ profile, handleStatusChange, showToast }) {
   const [sendInvoiceTarget, setSendInvoiceTarget]         = useState(null);
@@ -20,10 +21,7 @@ export function useSendInvoice({ profile, handleStatusChange, showToast }) {
         logo_url:       r.logo_url || profile?.logo_url || null,
         logo_corner:    r.logo_corner || null,
         tier:           profile?.tier ?? "free",
-        vendor_address: profile?.address  || "",
-        vendor_phone:   profile?.phone    || "",
-        vendor_email:   profile?.email    || "",
-        vendor_website: profile?.website  || "",
+        ...businessDetails(profile),
       });
       const { data: { session: _s } } = await supabase.auth.getSession();
       const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-invoice`, {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { LayoutGrid, Rows3 } from "lucide-react";
 import ReceiptForm         from "./features/invoices/ReceiptForm";
 import LandingPage         from "./layout/LandingPage";
@@ -38,6 +38,14 @@ import { moneySummary }  from "./features/invoices/humanDates";
 import HomeScreenTip from "./features/install/HomeScreenTip";
 import { isReprompt } from "./features/consent/legalVersions";
 import { useDialog } from "./lib/useDialog";
+import { upgradeReason } from "./features/billing/upgradeReasons";
+import FirstRunChecklist from "./features/onboarding/FirstRunChecklist";
+import { SAMPLE_INVOICE } from "./features/onboarding/activation";
+import { saveProfile } from "./api/profile";
+import { clearTryDraft, isTryPage, readTryDraft } from "./features/try/tryDraft";
+
+// /try: make an invoice without an account. Loaded only on that page.
+const TryInvoice = lazy(() => import("./features/try/TryInvoice"));
 import "./App.css";
 
 // ─── 3. APP COMPONENT ────────────────────────────────────────────────────────
@@ -83,6 +91,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   const [showInsights, setShowInsights]                   = useState(false);
   const [showExpenses, setShowExpenses]                   = useState(false);
   const [showPlansModal, setShowPlansModal]               = useState(false);
+  // Why the plans are open, when it was a locked Pro control or the free
+  // limit (features/billing/upgradeReasons.js). Cleared when they close.
+  const [planReason, setPlanReason]                       = useState(null);
   const [showUpgradeThanks, setShowUpgradeThanks]         = useState(false);
   const [legal, setLegal]                                 = useState(null);
   const [upgradeLegal, setUpgradeLegal]                   = useState(null);
@@ -118,6 +129,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
     session, profile, showToast,
     onLimitReached: () => {
       posthog.capture("upgrade prompt shown", { source: "invoice_limit" });
+      setPlanReason(upgradeReason("invoice_limit"));
       setShowPlansModal(true);
     },
   });
@@ -259,6 +271,24 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
     }
   };
 
+  // An invoice made on /try before signing up: once the person is in and past
+  // the first-time consent screen, open it as a new invoice so nothing they
+  // typed is lost. Nothing is saved until they save it. Through a ref so the
+  // effect always calls the latest openNewReceipt.
+  const openTryDraftRef = useRef(null);
+  openTryDraftRef.current = (draft) => {
+    setShowWelcome(false);
+    openNewReceipt("invoice", draft);
+  };
+  useEffect(() => {
+    if (!session || !entered || profileLoading || showConsent) return;
+    if (isTryPage()) window.history.replaceState({}, "", "/");
+    const draft = readTryDraft();
+    if (!draft) return;
+    clearTryDraft();
+    openTryDraftRef.current(draft);
+  }, [session, entered, profileLoading, showConsent]);
+
   // Arriving from a link (the app was closed, or the email button).
   useEffect(() => {
     if (!session) return;
@@ -379,6 +409,8 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   // source string from older callers, so only a string counts.
   function promptUpgrade(source) {
     posthog.capture("upgrade prompt shown", { source: typeof source === "string" ? source : "unspecified" });
+    // Name what they just tried at the top of the plans (upgradeReasons.js).
+    setPlanReason(upgradeReason(source));
     setShowPlansModal(true);
   }
 
@@ -407,6 +439,22 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
     setShowPlansModal(true);
   }, [planIntent, entered, session, profileLoading, showConsent, profile?.tier]);
 
+  // Saves the invoice, and if the profile has no business name yet, keeps the
+  // "Issued by" name from this first invoice (or the /try draft) as the
+  // business name, so the next invoice starts with it and the first-run
+  // checklist's business step is done without a trip to the profile.
+  async function saveReceiptAndBusinessName(data) {
+    await handleSaveReceipt(data);
+    const name = typeof data?.vendor_name === "string" ? data.vendor_name.trim() : "";
+    if (!name || profile?.business_name) return;
+    try {
+      const saved = await saveProfile({ business_name: name });
+      if (saved && !saved.error) setProfile((p) => ({ ...(p || {}), business_name: name }));
+    } catch {
+      // Not worth interrupting a saved invoice over: they can add it in Profile.
+    }
+  }
+
   async function handleExport() {
     try {
       await exportInvoicesCSV(receipts);
@@ -432,6 +480,28 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
   // ─── EARLY RETURNS ──────────────────────────────────────────────────────────
 
   if (authLoading) return null;
+
+  // /try without an account: the no-signup invoice page. Its sign-up keeps
+  // the person on the page (Back just closes the form).
+  if ((!entered || !session) && isTryPage()) {
+    return (
+      <>
+        <Suspense fallback={null}>
+          <TryInvoice
+            onCreateAccount={() => { setAuthModalMode("signup"); setShowAuthModal(true); }}
+            onSignIn={() => { setAuthModalMode("login"); setShowAuthModal(true); }}
+          />
+        </Suspense>
+        {showAuthModal && (
+          <AuthModal
+            initialMode={authModalMode}
+            onBack={() => setShowAuthModal(false)}
+            onClose={() => setShowAuthModal(false)}
+          />
+        )}
+      </>
+    );
+  }
 
   // Show landing whenever not entered OR entered but no session yet.
   // This ensures the AuthModal always has a back button (onBack resets to landing).
@@ -543,6 +613,16 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
                 {moneyLine.owed}{moneyLine.late && <> <span className="money-summary-late">{moneyLine.late}</span></>}
               </p>
             )}
+            {!loading && (
+              <FirstRunChecklist
+                profile={profile}
+                receipts={receipts}
+                userId={session?.user?.id}
+                onOpenProfile={() => setShowProfileModal(true)}
+                onNewInvoice={() => openNewReceipt("invoice")}
+                onStartSample={() => openNewReceipt("invoice", SAMPLE_INVOICE)}
+              />
+            )}
             <InvoiceGrid
               today={today}
               viewMode={invoiceView}
@@ -550,7 +630,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
               swipedId={swipedId} setSwipedId={setSwipedId}
               handleDelete={handleDelete} selectFull={selectFull}
               openEditReceipt={openEditReceipt}
-              emptyHint={receipts.length === 0 ? "Your invoices and quotes will show up here. Use New invoice to make your first one, it takes about a minute." : null}
+              emptyHint={receipts.length === 0 ? "Your invoices and quotes will show up here. Use New invoice to make your first one: it takes under two minutes." : null}
             />
           </div>
           <InvoiceDetail
@@ -577,7 +657,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
           userEmail={userEmail}
           onLogoUpdate={(url) => setProfile((p) => ({ ...p, logo_url: url }))}
           onUpgradeClick={promptUpgrade}
-          onSubmit={handleSaveReceipt}
+          onSubmit={saveReceiptAndBusinessName}
           onClose={handleDismissForm}
         />
       )}
@@ -622,8 +702,9 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
           profile={profile}
           darkMode={darkMode}
           currency={billingCurrencyGuess()}
-          onClose={() => setShowPlansModal(false)}
-          onSelectPro={(interval, group, currency) => { posthog.capture("plan card clicked", { plan: "pro", interval, currency, community_group: group, trial: !!profile?.trial_available }); notifyInterest("pro"); setShowPlansModal(false); openUpgradeConfirm("pro", interval, group, currency); }}
+          reason={planReason}
+          onClose={() => { setShowPlansModal(false); setPlanReason(null); }}
+          onSelectPro={(interval, group, currency) => { posthog.capture("plan card clicked", { plan: "pro", interval, currency, community_group: group, trial: !!profile?.trial_available }); notifyInterest("pro"); setShowPlansModal(false); setPlanReason(null); openUpgradeConfirm("pro", interval, group, currency); }}
         />
       )}
 

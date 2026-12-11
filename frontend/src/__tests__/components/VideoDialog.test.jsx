@@ -117,6 +117,28 @@ describe("Landing Page", () => {
       expect(screen.queryByRole("button", { name: "Watch the demo full size" })).toBeNull();
     });
 
+    it("loads the file only near the screen, and pauses off screen until it's back", () => {
+      const watchers = [];
+      window.IntersectionObserver = class { constructor(cb) { this.cb = cb; watchers.push(this); } observe() {} disconnect() {} };
+      try {
+        const { container } = render(<HeroVideo src="/clips/hero-dashboard.mp4" />);
+        const video = container.querySelector("video");
+        expect(video.getAttribute("src")).toBeNull();
+        expect(video.getAttribute("preload")).toBe("none");
+        act(() => watchers[0].cb([{ isIntersecting: true }]));
+        expect(video.getAttribute("src")).toBe("/clips/hero-dashboard.mp4");
+        Object.defineProperty(video, "paused", { configurable: true, get: () => false });
+        window.HTMLMediaElement.prototype.pause.mockClear();
+        window.HTMLMediaElement.prototype.play.mockClear();
+        act(() => watchers[0].cb([{ isIntersecting: false }]));
+        expect(window.HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+        act(() => watchers[0].cb([{ isIntersecting: true }]));
+        expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalled();
+      } finally {
+        delete window.IntersectionObserver;
+      }
+    });
+
     it("plays the phone clip with its own file and name", () => {
       const { container } = render(
         <HeroVideo src="/clips/phone-dashboard.mp4" poster="/clips/phone-dashboard-poster.jpg" name="phone demo video" rate={1} />

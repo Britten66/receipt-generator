@@ -4,18 +4,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- site:theme-script -->
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("dark_mode");
+        var dark = stored !== null ? stored === "1" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (dark) document.documentElement.setAttribute("data-theme", "dark");
+      } catch (e) {}
+    })();
+  </script>
+  <!-- /site:theme-script -->
   <title>Privacy Policy | InvoicePrepper</title>
   <meta name="description" content="InvoicePrepper Privacy Policy. What we collect, why, which service providers receive it, how long we keep it, and how to access, correct, or delete it." />
   <link rel="canonical" href="https://invoiceprepper.com/privacy" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
-  <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
-  <meta name="theme-color" content="#1e1c18" />
+  <!-- site:social -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://invoiceprepper.com/privacy" />
   <meta property="og:title" content="Privacy Policy | InvoicePrepper" />
   <meta property="og:description" content="What InvoicePrepper collects, who receives it, how long it is kept, and how to access, correct, or delete it." />
-  <meta property="og:image" content="https://invoiceprepper.com/og-image.png" />
+  <meta property="og:image" content="https://invoiceprepper.com/social-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="InvoicePrepper: make an invoice on your phone and get paid" />
   <meta property="og:site_name" content="InvoicePrepper" />
+  <meta property="og:locale" content="en_CA" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Privacy Policy | InvoicePrepper" />
+  <meta name="twitter:description" content="What InvoicePrepper collects, who receives it, how long it is kept, and how to access, correct, or delete it." />
+  <meta name="twitter:image" content="https://invoiceprepper.com/social-card.png" />
+  <meta name="twitter:image:alt" content="InvoicePrepper: make an invoice on your phone and get paid" />
+  <!-- /site:social -->
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
+  <link rel="icon" type="image/x-icon" href="/favicons/favicon.ico" />
+  <meta name="theme-color" content="#1e1c18" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -27,7 +49,7 @@
     nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 32px; border-bottom: 1px solid var(--border); }
     .nav-brand { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
     .nav-brand-divider { color: var(--text-muted); font-weight: 400; }
-    .nav-brand-chip { display: inline-block; background: var(--text); color: var(--bg); padding: 2px 6px 3px; border-radius: 3px; }
+    .nav-brand-chip { display: inline-block; background: var(--text); color: var(--bg); padding: 2px 6px 3px; border-radius: 0; }
     .nav-cta { display: inline-block; background: var(--text); color: var(--bg); font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding: 7px 14px; text-decoration: none; }
     .wrap { max-width: 680px; margin: 0 auto; padding: 0 32px; }
     .header { margin: 40px auto 48px; }
@@ -51,12 +73,160 @@
       .wrap { padding-left: 20px; padding-right: 20px; }
     }
   </style>
+  <!-- site:chrome-css -->
+  <style>
+    @font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-700.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: swap; }
+    :root {
+      color-scheme: light;
+      --bg: #dcdcda; --surface: #e8e8e5; --surface-2: #f0f0ed;
+      --text: #111110; --text-dim: #3a3a38; --text-muted: #555553;
+      --border: #a8a8a4; --border-light: #c4c4c0; --accent: #855628;
+      --yes: #2f5e33; --no: #555553;
+      --mono: ui-monospace, "Courier New", monospace;
+      --radius: 0;
+      --action: #D9B873; --action-hover: #ecc97e; --on-action: #1a1814;
+      --action-edge: #8a6a2e; --action-shadow: #6b5222;
+      /* The closing call-to-action band: dark on the light theme. */
+      --band-bg: #111110; --band-text: #f5f4f0; --band-dim: #c9c6bd;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #2c3032; --surface: #212426; --surface-2: #26292b;
+      --text: #e8dcc8; --text-dim: #c4b99a; --text-muted: #a3a3a0;
+      --border: #4a4f54; --border-light: #34383b; --accent: #c4b99a;
+      --yes: #7cc47f; --no: #a3a3a0;
+      --band-bg: #212426; --band-text: #e8dcc8; --band-dim: #c4b99a;
+    }
+    body { font-family: "Satoshi", helvetica, arial, sans-serif; font-size: 16px; background: var(--bg); color: var(--text); }
+    h1, h2 { font-weight: 700; }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+    /* Readable text: bigger sizes, lines of about 68 characters. Satoshi
+       averages about 0.44em a character, so 30em is roughly 68 at any size.
+       (The ch unit is the width of "0" and would allow over 100 here.) */
+    .eyebrow { font-size: 13px; color: var(--accent); }
+    .lead { font-size: 18px; max-width: 30em; color: var(--text); }
+    .section p, .section ul, .section ol, .section div[style] { max-width: 30em; }
+    .faq-list, .faq { max-width: 32em; }
+    .card h3, .feature h3 { font-size: 17px; }
+    .card p, .feature p { font-size: 15px; color: var(--text-dim); }
+    .faq-q { font-size: 17px; }
+    .faq-a { font-size: 16px; color: var(--text-dim); }
+    .cta-sub { font-size: 13px; color: var(--text-dim); }
+    /* Nothing under 13px: small labels the pages define themselves. */
+    .wrap th, .wrap caption, .wrap table th, .entry-date, .section-divider, .step-num, .example-label, .crumbs a, .crumbs span,
+    .tax-province, .tax-type, .photo-credit, .photo-credit a, .meta, .tag, .back-link, .breadcrumb { font-size: 13px; }
+    .tag-infra { color: var(--text-muted); border-color: var(--text-muted); }
+    .step-body, .use-case, .use-case strong { font-size: 15px; }
+    .yes { color: var(--yes); }
+    .no { color: var(--no); }
+
+    /* Feature cards: three across, so six make two full rows; a clear hover. */
+    .cards, .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .card, .feature { transition: border-color 0.15s ease; }
+    .card:hover, .feature:hover { border-color: var(--text-dim); }
+    @media (max-width: 900px) { .cards, .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .cards, .features { grid-template-columns: 1fr; } }
+
+    /* Buttons: gold means "do this", and nothing else is gold. */
+    .cta-btn, .final-cta .cta-btn, .site-btn-action {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 48px; padding: 14px 28px;
+      background: var(--action); color: var(--on-action);
+      border: 1px solid var(--action-edge); border-radius: var(--radius);
+      box-shadow: 3px 3px 0 var(--action-shadow);
+      font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .cta-btn:hover, .final-cta .cta-btn:hover, .site-btn-action:hover { background: var(--action-hover); }
+    .site-btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; padding: 6px 14px;
+      background: transparent; color: var(--text); border: 1px solid var(--text); border-radius: var(--radius);
+      font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none;
+    }
+    .cta-btn:active, .final-cta .cta-btn:active, .site-btn-action:active { transform: translate(3px, 3px); box-shadow: 0 0 0 transparent; }
+
+    /* Call-to-action bands (.final-cta, and .cta-box / .cta-block on two
+       pages): dark on the light theme, a raised surface on the dark one, with
+       text colours that pass AA on both. */
+    .final-cta, .cta-box, .cta-block { background: var(--band-bg); }
+    html[data-theme="dark"] .final-cta, html[data-theme="dark"] .cta-box, html[data-theme="dark"] .cta-block { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .final-cta h2, .cta-box h2, .cta-block h2, .cta-box h3, .cta-block h3 { color: var(--band-text); }
+    .final-cta p, .cta-box p, .cta-block p, .final-cta .cta-sub, .cta-box .cta-sub, .cta-block .cta-sub { color: var(--band-dim); }
+
+    /* One nav on every page: logo, three links, Sign in, Sign up. */
+    .site-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 14px 32px; border-bottom: 1px solid var(--border); background: var(--bg); }
+    .site-nav .nav-brand { font-size: 13px; }
+    .site-nav-links { display: flex; gap: 20px; margin-right: auto; margin-left: 16px; }
+    .site-nav-right { display: flex; align-items: center; gap: 10px; }
+    .site-nav-link { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); text-decoration: none; }
+    .site-nav-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .site-nav .site-btn-action { min-height: 36px; padding: 6px 14px; font-size: 13px; box-shadow: 2px 2px 0 var(--action-shadow); }
+    @media (max-width: 760px) { .site-nav-links { display: none; } }
+    /* Phones: logo, Sign in and Sign up on one row (fits 360px and up). */
+    @media (max-width: 640px) {
+      .site-nav { flex-wrap: nowrap; padding: 10px 14px; gap: 8px; }
+      .site-nav .nav-brand { font-size: 12px; letter-spacing: 0.06em; white-space: nowrap; }
+      .site-nav-right { gap: 8px; }
+      .site-nav .site-btn-action, .site-nav .site-btn-secondary { padding: 6px 8px; letter-spacing: 0.04em; white-space: nowrap; }
+    }
+
+    /* Footer. Background, alignment and case are set here because some pages
+       style the bare footer element dark and centred. */
+    .site-footer { border-top: 1px solid var(--border); margin-top: 32px; padding: 32px; background: var(--bg); text-align: left; text-transform: none; font-family: var(--mono); font-size: 13px; letter-spacing: 0.04em; color: var(--text-dim); }
+    .site-footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 24px; max-width: 980px; margin: 0 auto; }
+    .site-footer h2 { font-family: inherit; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); margin: 0 0 10px; }
+    .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .site-footer li { line-height: 1.5; }
+    .site-footer a { color: var(--text-dim); text-decoration: underline; }
+    .site-footer a:hover { color: var(--text); }
+    .site-footer-legal { max-width: 980px; margin: 22px auto 0; line-height: 1.6; text-transform: none; letter-spacing: 0.02em; }
+    .site-theme-toggle { display: block; margin: 22px auto 0; min-height: 40px; padding: 8px 16px; background: transparent; border: 1px solid var(--text); border-radius: var(--radius); color: var(--text); font-family: var(--mono); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+    @media (max-width: 640px) { .site-footer { padding: 28px 20px; } }
+
+    /* The button again where interest peaks, on trade pages. */
+    .site-mid-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+    .site-mid-cta .cta-sub { margin: 0; }
+
+    /* Phones: the main action stays one tap away once the hero scrolls up. */
+    .site-sticky-cta { display: none; }
+    @media (max-width: 768px) {
+      .site-sticky-cta { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--border); transform: translateY(110%); visibility: hidden; transition: transform 0.2s ease, visibility 0.2s; }
+      .site-sticky-cta.is-shown { transform: none; visibility: visible; }
+      .site-sticky-cta .cta-btn { width: 100%; }
+      body.has-sticky-cta .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    }
+
+    .site-demo { display: grid; gap: 14px; }
+    .site-demo-shots { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+    .site-demo img { width: 220px; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+    .site-demo p { font-size: 15px; color: var(--text-dim); line-height: 1.6; }
+    .site-demo a { color: var(--text); }
+    .site-proof blockquote { margin: 0 0 12px; padding: 14px 16px; border-left: 3px solid var(--text-dim); background: var(--surface); font-size: 16px; line-height: 1.6; }
+    .site-proof cite { display: block; margin-top: 6px; font-style: normal; font-size: 14px; color: var(--text-dim); }
+
+    @media (prefers-reduced-motion: reduce) { .cta-btn, .site-btn-action, .site-sticky-cta, .card, .feature { transition: none; } }
+  </style>
+  <!-- /site:chrome-css -->
 </head>
 <body>
-  <nav>
+  <!-- site:nav -->
+  <nav class="site-nav" aria-label="Main">
     <a href="https://invoiceprepper.com" class="nav-brand">Invoice <span class="nav-brand-divider">|</span> <span class="nav-brand-chip">Prepper</span></a>
-    <a href="https://invoiceprepper.com/?signup=1" class="nav-cta">Try It Free</a>
+    <div class="site-nav-links">
+      <a href="https://invoiceprepper.com/#how-it-works" class="site-nav-link">How it works</a>
+      <a href="https://invoiceprepper.com/pricing" class="site-nav-link">Pricing</a>
+      <a href="https://invoiceprepper.com/#faq" class="site-nav-link">FAQ</a>
+    </div>
+    <div class="site-nav-right">
+      <a href="https://invoiceprepper.com/?signin=1" class="site-btn-secondary">Sign in</a>
+      <a href="https://invoiceprepper.com/?signup=1" class="site-btn-action">Sign up</a>
+    </div>
   </nav>
+  <!-- /site:nav -->
 
   <main>
   <div class="wrap header">
@@ -167,7 +337,6 @@
         <li><strong>PostHog:</strong> product analytics, as described in section 6.</li>
         <li><strong>Sentry:</strong> error monitoring. Receives technical details about errors in the app. It is set up not to send personal information by default.</li>
         <li><strong>Cloudflare:</strong> website hosting and security. Processes IP addresses and request details for every visit.</li>
-        <li><strong>Fontshare:</strong> the font used by the app. Your browser downloads it directly, so Fontshare receives your IP address and browser details when the app loads.</li>
         <li><strong>Google:</strong> if you choose "Sign in with Google", Google handles that sign-in under its own privacy policy, and your Google profile picture may load from Google's servers.</li>
         <li><strong>Unsplash:</strong> a few public guide pages show photos loaded from Unsplash, which receives your IP address when those pages load.</li>
         <li><strong>ntfy.sh:</strong> a push notification service we use to alert the owner when someone signs up, shows interest in a paid plan, or starts a paid plan. These alerts contain an account ID and plan, never an email address.</li>
@@ -255,16 +424,97 @@
   </div>
   </main>
 
-  <footer>
-    <a href="https://invoiceprepper.com">invoiceprepper.com</a>
-    &nbsp;·&nbsp;
-    <a href="https://invoiceprepper.com/community-discount">Community discount</a>
-    &nbsp;·&nbsp;
-    <a href="https://invoiceprepper.com/terms">Terms</a>
-    &nbsp;·&nbsp;
-    <a href="https://invoiceprepper.com/privacy">Privacy</a>
-    &nbsp;·&nbsp;
-    <a href="mailto:support@invoiceprepper.com">support@invoiceprepper.com</a>
+  <!-- site:footer -->
+  <footer class="site-footer">
+    <div class="site-footer-grid">
+      <div>
+        <h2>InvoicePrepper</h2>
+        <ul>
+          <li><a href="https://invoiceprepper.com">Home</a></li>
+          <li><a href="https://invoiceprepper.com/pricing">Pricing</a></li>
+          <li><a href="https://invoiceprepper.com/free-invoice-generator">Free invoice generator</a></li>
+          <li><a href="https://invoiceprepper.com/voice-invoicing">Voice invoicing</a></li>
+          <li><a href="https://invoiceprepper.com/how-to-invoice-clients">How to invoice clients</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-simple-alternative">Invoice Simple alternative</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>By trade</h2>
+        <ul>
+          <li><a href="https://invoiceprepper.com/invoice-for-contractors">Contractors</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-electricians">Electricians</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-plumbers">Plumbers</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-painters">Painters</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-landscapers">Landscapers</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-handymen">Handymen</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-cleaners">Cleaners</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-designers">Designers</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-photographers">Photographers</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-tutors">Tutors</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-personal-trainers">Personal trainers</a></li>
+          <li><a href="https://invoiceprepper.com/invoice-for-freelancers">Freelancers</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Discounts</h2>
+        <ul>
+          <li><a href="https://invoiceprepper.com/community-discount">Community discount</a></li>
+          <li><a href="https://invoiceprepper.com/trades-discount">Trades discount</a></li>
+          <li><a href="https://invoiceprepper.com/firefighter-discount">Firefighter discount</a></li>
+          <li><a href="https://invoiceprepper.com/first-responder-discount">First responder discount</a></li>
+          <li><a href="https://invoiceprepper.com/healthcare-worker-discount">Healthcare worker discount</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Company</h2>
+        <ul>
+          <li><a href="https://invoiceprepper.com/changelog">What's new</a></li>
+          <li><a href="https://invoiceprepper.com/blog">Our story</a></li>
+          <li><a href="https://invoiceprepper.com/blog/whats-new-april-2026">April 2026 update</a></li>
+          <li><a href="https://invoiceprepper.com/terms">Terms</a></li>
+          <li><a href="https://invoiceprepper.com/privacy">Privacy</a></li>
+          <li><a href="mailto:support@invoiceprepper.com">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <button type="button" class="site-theme-toggle" data-theme-toggle aria-pressed="false">Dark mode: off</button>
+    <p class="site-footer-legal">&copy; 2026 InvoicePrepper by First Sip Solutions Web Development, Nova Scotia. InvoicePrepper helps you make and track invoices. It is not accounting or tax advice.</p>
   </footer>
+  <!-- /site:footer -->
+  <!-- site:scripts -->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var toggle = document.querySelector("[data-theme-toggle]");
+      function show() {
+        var dark = root.getAttribute("data-theme") === "dark";
+        if (!toggle) return;
+        toggle.setAttribute("aria-pressed", dark ? "true" : "false");
+        toggle.textContent = "Dark mode: " + (dark ? "on" : "off");
+      }
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          var dark = root.getAttribute("data-theme") !== "dark";
+          if (dark) root.setAttribute("data-theme", "dark"); else root.removeAttribute("data-theme");
+          try { localStorage.setItem("dark_mode", dark ? "1" : "0"); } catch (e) {}
+          show();
+        });
+      }
+      show();
+      var bar = document.querySelector(".site-sticky-cta");
+      var heroButton = document.querySelector(".hero .cta-btn");
+      if (bar && heroButton && "IntersectionObserver" in window) {
+        document.body.classList.add("has-sticky-cta");
+        var link = bar.querySelector("a");
+        new IntersectionObserver(function (entries) {
+          var past = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
+          bar.classList.toggle("is-shown", past);
+          bar.setAttribute("aria-hidden", past ? "false" : "true");
+          link.tabIndex = past ? 0 : -1;
+        }).observe(heroButton);
+      }
+    })();
+  </script>
+  <!-- /site:scripts -->
 </body>
 </html>

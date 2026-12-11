@@ -41,7 +41,7 @@
 .cb-title {
   margin: 0 0 8px;
   font-family: var(--mono, monospace);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -100,7 +100,7 @@
 
 .cb-cat-desc {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--text-dim, #3a3a38);
 }
@@ -117,7 +117,7 @@
   min-height: 36px;
   padding: 8px 14px;
   font-family: var(--mono, monospace);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -155,7 +155,7 @@
 */
 @media (max-width: 480px) {
   .cb-banner { left: 8px; right: 8px; bottom: 8px; padding: 12px; max-height: 55vh; }
-  .cb-text { font-size: 12px; margin-bottom: 10px; }
+  .cb-text { font-size: 13px; margin-bottom: 10px; }
   .cb-btn { flex: 1 1 0; padding: 8px 6px; letter-spacing: 0.04em; }
   .cb-btn-plain { flex: 1 1 100%; }
   .cb-btn-link { flex: 1 1 100%; }

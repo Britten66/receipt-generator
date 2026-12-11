@@ -80,7 +80,15 @@ export function useInvoices({ session, profile, showToast, onLimitReached }) {
           currency: data.currency || "CAD",
           document_type: created.document_type ?? "invoice",
         });
-        showToast(`${isQuote(created) ? "Quote" : "Invoice"} created.`, "success");
+        // The last free one this month: say so now, calmly, instead of
+        // surprising them at the next one. The plans open (with the reason)
+        // only when they actually try to go past the limit.
+        const usedNow = monthlyInvoiceCount + 1;
+        if (isFreeTier && !isGrandfathered && usedNow === FREE_INVOICE_LIMIT) {
+          showToast(`That's ${FREE_INVOICE_LIMIT} of ${FREE_INVOICE_LIMIT} free invoices or quotes this month. Pro has no monthly limit.`, "promo");
+        } else {
+          showToast(`${isQuote(created) ? "Quote" : "Invoice"} created.`, "success");
+        }
       }
       setShowForm(false);
       setEditingReceipt(null);

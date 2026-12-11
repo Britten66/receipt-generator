@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/site/fetch-fonts.mjs",
     "dev": "vite",
+    "site": "node scripts/site/build-site.mjs",
+    "prebuild": "node scripts/site/fetch-fonts.mjs && node scripts/site/build-site.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",

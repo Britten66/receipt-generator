@@ -41,8 +41,8 @@ test.describe("Landing page", () => {
   });
 
   test("hero CTA button is visible", async ({ page }) => {
-    // Multiple CTA buttons exist on the page (hero + pricing section): check the first one
-    const cta = page.getByRole("button", { name: /start invoicing free|create your first invoice/i }).first();
+    // The hero's one primary action (the phone bar repeats it later, hidden at first).
+    const cta = page.locator(".lv2-hero").getByRole("button", { name: /make your first invoice free/i });
     await expect(cta).toBeVisible();
   });
 
@@ -54,8 +54,12 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("button", { name: /^sign up$/i })).toBeVisible();
   });
 
-  test("mock invoice preview renders in hero", async ({ page }) => {
-    await expect(page.getByLabel("Sample invoice preview")).toBeVisible();
+  test("product preview renders in hero on wide screens, not on phones", async ({ page, isMobile }) => {
+    const preview = page.getByLabel("The InvoicePrepper dashboard with sample invoices", { exact: true });
+    // Phones leave the app clip out of the hero: the phone clip further down
+    // shows the same thing, and the headline stays the largest paint.
+    if (isMobile) await expect(preview).toBeHidden();
+    else await expect(preview).toBeVisible();
   });
 
   test("How it works section is present", async ({ page }) => {

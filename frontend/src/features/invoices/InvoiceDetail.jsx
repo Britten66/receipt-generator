@@ -6,6 +6,8 @@ import { STATUS_CONFIG, QUOTE_STATUSES, fmt, isQuote } from "../../lib/constants
 import { useSendInvoice } from "./useSendInvoice";
 import { ProLockedButton } from "../billing/ProLock";
 import { hasProAccess } from "../billing/proAccess";
+import { businessDetails } from "./pdfDetails";
+import { markFirstPdf } from "../onboarding/activation";
 
 // "Dec 5, 2026": the same on every screen size (was 2026-12-05).
 function readableDate(day) {
@@ -235,7 +237,8 @@ export default function InvoiceDetail({
             onClick={async () => {
               try {
                 const { shareReceiptPDF } = await import("./ReceiptPDF");
-                await shareReceiptPDF({ ...selectedReceipt, logo_url: selectedReceipt.logo_url || profile?.logo_url, tier: profile?.tier, currency: profile?.currency || "CAD", vendor_address: profile?.address || "", vendor_phone: profile?.phone || "", vendor_email: profile?.email || "", vendor_website: profile?.website || "" });
+                await shareReceiptPDF({ ...selectedReceipt, logo_url: selectedReceipt.logo_url || profile?.logo_url, tier: profile?.tier, currency: profile?.currency || "CAD", ...businessDetails(profile) });
+                markFirstPdf(profile?.user_id);
               } catch (err) {
                 if (err?.name !== "AbortError") console.error("Share failed:", err);
               }
@@ -262,7 +265,8 @@ export default function InvoiceDetail({
                 const isMobile = window.innerWidth <= 768;
                 const win = !isMobile ? window.open("", "_blank") : null;
                 const { downloadReceiptPDF, getPDFBlobUrl } = await import("./ReceiptPDF");
-                const receiptData = { ...selectedReceipt, logo_url: selectedReceipt.logo_url || profile?.logo_url, tier: profile?.tier, currency: profile?.currency || "CAD", vendor_address: profile?.address || "", vendor_phone: profile?.phone || "", vendor_email: profile?.email || "", vendor_website: profile?.website || "" };
+                const receiptData = { ...selectedReceipt, logo_url: selectedReceipt.logo_url || profile?.logo_url, tier: profile?.tier, currency: profile?.currency || "CAD", ...businessDetails(profile) };
+                markFirstPdf(profile?.user_id);
                 if (isMobile) {
                   const url = await getPDFBlobUrl(receiptData);
                   setPdfPreviewUrl(url);
@@ -283,7 +287,8 @@ export default function InvoiceDetail({
           style={{ width: "100%", marginBottom: 6 }}
           onClick={async () => {
             const { downloadReceiptPDF } = await import("./ReceiptPDF");
-            downloadReceiptPDF({ ...selectedReceipt, logo_url: selectedReceipt.logo_url || profile?.logo_url, tier: profile?.tier, currency: profile?.currency || "CAD", vendor_address: profile?.address || "", vendor_phone: profile?.phone || "", vendor_email: profile?.email || "", vendor_website: profile?.website || "" });
+            downloadReceiptPDF({ ...selectedReceipt, logo_url: selectedReceipt.logo_url || profile?.logo_url, tier: profile?.tier, currency: profile?.currency || "CAD", ...businessDetails(profile) });
+            markFirstPdf(profile?.user_id);
             posthog.capture("pdf_downloaded", { invoice_status: selectedReceipt.status, tier: profile?.tier ?? "free" });
           }}
         >

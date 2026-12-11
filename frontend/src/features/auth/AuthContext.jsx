@@ -94,13 +94,21 @@ export function AuthProvider({ children }) {
     });
   }, [session]);
 
-  // Open signup modal when arriving from SEO pages with ?signup=1
+  // Open signup modal when arriving from SEO pages with ?signup=1. A Pro
+  // button there (on /pricing) adds plan=pro, remembered like the landing
+  // page's Pro buttons, so the plans open once the person is signed up.
+  // ?signin=1 (the Sign in button on the static pages) opens the sign-in.
   useEffect(() => {
     if (session) return;
     const params = new URLSearchParams(window.location.search);
-    if (!params.has("signup")) return;
+    const signIn = params.has("signin");
+    if (!params.has("signup") && !signIn) return;
+    if (params.get("plan") === "pro") {
+      setPlanIntentState("pro");
+      savePlanIntent("pro");
+    }
     window.history.replaceState({}, "", window.location.pathname);
-    setAuthModalMode("signup");
+    setAuthModalMode(signIn ? "login" : "signup");
     setShowAuthModal(true);
   }, [session]);
 

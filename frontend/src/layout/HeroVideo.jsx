@@ -25,10 +25,38 @@ export default function HeroVideo({
 }) {
   const videoRef = useRef(null);
   const [paused, setPaused] = useState(prefersReducedMotion);
+  // The file loads only once the player is near the screen, so it never
+  // competes with the headline and button for the first paint. Browsers
+  // without IntersectionObserver (and tests) load it straight away.
+  const [nearScreen, setNearScreen] = useState(() => typeof IntersectionObserver === "undefined");
+  // Paused by us for being off screen (resumed when back), as opposed to
+  // paused by the person (left paused).
+  const autoPaused = useRef(false);
+  const userPaused = useRef(false);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || prefersReducedMotion()) return;
+    if (!video || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNearScreen(true);
+        if (autoPaused.current && !userPaused.current && !prefersReducedMotion()) {
+          autoPaused.current = false;
+          video.play?.()?.catch?.(() => setPaused(true));
+        }
+      } else if (!video.paused) {
+        // Off screen: stop decoding frames nobody can see.
+        autoPaused.current = true;
+        video.pause?.();
+      }
+    }, { rootMargin: "200px 0px" });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !nearScreen || prefersReducedMotion()) return;
     // play() is called here instead of the autoPlay attribute so a blocked
     // autoplay (low power mode, browser policy) leaves the button showing the
     // real state rather than claiming the video is playing.
@@ -36,7 +64,7 @@ export default function HeroVideo({
     if (attempt && typeof attempt.catch === "function") {
       attempt.catch(() => setPaused(true));
     }
-  }, []);
+  }, [nearScreen]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -53,9 +81,11 @@ export default function HeroVideo({
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      userPaused.current = false;
       const attempt = video.play?.();
       if (attempt && typeof attempt.catch === "function") attempt.catch(() => setPaused(true));
     } else {
+      userPaused.current = true;
       video.pause?.();
     }
   }
@@ -67,12 +97,12 @@ export default function HeroVideo({
       <video
         ref={videoRef}
         className={videoClassName}
-        src={src}
+        src={nearScreen ? src : undefined}
         poster={poster}
         muted
         loop
         playsInline
-        preload="metadata"
+        preload={nearScreen ? "metadata" : "none"}
         aria-hidden="true"
         onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rate; }}
         onPlay={() => setPaused(false)}

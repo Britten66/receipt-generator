@@ -1,6 +1,18 @@
-@import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
+/*
+  Satoshi, served from this site (scripts/site/fetch-fonts.mjs puts the files
+  in public/fonts/ at build time). Satoshi has no 600 weight, so the bold file
+  also answers 600, which the styles ask for in places; without that the
+  browser would fake a bold. index.html preloads 400 and 700, the two used
+  above the fold.
+*/
+@font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Satoshi"; src: url("/fonts/satoshi-700.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: swap; }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+/* Square focus rings everywhere, offset so they don't touch the control. */
+:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
 
 body {
   margin: 0;
