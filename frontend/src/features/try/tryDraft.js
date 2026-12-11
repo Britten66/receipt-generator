@@ -14,7 +14,7 @@
 */
 
 export const TRY_DRAFT_KEY = "pending_try_invoice";
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export function saveTryDraft(draft, now = Date.now()) {
   try {

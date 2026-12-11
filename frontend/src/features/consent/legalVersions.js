@@ -6,14 +6,28 @@
   stored verbatim alongside the yes/no, and the policy versions are stored
   so we can tell which Terms a given acceptance refers to.
 
-  When terms.html or privacy.html change materially, update the matching
-  version here (it mirrors the "Last updated" date on those pages). Changing
-  any wording below also means the stored wording changes for new consents,
-  which is the point: old records keep the text those users actually saw.
+  Whenever terms.html or privacy.html change, set the matching VERSION here
+  to the new "Last updated" date on that page, so every new acceptance
+  records the version the person actually saw. Changing any wording below
+  also means the stored wording changes for new consents, which is the
+  point: old records keep the text those users actually saw.
+
+  Only a material change (new uses of existing users' information, new
+  charges, new obligations) should ask existing users to accept again. For
+  that, also move the matching REPROMPT_FROM date up to the new version.
+  A small update (a new optional field, a correction, a page for visitors
+  without accounts) leaves REPROMPT_FROM alone: people who accepted an
+  earlier version since then are not asked again. Policy section 16 says
+  the same: significant changes are announced, the rest are posted.
 */
 
 export const TERMS_VERSION = "2026-12-08";
-export const PRIVACY_VERSION = "2026-12-07";
+export const PRIVACY_VERSION = "2026-12-11";
+
+// The oldest accepted version that still counts. Versions are dates in
+// YYYY-MM-DD form, so comparing them as strings compares the dates.
+export const TERMS_REPROMPT_FROM = "2026-12-08";
+export const PRIVACY_REPROMPT_FROM = "2026-12-07";
 
 // CASL s.10 requires a consent request to identify who is asking, with a
 // mailing address and a way to get in touch. Until a mailing address is
@@ -38,14 +52,23 @@ export const MARKETING_CONSENT_WORDING = marketingConsentWording();
 export const AGE_ATTESTATION_WORDING =
   "I am 18 or older and using InvoicePrepper for business.";
 
+// Whether an accepted version is recent enough: a YYYY-MM-DD date no older
+// than the last material change. Anything else (missing, or some other
+// shape) counts as not accepted.
+const VERSION_DATE = /^\d{4}-\d{2}-\d{2}$/;
+function acceptedSince(version, from) {
+  return typeof version === "string" && VERSION_DATE.test(version) && version >= from;
+}
+
 // Whether the signed-in user needs to see the consent screen: never
-// accepted, or accepted something other than the current versions. That
-// includes everyone who accepted before versions were recorded, so every
-// existing account sees the current Terms, Privacy Policy and the age
-// attestation once.
+// accepted, or last accepted a version from before the latest material
+// change. That includes everyone who accepted before versions were
+// recorded, so every such account sees the current Terms, Privacy Policy
+// and the age attestation once.
 export function needsLegalConsent(profile) {
   if (!profile) return false;
-  return profile.terms_version !== TERMS_VERSION || profile.privacy_version !== PRIVACY_VERSION;
+  return !acceptedSince(profile.terms_version, TERMS_REPROMPT_FROM)
+      || !acceptedSince(profile.privacy_version, PRIVACY_REPROMPT_FROM);
 }
 
 // A repeat visit to the consent screen, as opposed to a first signup.

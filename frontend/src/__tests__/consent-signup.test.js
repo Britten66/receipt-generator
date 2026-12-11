@@ -34,6 +34,8 @@ import {
   BUSINESS_MAILING_ADDRESS,
   TERMS_VERSION,
   PRIVACY_VERSION,
+  TERMS_REPROMPT_FROM,
+  PRIVACY_REPROMPT_FROM,
 } from "../features/consent/legalVersions.js";
 
 const h = React.createElement;
@@ -258,6 +260,28 @@ describe("Privacy and consent", () => {
       expect(needsLegalConsent({
         terms_accepted_at: "2026-10-12T00:00:00Z", terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION,
       })).toBe(false);
+    });
+
+    // A small policy update (new optional field, waitlist wording) must not
+    // put every existing user back through the consent screen.
+    it("does not re-ask after a small update, only after a material one", () => {
+      const acceptedLastMaterial = {
+        terms_accepted_at: "2026-12-08T00:00:00Z",
+        terms_version: TERMS_REPROMPT_FROM, privacy_version: PRIVACY_REPROMPT_FROM,
+      };
+      expect(needsLegalConsent(acceptedLastMaterial)).toBe(false);
+      expect(needsLegalConsent({ ...acceptedLastMaterial, privacy_version: "2026-11-30" })).toBe(true);
+      expect(needsLegalConsent({ ...acceptedLastMaterial, terms_version: "2026-12-01" })).toBe(true);
+    });
+
+    it("treats a version that is not a date as not accepted", () => {
+      expect(needsLegalConsent({ terms_version: "latest", privacy_version: PRIVACY_VERSION })).toBe(true);
+      expect(needsLegalConsent({ terms_version: TERMS_VERSION, privacy_version: 20261211 })).toBe(true);
+    });
+
+    it("never lets the re-prompt line pass the version new users accept", () => {
+      expect(TERMS_REPROMPT_FROM <= TERMS_VERSION).toBe(true);
+      expect(PRIVACY_REPROMPT_FROM <= PRIVACY_VERSION).toBe(true);
     });
   });
 });
