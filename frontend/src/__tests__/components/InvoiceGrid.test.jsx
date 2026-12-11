@@ -178,4 +178,104 @@ describe("InvoiceGrid: scrolling on a phone does not open invoices", () => {
   });
 });
 
+
+// On a phone, scrolling the list used to slide cards open and show the red
+// Delete: a thumb that drifted left at the start of a scroll locked the card
+// into a sideways drag for the rest of the gesture.
+describe("InvoiceGrid: scrolling on a phone never opens Delete", () => {
+  const touch = (x, y) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] });
+  const firstCard = () => document.querySelectorAll(".receipt-card")[0];
+
+  it("a scroll that starts with a small leftward drift does not open Delete", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(200, 500));
+    fireEvent.touchMove(card, touch(192, 494)); // slightly more left than up
+    fireEvent.touchMove(card, touch(150, 300)); // then a long scroll up the list
+    fireEvent.touchEnd(card, touch(150, 300));
+    expect(setSwipedId).not.toHaveBeenCalled();
+    expect(card.style.transform).toBe("");
+  });
+
+  it("a thumb scroll that arcs to the left does not open Delete", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(260, 600));
+    fireEvent.touchMove(card, touch(254, 585));
+    fireEvent.touchMove(card, touch(200, 400));
+    fireEvent.touchEnd(card, touch(200, 400));
+    expect(setSwipedId).not.toHaveBeenCalled();
+  });
+
+  it("a finger that lands while the list is still moving does not start a swipe", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.scroll(document);
+    fireEvent.touchStart(card, touch(200, 300));
+    fireEvent.touchMove(card, touch(100, 302));
+    fireEvent.touchEnd(card, touch(100, 302));
+    expect(setSwipedId).not.toHaveBeenCalled();
+  });
+
+  it("a sideways swipe that turns into a scroll puts the card back", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(200, 300));
+    fireEvent.touchMove(card, touch(170, 302)); // clearly sideways
+    expect(card.parentElement.dataset.dragging).toBe("true");
+    fireEvent.touchMove(card, touch(150, 200)); // then mostly up
+    fireEvent.touchEnd(card, touch(150, 200));
+    expect(setSwipedId).not.toHaveBeenCalled();
+    expect(card.style.transform).toBe("translate3d(0px, 0, 0)");
+  });
+
+  it("a cancelled touch (iOS took over the scroll) puts the card back", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(200, 300));
+    fireEvent.touchMove(card, touch(150, 302));
+    fireEvent.touchCancel(card, touch(150, 302));
+    expect(setSwipedId).not.toHaveBeenCalled();
+    expect(card.style.transform).toBe("translate3d(0px, 0, 0)");
+    // Once the slide back finishes, the card hands back to CSS and the red
+    // button behind it is hidden again.
+    fireEvent.transitionEnd(card, { propertyName: "transform" });
+    expect(card.style.transform).toBe("");
+    expect(card.parentElement.dataset.dragging).toBeUndefined();
+  });
+
+  it("a clear swipe to the left still opens Delete", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(250, 300));
+    fireEvent.touchMove(card, touch(235, 302));
+    fireEvent.touchMove(card, touch(160, 306));
+    fireEvent.touchEnd(card, touch(160, 306));
+    expect(setSwipedId).toHaveBeenCalledWith("1");
+  });
+
+  it("a swipe to the right still closes an open card", () => {
+    const { setSwipedId } = renderGrid({ swipedId: "1" });
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(150, 300));
+    fireEvent.touchMove(card, touch(165, 301));
+    fireEvent.touchMove(card, touch(220, 303));
+    fireEvent.touchEnd(card, touch(220, 303));
+    expect(setSwipedId).toHaveBeenCalledWith(null);
+  });
+
+  it("scrolling the list closes a card left open", () => {
+    const { setSwipedId } = renderGrid({ swipedId: "1" });
+    fireEvent.scroll(document);
+    expect(setSwipedId).toHaveBeenCalledWith(null);
+  });
+
+  it("only the open card's wrapper is marked open, so only its Delete can show", () => {
+    renderGrid({ swipedId: "2" });
+    const wrappers = document.querySelectorAll(".swipe-wrapper");
+    expect(wrappers[0].classList.contains("open")).toBe(false);
+    expect(wrappers[1].classList.contains("open")).toBe(true);
+  });
+});
+
 }); // Dashboard

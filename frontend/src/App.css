@@ -2644,6 +2644,19 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     cursor: pointer;
+    /*
+      Hidden unless its card is open or being swiped. Sitting behind every
+      card at all times, it could peek out while the list scrolled (iOS
+      paints the moving cards a frame late). The 0.22s delay keeps it in
+      view while a closing card slides back over it.
+    */
+    visibility: hidden;
+    transition: visibility 0s linear 0.22s;
+  }
+  .swipe-wrapper.open .swipe-delete-btn,
+  .swipe-wrapper[data-dragging] .swipe-delete-btn {
+    visibility: visible;
+    transition-delay: 0s;
   }
   /* Hide the hover-based delete on mobile: swipe handles deletion instead */
   .card-delete {
@@ -2664,6 +2677,10 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
       main reason the row view swipe felt unresponsive.
     */
     touch-action: pan-y;
+  }
+  /* Its own layer only while a finger moves it: a layer for every card in a
+     long list costs memory on a phone and made scrolling less steady. */
+  .swipe-wrapper[data-dragging] .receipt-card {
     will-change: transform;
   }
   /* When swiped, the card slides 76px left to reveal the delete button */
