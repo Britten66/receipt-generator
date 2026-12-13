@@ -131,10 +131,31 @@ export async function sendPush(sub: PushSubscriptionJSON, msg: PushMessage, v: V
   return res.status;
 }
 
+// The push services real browsers use: Chrome, Edge, Samsung and other
+// Chromium browsers (Google), Edge on Windows (Microsoft), Firefox (Mozilla)
+// and Safari on iPhone and Mac (Apple). An address on any other host is
+// refused, so a signed-in user can't make the server post to a URL they
+// made up.
+const PUSH_HOSTS = ["fcm.googleapis.com", "android.googleapis.com", "web.push.apple.com"];
+const PUSH_HOST_ENDINGS = [".push.services.mozilla.com", ".notify.windows.com", ".push.apple.com"];
+
+export function isPushServiceUrl(endpoint: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.port !== "" || url.username !== "" || url.password !== "") return false;
+  const host = url.hostname.toLowerCase();
+  return PUSH_HOSTS.includes(host) || PUSH_HOST_ENDINGS.some((end) => host.endsWith(end));
+}
+
 // A subscription as a browser makes it. Push services are always HTTPS.
 export function isSubscription(v: unknown): v is PushSubscriptionJSON {
   const s = v as PushSubscriptionJSON | null;
   return !!s && typeof s.endpoint === "string" && /^https:\/\/[^\s]+$/.test(s.endpoint) && s.endpoint.length < 1000
+    && isPushServiceUrl(s.endpoint)
     && !!s.keys && typeof s.keys.p256dh === "string" && typeof s.keys.auth === "string"
     && s.keys.p256dh.length < 200 && s.keys.auth.length < 100;
 }

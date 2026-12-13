@@ -32,12 +32,13 @@ describe("Plan features: one list for every page", () => {
 
   it("Pro covers reminders, late payers, expenses, the GST/HST summary, email and the logo", () => {
     const all = PRO_FEATURES.join(" ");
-    for (const word of [/Unlimited/, /logo/, /inbox/, /reminders/, /pays late/, /receipt/, /GST\/HST/]) expect(all).toMatch(word);
+    for (const word of [/Unlimited/, /logo/, /Email/, /reminders/, /pay late/, /receipt/, /GST\/HST/]) expect(all).toMatch(word);
     expect(PLAN_SENTENCES.proAdds).toMatch(/Insights/);
   });
 
-  it("Pro lines say what you get, and stay short", () => {
-    for (const line of PRO_FEATURES) expect(line.length).toBeLessThanOrEqual(52);
+  it("Pro lines say what you get, and fit one line on a phone", () => {
+    for (const line of PRO_FEATURES) expect(line.length).toBeLessThanOrEqual(30);
+    expect(PRO_FEATURES.join(" ")).not.toMatch(/chas/i);
   });
 
   it("sentences use the prices in constants.js", () => {

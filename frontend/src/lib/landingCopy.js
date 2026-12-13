@@ -68,8 +68,8 @@ export function pricingCopy(cur, interval = "month") {
     // The big number and the line under it, for the switch's position.
     proPrice: yearly ? YEAR_AS_MONTH : PRO_MONTH,
     proPriceNote: yearly
-      ? `Billed ${PRO_YEAR} a year. You save ${YEAR_SAVING}, almost 2 months free.`
-      : `Billed monthly. Or ${PRO_YEAR} a year.`,
+      ? `Billed ${PRO_YEAR} a year${cur ? ` in ${cur}` : ""}. You save ${YEAR_SAVING}, almost 2 months free.`
+      : `Billed monthly${cur ? ` in ${cur}` : ""}. Or ${PRO_YEAR} a year.`,
   };
 }
 

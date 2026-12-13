@@ -39,6 +39,7 @@ import {
   b64urlToBytes,
   bytesToB64url,
   encrypt,
+  isPushServiceUrl,
   isSubscription,
   sendPush,
   vapidFromEnv,
@@ -162,6 +163,40 @@ describe("Security", () => {
       expect(isSubscription({ endpoint: `https://x/${"a".repeat(1000)}`, keys: { p256dh: "a", auth: "b" } })).toBe(false);
       expect(isSubscription({ endpoint: "https://x" })).toBe(false);
       expect(isSubscription(null)).toBe(false);
+    });
+
+    it("accepts only the real push services, so the server never posts to a made-up address", () => {
+      const keys = { p256dh: "a", auth: "b" };
+      // What Chrome, Edge, Firefox and Safari actually hand out.
+      for (const endpoint of [
+        "https://fcm.googleapis.com/fcm/send/abc:def",
+        "https://android.googleapis.com/gcm/send/abc",
+        "https://updates.push.services.mozilla.com/wpush/v2/abc",
+        "https://wns2-bl2p.notify.windows.com/w/?token=abc",
+        "https://web.push.apple.com/QGx1abc",
+      ]) {
+        expect(isPushServiceUrl(endpoint)).toBe(true);
+        expect(isSubscription({ endpoint, keys })).toBe(true);
+      }
+      // Anything else, including look-alikes, ports and logins in the address.
+      for (const endpoint of [
+        "https://evil.example/x",
+        "https://push.example.net/send/abc",
+        "https://fcm.googleapis.com.evil.example/x",
+        "https://evilfcm.googleapis.com/x",
+        "https://notify.windows.com.evil.example/x",
+        "https://evilpush.services.mozilla.com/x",
+        "https://fcm.googleapis.com:8443/x",
+        "https://user:pass@fcm.googleapis.com/x",
+        "http://fcm.googleapis.com/x",
+        "https://localhost/x",
+        "https://127.0.0.1/x",
+        "https://169.254.169.254/latest/meta-data",
+        "not a url",
+      ]) {
+        expect(isPushServiceUrl(endpoint)).toBe(false);
+        expect(isSubscription({ endpoint, keys })).toBe(false);
+      }
     });
 
     it("counts push as not set up until both VAPID keys exist", () => {

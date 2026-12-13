@@ -358,7 +358,7 @@ describe("Auto reminders: reminder email", () => {
   });
 
   it("uses the same subject as a manual reminder", () => {
-    expect(buildReminderEmail(base).subject).toBe("Friendly reminder: Invoice #001014 from Acme Plumbing");
+    expect(buildReminderEmail(base).subject).toBe("Reminder: Invoice #001014 from Acme Plumbing");
   });
 
   it("keeps header-breaking characters out of the subject", () => {

@@ -15,7 +15,7 @@ jobs:
       - name: Query the database
         env:
           SUPABASE_URL: https://qajcynqmjtlzofoyklyp.supabase.co
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
           curl -fsS "$SUPABASE_URL/rest/v1/profiles?select=user_id&limit=1" \
             -H "apikey: $SUPABASE_ANON_KEY" \

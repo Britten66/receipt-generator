@@ -258,7 +258,7 @@ describe("Quotes: emailing a quote (send-invoice)", () => {
   it("labels the subject Quote for quotes", () => {
     expect(SEND_INVOICE).toContain('const docLabel = isQuote ? "Quote" : "Invoice";');
     expect(SEND_INVOICE).toContain('`${docLabel} #${headerSafe(receipt_number)} from');
-    expect(SEND_INVOICE).toContain('`Friendly reminder: ${docLabel} #${headerSafe(receipt_number)} from');
+    expect(SEND_INVOICE).toContain('`Reminder: ${docLabel} #${headerSafe(receipt_number)} from');
   });
 
   it("names the PDF attachment quote-... for quotes", () => {

@@ -36,11 +36,11 @@ export function renderReferralEmail(referralCode: string): string {
           <a href="${escapeHtml(link)}" style="display:inline-block;background:#1e1c18;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;padding:14px 28px;letter-spacing:0.02em;">Open your share link</a>
         </td></tr>
         <tr><td style="padding:0 32px 24px;font-size:14px;line-height:1.65;color:#45423d;">
-          <p style="margin:0 0 14px;">Three quick ways to share it without it feeling weird:</p>
+          <p style="margin:0 0 14px;">Three ways to share it:</p>
           <ul style="margin:0 0 14px;padding-left:20px;">
-            <li style="margin-bottom:8px;">Text a contractor, freelancer, or trades friend who still uses Word for invoices.</li>
-            <li style="margin-bottom:8px;">Drop the link in any group chat where someone has complained about chasing payments.</li>
-            <li style="margin-bottom:8px;">Reply to a Reddit or X post asking for invoice software recommendations.</li>
+            <li style="margin-bottom:8px;">Send it to a contractor, freelancer or tradesperson who still makes invoices in Word.</li>
+            <li style="margin-bottom:8px;">Post it in a group chat for people who send invoices.</li>
+            <li style="margin-bottom:8px;">Reply to a Reddit or X post asking for invoicing software.</li>
           </ul>
           <p style="margin:0 0 14px;">If anything is broken or confusing, reply to this email. It comes straight to me.</p>
           <p style="margin:0;">Thanks for being here.<br />Chris</p>

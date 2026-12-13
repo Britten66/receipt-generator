@@ -78,8 +78,8 @@ function buildSteps(profile) {
     {
       title: "Turn on automatic reminders",
       text: isPro
-        ? "We can send your clients a friendly reminder when a payment is due, so you get paid on time without chasing. Switch it on in your profile."
-        : "With Pro, we can send your clients a friendly reminder when a payment is due, so you get paid on time without chasing. The setting is in your profile.",
+        ? "We can email your clients a reminder when an invoice is past due. Switch it on in your profile."
+        : "With Pro, we can email your clients a reminder when an invoice is past due. The setting is in your profile.",
       action: { label: "Set up reminders", run: "profile" },
       avatar: "wink",
     },

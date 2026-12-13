@@ -2082,9 +2082,16 @@ li.lv2-plan-feature-voice { color: #096570; }
 .lv2-plans { align-items: start; }
 /* Same height in both cards, so the two buttons line up under the price. */
 .lv3-plan-head { min-height: 128px; display: flex; flex-direction: column; gap: 6px; }
-.lv2-plan-note { font-size: 14px; color: var(--text-dim); margin: 0; }
+/* balance: if the note wraps, the two lines come out even, with no single
+   word left alone on the second line. */
+.lv2-plan-note { font-size: 14px; color: var(--text-dim); margin: 0; text-wrap: balance; }
 .lv2-plan-list li { font-size: 15px; color: var(--text); }
-.lv3-plan .lv2-plan-btn { width: 100%; }
+/* Card buttons: less side padding and tighter letters than the hero button,
+   so "Get your first month free" stays on one line on a 360px phone. */
+.lv3-plan .lv2-plan-btn { width: 100%; padding-left: 12px; padding-right: 12px; letter-spacing: 0.04em; }
+@media (max-width: 374px) {
+  .lv3-plan .lv2-plan-btn { font-size: 13px; letter-spacing: 0.02em; }
+}
 .lv3-plan-recommended { border: 1px solid var(--action); }
 .lv2-plan-glow:hover .lv3-plan-recommended { border-color: var(--action-hover); }
 .lv3-plan-badge {

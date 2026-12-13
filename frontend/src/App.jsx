@@ -761,7 +761,7 @@ const [showProfileModal, setShowProfileModal]           = useState(false);
       {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}
 
       {/* Referral program */}
-      {showReferralModal && <ReferralModal onClose={() => setShowReferralModal(false)} onCopy={() => showToast("Thanks for participating in our promo! Your feedback is welcome and will help make this a better tool for your work.", "promo")} />}
+      {showReferralModal && <ReferralModal onClose={() => setShowReferralModal(false)} onCopy={() => showToast("Link copied. When your friend signs up and makes their first invoice, you both get 1 month of Pro free.", "promo")} />}
 
       {showTrash && (
         <TrashModal

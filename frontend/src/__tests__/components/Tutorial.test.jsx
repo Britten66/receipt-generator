@@ -208,7 +208,7 @@ describe("Tutorial: final step", () => {
     const user = userEvent.setup();
     renderTutorial();
     await goToStep(user, 4);
-    expect(screen.getByText(/with pro, we can send your clients a friendly reminder/i)).toBeInTheDocument();
+    expect(screen.getByText(/with pro, we can email your clients a reminder when an invoice is past due/i)).toBeInTheDocument();
   });
 });
 

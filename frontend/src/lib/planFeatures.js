@@ -34,18 +34,20 @@ const FREE = [
   ["Export invoices (CSV)", "CSV export of your invoices"],
 ];
 
-// Pro is written as what it does for you, not as a feature name. Each line
-// must stay true: reminders go out for invoices emailed from the app once
-// the person turns them on; Insights flags late payers from their own
-// invoices; a receipt photo fills in the expense for them to check.
+// Pro is written as what it does for you, not as a feature name. Each label
+// fits on one line of the price card on a 360px-wide phone, so keep labels
+// to 30 characters or fewer. Each line must stay true: reminders go out for
+// invoices emailed from the app once the person turns them on; Insights
+// flags late payers from their own invoices; a receipt photo fills in the
+// expense for them to check.
 const PRO = [
   ["Unlimited invoices and quotes", "unlimited invoices and quotes"],
   ["Your logo on every invoice", "your logo on every invoice"],
-  ["Send invoices straight to your client's inbox", "sending invoices straight to your client's inbox"],
-  ["Stop chasing late payers: reminders go out for you", "automatic reminders to late payers"],
-  ["See who pays late before you take their next job", "Insights that show who pays late before you take their next job"],
-  ["Keep every receipt for tax time: snap a photo", "receipt photos that keep your expenses ready for tax time"],
-  ["GST/HST totals ready when you file", "a GST/HST summary ready when you file"],
+  ["Email invoices to your clients", "sending invoices straight to your client's inbox"],
+  ["Automatic payment reminders", "automatic reminders to late payers"],
+  ["See which clients pay late", "Insights that show who pays late before you take their next job"],
+  ["Snap receipts to log expenses", "receipt photos that keep your expenses ready for tax time"],
+  ["GST/HST totals ready to file", "a GST/HST summary ready when you file"],
 ];
 
 export const FREE_FEATURES = FREE.map(([label]) => label);

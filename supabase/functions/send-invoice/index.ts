@@ -221,7 +221,7 @@ Deno.serve(async (req) => {
     // a copy" in the profile UI because BCC is jargon.
     ...(senderInbox && wantsCopy ? { bcc: senderInbox } : {}),
     subject: is_reminder
-      ? `Friendly reminder: ${docLabel} #${headerSafe(receipt_number)} from ${headerSafe(vendor_name) || "your vendor"}`
+      ? `Reminder: ${docLabel} #${headerSafe(receipt_number)} from ${headerSafe(vendor_name) || "your vendor"}`
       : `${docLabel} #${headerSafe(receipt_number)} from ${headerSafe(vendor_name) || "your vendor"}`,
     html,
     // Replies go to the user who sent the invoice, not to support.

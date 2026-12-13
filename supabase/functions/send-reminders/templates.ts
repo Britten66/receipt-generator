@@ -89,7 +89,7 @@ export function buildReminderEmail(input: ReminderEmailInput): RenderedEmail {
     </div>
     <div style="padding:24px 28px 8px;font-size:13px;line-height:1.6;color:#1e1c18;">
       ${customer ? `<p style="margin:0 0 12px;">Hi ${customer},</p>` : ""}
-      <p style="margin:0 0 20px;">This is a friendly reminder that invoice #${num} from ${vendor} was due on ${due} and has not been marked as paid yet.</p>
+      <p style="margin:0 0 20px;">This is a reminder that invoice #${num} from ${vendor} was due on ${due} and has not been marked as paid yet.</p>
       <table width="100%" style="border-collapse:collapse;margin-bottom:20px;font-size:13px;">${row("Invoice", `#${num}`)}${row("Original due date", due)}${row("Amount", amount, true)}
       </table>
       ${payUrl ? `<div style="text-align:center;margin:0 0 20px;"><a href="${payUrl}" style="display:inline-block;background:#1e1c18;color:#fff;text-decoration:none;padding:12px 28px;font-size:13px;font-weight:600;letter-spacing:0.04em;">Pay Now</a></div>` : ""}
@@ -111,7 +111,7 @@ export function buildReminderEmail(input: ReminderEmailInput): RenderedEmail {
   return {
     // Same subject as a manual reminder from send-invoice, so the client sees
     // one consistent thread no matter how the reminder was sent.
-    subject: `Friendly reminder: Invoice #${headerSafe(input.receiptNumber)} from ${headerSafe(input.vendorName) || "your vendor"}`,
+    subject: `Reminder: Invoice #${headerSafe(input.receiptNumber)} from ${headerSafe(input.vendorName) || "your vendor"}`,
     html,
   };
 }

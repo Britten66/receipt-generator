@@ -23,7 +23,7 @@ export const UPGRADE_REASONS = {
   logo_gate_profile: { title: "Your logo on invoices is part of Pro" },
   reminders_toggle: {
     title: "Automatic payment reminders are part of Pro",
-    body: "Late clients get a polite reminder for invoices you emailed from the app.",
+    body: "When an invoice you emailed from the app is past due, your client gets an email reminder.",
   },
   expenses: { title: "Expenses and receipt photos are part of Pro" },
   "tax summary": { title: "The GST/HST summary is part of Pro" },

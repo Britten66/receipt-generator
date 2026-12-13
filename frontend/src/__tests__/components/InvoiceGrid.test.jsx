@@ -25,7 +25,7 @@
 */
 
 import { render, screen, fireEvent } from "@testing-library/react";
-import { vi, describe, it, expect } from "vitest";
+import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import InvoiceGrid from "../../features/invoices/InvoiceGrid";
 
 describe("Dashboard", () => {
@@ -275,6 +275,95 @@ describe("InvoiceGrid: scrolling on a phone never opens Delete", () => {
     const wrappers = document.querySelectorAll(".swipe-wrapper");
     expect(wrappers[0].classList.contains("open")).toBe(false);
     expect(wrappers[1].classList.contains("open")).toBe(true);
+  });
+});
+
+
+// The swipe used to feel rough: the card sat still for 10px then jumped, a
+// quick short flick snapped back shut, and the card stopped dead at the end.
+describe("InvoiceGrid: the swipe feels smooth", () => {
+  const touch = (x, y) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] });
+  const firstCard = () => document.querySelectorAll(".receipt-card")[0];
+  const drawn = (card) => parseFloat(card.style.transform.match(/translate3d\((-?[\d.]+)px/)[1]);
+  let clock;
+  beforeEach(() => { clock = 1000; vi.spyOn(performance, "now").mockImplementation(() => clock); });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("starts moving from where it is, with no jump once the swipe is recognised", () => {
+    renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(250, 300));
+    clock += 16; fireEvent.touchMove(card, touch(238, 301)); // 12px: just past the 10px it takes to decide
+    expect(drawn(card)).toBe(-2);
+    clock += 16; fireEvent.touchMove(card, touch(230, 301));
+    expect(drawn(card)).toBe(-10);
+  });
+
+  it("a short quick flick to the left opens Delete", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(250, 300));
+    clock += 16; fireEvent.touchMove(card, touch(236, 301));
+    clock += 16; fireEvent.touchMove(card, touch(222, 301));
+    clock += 8;  fireEvent.touchEnd(card, touch(220, 301)); // 30px in 40ms
+    expect(setSwipedId).toHaveBeenCalledWith("1");
+    expect(card.style.transform).toBe("translate3d(-76px, 0, 0)");
+  });
+
+  it("the same short distance done slowly stays shut", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(250, 300));
+    clock += 200; fireEvent.touchMove(card, touch(236, 301));
+    clock += 200; fireEvent.touchMove(card, touch(222, 301));
+    clock += 200; fireEvent.touchEnd(card, touch(222, 301)); // finger had stopped before lifting
+    expect(setSwipedId).not.toHaveBeenCalled();
+    expect(card.style.transform).toBe("translate3d(0px, 0, 0)");
+  });
+
+  it("a slow swipe past halfway opens, even with no flick", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(250, 300));
+    for (let x = 244; x >= 190; x -= 6) { clock += 40; fireEvent.touchMove(card, touch(x, 301)); }
+    clock += 300; fireEvent.touchEnd(card, touch(190, 301));
+    expect(setSwipedId).toHaveBeenCalledWith("1");
+  });
+
+  it("dragged past the open point, the card gives a little instead of stopping dead", () => {
+    renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(300, 300));
+    clock += 16; fireEvent.touchMove(card, touch(280, 301));
+    clock += 16; fireEvent.touchMove(card, touch(160, 301)); // 130px past the 10px start
+    const x = drawn(card);
+    expect(x).toBeLessThan(-76);
+    expect(x).toBeGreaterThan(-76 - 48);
+    clock += 16; fireEvent.touchMove(card, touch(60, 301)); // much further: barely more
+    expect(drawn(card)).toBeLessThan(x);
+    expect(drawn(card)).toBeGreaterThan(-76 - 48);
+  });
+
+  it("dragging a shut card to the right gives a little, then it slides back shut", () => {
+    const { setSwipedId } = renderGrid();
+    const card = firstCard();
+    fireEvent.touchStart(card, touch(100, 300));
+    clock += 16; fireEvent.touchMove(card, touch(115, 301));
+    clock += 16; fireEvent.touchMove(card, touch(200, 301));
+    expect(drawn(card)).toBeGreaterThan(0);
+    expect(drawn(card)).toBeLessThan(20);
+    clock += 16; fireEvent.touchEnd(card, touch(200, 301));
+    expect(setSwipedId).not.toHaveBeenCalled();
+    expect(card.style.transform).toBe("translate3d(0px, 0, 0)");
+  });
+
+  it("a card caught halfway through its slide follows the finger from there", () => {
+    renderGrid();
+    const card = firstCard();
+    card.style.transform = "translate3d(-40px, 0, 0)"; // mid-snap
+    fireEvent.touchStart(card, touch(250, 300));
+    clock += 16; fireEvent.touchMove(card, touch(238, 301));
+    expect(drawn(card)).toBe(-42);
   });
 });
 

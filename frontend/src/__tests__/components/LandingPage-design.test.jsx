@@ -112,10 +112,12 @@ describe("Landing: pricing", () => {
   it("shows monthly by default and yearly as $4.17 a month, billed $49.99, saving $9.89", () => {
     renderLanding();
     expect(pro().querySelector(".lv2-plan-price").textContent).toBe("$4.99/mo");
+    // The note names the currency once (no separate "Billed in" sentence).
+    expect(pro().querySelector(".lv2-plan-note").textContent).toMatch(/^Billed monthly in (USD|CAD)\. Or \$49\.99 a year\.$/);
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
     expect(screen.getByRole("button", { name: "Yearly" })).toHaveAttribute("aria-pressed", "true");
     expect(pro().querySelector(".lv2-plan-price").textContent).toBe("$4.17/mo");
-    expect(pro().textContent).toContain("Billed $49.99 a year. You save $9.89, almost 2 months free.");
+    expect(pro().querySelector(".lv2-plan-note").textContent).toMatch(/^Billed \$49\.99 a year in (USD|CAD)\. You save \$9\.89, almost 2 months free\.$/);
     expect(pro().querySelector(".lv3-plan-terms").textContent).toContain("then $49.99 a year until you cancel");
   });
 

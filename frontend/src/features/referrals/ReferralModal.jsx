@@ -77,7 +77,7 @@ export default function ReferralModal({ onClose, onSignUp, onCopy }) {
               <span className="ref-link-text">{info.share_url}</span>
               <button className="ref-copy-btn" onClick={handleCopy}>
                 {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? "Copied!" : "Copy"}
+                {copied ? "Copied" : "Copy"}
               </button>
             </div>
 

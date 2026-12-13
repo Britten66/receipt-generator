@@ -365,7 +365,7 @@ export default function LandingPage({ onEnter, onStartTrial, onSignIn, onSignUp,
               <div className="lv3-plan-head">
                 <div className="lv2-plan-name">Pro</div>
                 <div className="lv2-plan-price">{pricing.proPrice}<span>/mo</span></div>
-                <p className="lv2-plan-note">{pricing.proPriceNote} Billed in {payCurrency}.</p>
+                <p className="lv2-plan-note">{pricing.proPriceNote}</p>
               </div>
               <button type="button" className="lv2-plan-btn lv3-btn-action" onClick={onStartTrial ?? onEnter}>Get your first month free</button>
               <ul className="lv2-plan-list">

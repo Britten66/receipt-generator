@@ -1,0 +1,16 @@
+# Every text file uses LF line endings, on Windows too. Tests read source
+# files and the site build hashes each page, so Windows copies with CRLF
+# endings failed tests that pass on Linux (GitHub) and on a Mac.
+* text=auto eol=lf
+
+# Never convert these, whatever they contain.
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.mp4   binary
+*.woff  binary
+*.woff2 binary
