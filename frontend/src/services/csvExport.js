@@ -17,11 +17,15 @@ export async function exportInvoicesCSV(receipts) {
 
   if (error) throw new Error(error.message);
 
+  // Lines in the order the person put them in (position, migration 032).
+  // Lines saved before it share position 0 and keep the order returned.
   const byReceipt = {};
-  (items || []).forEach((item) => {
-    if (!byReceipt[item.receipt_id]) byReceipt[item.receipt_id] = [];
-    byReceipt[item.receipt_id].push(item);
-  });
+  [...(items || [])]
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .forEach((item) => {
+      if (!byReceipt[item.receipt_id]) byReceipt[item.receipt_id] = [];
+      byReceipt[item.receipt_id].push(item);
+    });
 
   // Wrap a value in quotes and escape any internal quotes (RFC 4180)
   const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;

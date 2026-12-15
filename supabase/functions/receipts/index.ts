@@ -2,6 +2,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { captureWithConsent } from "../_shared/posthog.ts";
 import { isSubjectToFreeLimit, startOfCurrentMonthISO } from "../_shared/freeLimit.ts";
+import { receiptTotals } from "../_shared/receiptTotals.ts";
+import { inLineOrder, insertLines, withPositions } from "../_shared/lineOrder.ts";
 
 const ALLOWED_FIELDS  = ["vendor_name", "customer_name", "status", "date", "subtotal", "tax", "total", "notes", "currency", "logo_url", "logo_corner", "reminder_at", "due_by", "unit_label", "billing_period"];
 const VALID_STATUSES  = new Set(["draft", "sent", "paid", "voided"]);
@@ -69,7 +71,8 @@ Deno.serve(async (req) => {
       if (error || !receipt) return new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers: corsHeaders });
 
       const { data: items } = await supabase.from("line_items").select("*").eq("receipt_id", queryId);
-      return new Response(JSON.stringify({ ...receipt, line_items: items ?? [] }), { headers: corsHeaders });
+      // In the order the person put the lines in (migration 032)
+      return new Response(JSON.stringify({ ...receipt, line_items: inLineOrder(items) }), { headers: corsHeaders });
     }
 
     // ?trash=1 returns soft-deleted invoices; default returns active ones
@@ -130,6 +133,8 @@ Deno.serve(async (req) => {
     }
 
     const raw_items = Array.isArray(body.line_items) ? body.line_items.slice(0, MAX_LINE_ITEMS) : [];
+    // Missing totals are worked out from the lines, so a draft never shows $0.00.
+    const { subtotal, tax, total } = receiptTotals(body, raw_items);
 
     // Per-user atomic invoice sequence: each user's invoices count independently.
     // Floor of 1000 means first invoice = INV-001001, never revealing account age.
@@ -147,9 +152,9 @@ Deno.serve(async (req) => {
       due_by,
       unit_label,
       billing_period,
-      subtotal: num(body.subtotal),
-      tax:      num(body.tax),
-      total:    num(body.total),
+      subtotal,
+      tax,
+      total,
       notes,
       currency,
       logo_url,
@@ -178,7 +183,7 @@ Deno.serve(async (req) => {
         unit_price:  num(li.unit_price),
         total:       num(li.total),
       }));
-      await supabase.from("line_items").insert(items);
+      await insertLines(supabase, withPositions(items));
     }
 
     await captureWithConsent(supabase, user.id, {
@@ -310,7 +315,8 @@ Deno.serve(async (req) => {
             unit_price:  num(li.unit_price),
             total:       num(li.total),
           }));
-        await supabase.from("line_items").insert(items);
+        // Saved with their place, so lines moved up or down stay where they were put
+        await insertLines(supabase, withPositions(items));
       }
     }
 

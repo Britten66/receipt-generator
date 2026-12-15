@@ -23,6 +23,7 @@ import { deleteAccount } from "../../api/account";
 import { supabase } from "../../lib/supabase";
 import LegalModal from "./LegalModal";
 import { useDialog } from "../../lib/useDialog";
+import { useLogoOnDark, logoPreviewStyle } from "../../lib/useLogoOnDark";
 import { openCookieSettings } from "../consent/consentStore";
 import { ProLockedButton } from "../billing/ProLock";
 import { hasProAccess } from "../billing/proAccess";
@@ -290,6 +291,8 @@ const [logoUploading,   setLogoUploading]   = useState(false);
       3. "Upload Logo"  : no logo has been set yet
   */
   const logoButtonLabel   = logoUploading   ? "Uploading..." : form.logo_url   ? "Change Logo"   : "Upload Logo";
+  // The preview shows the logo on the background the PDF gives it.
+  const logoOnDark = useLogoOnDark(form.logo_url);
   const avatarButtonLabel = avatarUploading ? "Uploading..." : form.avatar_url ? "Change Avatar" : "Upload Avatar";
 
   /*
@@ -382,7 +385,7 @@ const [logoUploading,   setLogoUploading]   = useState(false);
               <>
                 <div role="group" aria-labelledby="profile-logo-label" style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   {form.logo_url && (
-                    <img src={form.logo_url} alt="Logo" style={{ height: 36, maxWidth: 80, objectFit: "contain", border: "1px solid var(--border)" }} />
+                    <img src={form.logo_url} alt="Logo" style={{ height: 36, maxWidth: 80, objectFit: "contain", border: "1px solid var(--border)", ...logoPreviewStyle(logoOnDark) }} />
                   )}
                   <button type="button" className="btn btn-ghost" style={{ fontSize: 12, padding: "6px 12px" }} onClick={() => logoInputRef.current.click()} disabled={logoUploading}>
                     {logoButtonLabel}

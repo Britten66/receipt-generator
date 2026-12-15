@@ -2201,9 +2201,33 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
 /* Line item row: description | qty | price | total | delete button */
 .line-item-row {
   display: grid;
-  grid-template-columns: 1fr 55px 92px 92px 32px;
+  grid-template-columns: 24px 1fr 55px 92px 92px 32px;
   gap: 6px;
   align-items: center;
+}
+/* The handle that moves a line up or down (useRowReorder.js).
+   touch-action: none lets a finger on it drag the line instead of scrolling. */
+.line-item-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 36px;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.line-item-handle:active { cursor: grabbing; }
+.line-item-handle:disabled { visibility: hidden; }
+.line-item-handle:hover,
+.line-item-handle:focus-visible { color: var(--text); }
+/* The line being dragged lifts above the others. */
+.line-item-row[data-dragging] {
+  position: relative;
+  z-index: 2;
+  background: var(--surface-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 .line-item-row.header {
   font-size: 12px;
@@ -2325,39 +2349,50 @@ input[type="date"].field::-webkit-calendar-picker-indicator {
 
   /*
     Mobile line item layout: stacked card style:
-    Row 1: description (full width) + delete button
+    Left: the move handle, down the whole card
+    Row 1: description + delete button
     Row 2: qty | price | total side by side
   */
   .line-item-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr 32px;
+    grid-template-columns: 28px 1fr 1fr 1fr 32px;
     gap: 8px;
     background: var(--bg);
-    padding: 12px;
+    padding: 12px 12px 12px 6px;
     border-radius: 0;
     border: 1px solid var(--border-light);
     margin-bottom: 12px !important;
   }
-  /* Description takes the full top row */
-  .line-item-row input:nth-child(1) {
-    grid-column: 1 / span 3;
+  .line-item-row .line-item-handle {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 28px;
+    height: 100%;
+    min-height: 44px;
+  }
+  /* Description takes the rest of the top row */
+  .line-item-row input:nth-of-type(1) {
+    grid-column: 2 / span 3;
     grid-row: 1;
   }
   /* Delete button sits top right */
-  .line-item-row button {
-    grid-column: 4;
+  .line-item-row .line-item-remove {
+    grid-column: 5;
     grid-row: 1;
     display: flex;
     justify-content: center;
     align-items: center;
   }
   /* Qty, price, and total sit on the second row */
-  .line-item-row input:nth-child(2),
-  .line-item-row input:nth-child(3),
-  .line-item-row input:nth-child(4) {
+  .line-item-row input:nth-of-type(2),
+  .line-item-row input:nth-of-type(3),
+  .line-item-row input:nth-of-type(4) {
     grid-row: 2;
     text-align: center;
   }
+  .line-item-row input:nth-of-type(2) { grid-column: 2; }
+  .line-item-row input:nth-of-type(3) { grid-column: 3; }
+  .line-item-row input:nth-of-type(4) { grid-column: 4; }
 
   /* Hide the toolbar (greeting + count) on mobile: not enough room */
   .toolbar {

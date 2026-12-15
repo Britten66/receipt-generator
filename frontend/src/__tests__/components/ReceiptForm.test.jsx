@@ -88,6 +88,22 @@ describe("ReceiptForm: renders", () => {
     fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  // Closing a new invoice keeps it as a draft. Before 2026-12-14 the totals
+  // were left out here, so the draft was saved with Total $0.00 while a line
+  // said $700.00.
+  it("closing sends the subtotal, tax and total with the lines", () => {
+    const { onClose } = renderForm();
+    fireEvent.change(screen.getByLabelText("Line 1 description"), { target: { value: "Monthly standard" } });
+    fireEvent.change(screen.getByLabelText("Line 1 price"), { target: { value: "700" } });
+    fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
+
+    const saved = onClose.mock.calls[0][0];
+    expect(saved.line_items[0].total).toBe("700.00");
+    expect(saved.subtotal).toBe(700);
+    expect(typeof saved.tax).toBe("number");
+    expect(saved.total).toBeCloseTo(700 + saved.tax, 2);
+  });
 });
 
 describe("ReceiptForm: submit validation", () => {
@@ -119,6 +135,74 @@ describe("ReceiptForm: submit validation", () => {
     fireEvent.change(screen.getByPlaceholderText(/client name or company/i), { target: { value: "Alice" } });
     fireEvent.click(screen.getByRole("button", { name: /create invoice|save changes/i }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ReceiptForm: moving lines up and down", () => {
+  function fillLines(...names) {
+    for (let i = 1; i < names.length; i++) fireEvent.click(screen.getByRole("button", { name: /\+ add line item/i }));
+    names.forEach((name, i) => {
+      fireEvent.change(screen.getByLabelText(`Line ${i + 1} description`), { target: { value: name } });
+    });
+  }
+  const order = () => screen.getAllByPlaceholderText(/description/i).map((el) => el.value);
+
+  it("each line has a move handle on its left", () => {
+    renderForm();
+    fireEvent.click(screen.getByRole("button", { name: /\+ add line item/i }));
+    const handle = screen.getByRole("button", { name: /^Move line 1\./ });
+    const row = handle.closest(".line-item-row");
+    expect(row.firstElementChild).toBe(handle);
+  });
+
+  it("the handle is hidden while there is only one line", () => {
+    renderForm();
+    expect(screen.getByRole("button", { name: /^Move line 1\./ })).toBeDisabled();
+  });
+
+  it("the down arrow moves a line down, and focus stays on it", () => {
+    renderForm();
+    fillLines("Labour", "Materials", "Travel");
+    const handle = screen.getByRole("button", { name: /^Move line 1\./ });
+    handle.focus();
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
+    expect(order()).toEqual(["Materials", "Labour", "Travel"]);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Move line 2\./ }));
+    expect(screen.getByText("Line 1 moved to position 2 of 3.")).toBeInTheDocument();
+  });
+
+  it("the up arrow moves a line up, and stops at the top", () => {
+    renderForm();
+    fillLines("Labour", "Materials", "Travel");
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Move line 3\./ }), { key: "ArrowUp" });
+    expect(order()).toEqual(["Labour", "Travel", "Materials"]);
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Move line 1\./ }), { key: "ArrowUp" });
+    expect(order()).toEqual(["Labour", "Travel", "Materials"]);
+  });
+
+  it("a moved line keeps its own quantity, price and total", () => {
+    renderForm();
+    fillLines("Labour", "Materials");
+    fireEvent.change(screen.getByLabelText("Line 1 price"), { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText("Line 2 price"), { target: { value: "25" } });
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Move line 1\./ }), { key: "ArrowDown" });
+    expect(screen.getByLabelText("Line 1 description")).toHaveValue("Materials");
+    expect(screen.getByLabelText("Line 1 price")).toHaveValue(25);
+    expect(screen.getByLabelText("Line 2 description")).toHaveValue("Labour");
+    expect(screen.getByLabelText("Line 2 price")).toHaveValue(80);
+  });
+
+  it("the new order is what gets saved, with no internal keys", () => {
+    vi.spyOn(window, "alert").mockImplementation(() => {});
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByPlaceholderText(/business name/i), { target: { value: "My Biz" } });
+    fireEvent.change(screen.getByPlaceholderText(/client name or company/i), { target: { value: "Alice" } });
+    fillLines("Labour", "Materials");
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Move line 2\./ }), { key: "ArrowUp" });
+    fireEvent.click(screen.getByRole("button", { name: /create invoice|save changes/i }));
+    const saved = onSubmit.mock.calls[0][0].line_items;
+    expect(saved.map((l) => l.description)).toEqual(["Materials", "Labour"]);
+    expect(saved[0]).not.toHaveProperty("_key");
   });
 });
 

@@ -19,9 +19,11 @@ import { useState, useEffect, useRef } from "react";
 import DatePicker from "../../components/DatePicker";
 import { saveProfile } from "../../api/profile";
 import { uploadLogo } from "../../api/uploadLogo";
-import { Loader2, Mic, Square } from "lucide-react";
+import { Loader2, Menu, Mic, Square } from "lucide-react";
+import { useRowReorder, moveItem } from "./useRowReorder";
 import { parseText, parseAudio, mapParsedToForm, AI_TEXT_MAX } from "../../api/aiParse";
 import { useDialog } from "../../lib/useDialog";
+import { useLogoOnDark, logoPreviewStyle } from "../../lib/useLogoOnDark";
 import { ProLockedButton } from "../billing/ProLock";
 import { hasProAccess } from "../billing/proAccess";
 
@@ -37,6 +39,14 @@ const EMPTY_ITEM = {
   unit_price: "",
   total: "",
 };
+
+// Each line gets a key of its own (never saved), so a line keeps its inputs
+// when it is moved up or down the list.
+let lineKeySeq = 0;
+function withKey(item) {
+  return item._key ? item : { ...item, _key: `line-${++lineKeySeq}` };
+}
+const newLine = () => withKey({ ...EMPTY_ITEM });
 
 const UNIT_LABELS = ["Qty", "Hrs", "Days"];
 // Spoken names for the unit column, so a screen reader says "line 1 hours"
@@ -75,7 +85,7 @@ function localToday() {
 // as the strings the form's inputs hold. null when there are none.
 function prefillItems(prefill) {
   if (!Array.isArray(prefill?.line_items) || prefill.line_items.length === 0) return null;
-  return prefill.line_items.slice(0, 50).map((item) => ({
+  return prefill.line_items.slice(0, 50).map((item) => withKey({
     description: String(item.description ?? "").slice(0, 500),
     quantity: String(item.quantity ?? "1"),
     unit_price: String(item.unit_price ?? ""),
@@ -141,7 +151,13 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
   });
 
   // The list of line items. Starts with one blank row.
-  const [items, setItems] = useState(() => (!initialData && prefillItems(prefill)) || [{ ...EMPTY_ITEM }]);
+  const [items, setItems] = useState(() => (!initialData && prefillItems(prefill)) || [newLine()]);
+
+  // Lines move up and down by their handle (drag, or the arrow keys).
+  const lineOrder = useRowReorder({
+    count: items.length,
+    onMove: (from, to) => setItems((current) => moveItem(current, from, to)),
+  });
 
   // Controls whether the notes textarea is visible. Hidden by default, shown when "+ Add Note" is clicked.
   const [showNotes, setShowNotes] = useState(() => !initialData && typeof prefill?.notes === "string" && prefill.notes.trim() !== "");
@@ -155,6 +171,8 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
   // Local copy of the logo URL: syncs with profile.logo_url unless the user
   // has already uploaded a fresh one during this form session.
   const [localLogoUrl, setLocalLogoUrl] = useState(profile?.logo_url || "");
+  // The preview shows the logo on the background the PDF gives it.
+  const logoOnDark = useLogoOnDark(localLogoUrl);
 
   // Keep localLogoUrl in sync if the profile updates while the form is open
   // (e.g. user uploaded a new logo from ProfileModal in another tab).
@@ -216,7 +234,9 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
     if (form.id && dirtyRef.current) {
       if (!window.confirm("You have unsaved changes. Discard them?")) return;
     }
-    onClose({ ...form, line_items: items });
+    // The totals go with the items: a new invoice closed this way is saved as
+    // a draft, and without them it was saved with a total of $0.00.
+    onClose({ ...form, line_items: items, subtotal, tax, total });
   }
 
   // Escape goes through requestClose too, so the unsaved-changes prompt still
@@ -317,14 +337,15 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
     if (items && items.length > 0) {
       setItems((prev) => {
         const hasContent = prev.some((i) => i.description || i.unit_price);
-        return hasContent ? [...prev, ...items] : items;
+        const added = items.map(withKey);
+        return hasContent ? [...prev, ...added] : added;
       });
     }
   }
 
   // Wipes all AI-filled content back to a single blank line item
   function clearParsed() {
-    setItems([{ ...EMPTY_ITEM }]);
+    setItems([newLine()]);
     setField("vendor_name", "");
     setField("customer_name", "");
     setField("notes", "");
@@ -419,7 +440,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
     // Load existing line items if the receipt has any
     // We convert numbers back to strings because the input fields work with strings
     if (initialData.line_items && initialData.line_items.length > 0) {
-      const loadedItems = initialData.line_items.map((item) => ({
+      const loadedItems = initialData.line_items.map((item) => withKey({
         ...item,
         quantity:   item.quantity.toString(),
         unit_price: item.unit_price.toString(),
@@ -484,7 +505,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
 
   // Add a new blank line item row to the bottom of the list
   function addItem() {
-    setItems((currentItems) => [...currentItems, { ...EMPTY_ITEM }]);
+    setItems((currentItems) => [...currentItems, newLine()]);
   }
 
   // Remove a line item row by its index
@@ -822,6 +843,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
           <div>
             <div className="field-label" style={{ marginBottom: 10 }}>Products &amp; Services</div>
             <div className="line-item-row header">
+              <span aria-hidden="true"></span>
               <span>Description</span>
               <span>
                 <select
@@ -837,8 +859,18 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
               <span>Total</span>
               <span></span>
             </div>
+            <div ref={lineOrder.listRef}>
             {items.map((item, i) => (
-              <div key={i} className="line-item-row" style={{ marginBottom: 6 }}>
+              <div key={item._key ?? i} className="line-item-row" style={{ marginBottom: 6 }} {...lineOrder.rowProps(i)}>
+                {/* Drag this up or down to move the line; arrow keys work too */}
+                <button
+                  {...lineOrder.handleProps(i)}
+                  className="btn-icon line-item-handle"
+                  aria-label={`Move line ${i + 1}. Drag, or use the up and down arrow keys.`}
+                  title="Drag to move"
+                >
+                  <Menu size={16} aria-hidden="true" />
+                </button>
                 <input
                   className="field"
                   aria-label={`Line ${i + 1} description`}
@@ -878,9 +910,11 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                   placeholder="$0.00"
                   style={{ color: "var(--text-dim)", backgroundColor: "transparent" }}
                 />
-                <button type="button" className="btn-icon" onClick={() => removeItem(i)} aria-label={`Remove line ${i + 1}`}>✕</button>
+                <button type="button" className="btn-icon line-item-remove" onClick={() => removeItem(i)} aria-label={`Remove line ${i + 1}`}>✕</button>
               </div>
             ))}
+            </div>
+            <div className="sr-only" aria-live="polite">{lineOrder.announcement}</div>
             <button
               className="btn btn-ghost"
               style={{ marginTop: 8, fontSize: 12, padding: "8px 12px" }}
@@ -1032,7 +1066,7 @@ export default function ReceiptForm({ onSubmit, onClose, initialData, documentTy
                     <img
                       src={localLogoUrl}
                       alt="Logo"
-                      style={{ height: 30, maxWidth: 90, objectFit: "contain", border: "1px solid var(--border)", flexShrink: 0 }}
+                      style={{ height: 30, maxWidth: 90, objectFit: "contain", border: "1px solid var(--border)", flexShrink: 0, ...logoPreviewStyle(logoOnDark) }}
                     />
                   )}
                   <button

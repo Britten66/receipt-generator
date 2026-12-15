@@ -1,10 +1,13 @@
 /*
-  uploadLogo.js: handles logo upload with optional background removal.
+  uploadLogo.js: uploads a business logo or a profile picture.
 
   Steps:
-    1. If a remove.bg API key is set, send the image to remove.bg first.
-       The API returns a PNG with the background removed.
-    2. Upload the result (or original if removal fails/is skipped) to Supabase Storage.
+    1. A logo is prepared first (lib/logoPrep.js): a plain light background
+       is made see-through, empty space is trimmed and it is saved as a PNG
+       of at most 1200 px. This runs in the browser; nothing is sent
+       anywhere else. If the browser cannot open the file, the original is
+       uploaded as before.
+    2. Upload to Supabase Storage.
     3. Return the public URL with a cache-buster so the browser fetches fresh.
 
   The storage path is always `{userId}/logo` or `{userId}/avatar`, with no
@@ -16,42 +19,25 @@
   login), so that put email addresses in public URLs. The user id is
   meaningless outside the app. Files already under email folders were not
   moved; delete-account still cleans both locations.
+
+  Before 2026-12-14 a logo went to remove.bg, but only with a key in the
+  browser build, which was never set (and a paid key in the browser would
+  have been public). That step is gone.
 */
 
 import { supabase } from "../lib/supabase";
+import { prepareLogoFile } from "../lib/logoPrep";
 
-const REMOVEBG_KEY = import.meta.env.VITE_REMOVEBG_API_KEY;
-
-/*
-  removeBackground(file): sends the image to remove.bg and returns a File with
-  the background stripped. Returns the original file if anything goes wrong so
-  the upload always continues.
-*/
-async function removeBackground(file) {
-  if (!REMOVEBG_KEY || REMOVEBG_KEY === "your_api_key_here") return file;
-
+async function prepared(file) {
   try {
-    const body = new FormData();
-    body.append("image_file", file);
-    body.append("size", "preview"); // free tier: low-res but fine for logos on a PDF
-
-    const res = await fetch("https://api.remove.bg/v1.0/removebg", {
-      method: "POST",
-      headers: { "X-Api-Key": REMOVEBG_KEY },
-      body,
-    });
-
-    if (!res.ok) return file; // API error: fall back to original
-
-    const blob = await res.blob();
-    return new File([blob], "avatar.png", { type: "image/png" });
+    return await prepareLogoFile(file);
   } catch {
-    return file; // network error: fall back to original
+    return file; // the browser could not open it: upload the original
   }
 }
 
 /*
-  uploadLogo({ file, type }): removes background then uploads to Supabase.
+  uploadLogo({ file, type }): prepares a logo, then uploads to Supabase.
   type: "logo"   → business logo on PDFs  → stored at {userId}/logo
   type: "avatar" → profile picture in app → stored at {userId}/avatar
   Returns the fresh public URL on success, or null on failure.
@@ -63,7 +49,7 @@ export async function uploadLogo({ file, type = "logo" }) {
   const { data: { user } = {} } = await supabase.auth.getUser();
   if (!user?.id) return null;
 
-  const processed = type === "logo" ? await removeBackground(file) : file;
+  const processed = type === "logo" ? await prepared(file) : file;
   const storagePath = `${user.id}/${type}`;
 
   const { error } = await supabase.storage

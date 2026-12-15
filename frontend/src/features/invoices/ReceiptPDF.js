@@ -34,32 +34,74 @@
 
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { prepareLogo } from "../../lib/logoPrep";
+
+// The space a logo can take, in mm. It is scaled to fit inside, keeping its shape.
+const LOGO_MAX_W = 50;
+const LOGO_MAX_H = 14;
+// Largest side of the logo inside the PDF: sharp in print, small in email.
+const LOGO_PDF_SIDE = 900;
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function imageSize(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
 
 /*
-  loadImageAsDataUrl(url): fetches an image from a URL and converts it to a base64 data URL.
+  loadLogo(url): the logo, ready for the PDF, as
+    { dataUrl, pxW, pxH, onDark }  or null if it will not load.
 
-  jsPDF's addImage() function works best with base64 strings rather than URLs.
-  We draw the image onto a hidden canvas element and then read the base64 data from it.
-
-  Returns the base64 string on success, or null if the image fails to load.
-  The crossOrigin = "anonymous" setting is required for images hosted on other domains
-  (like Supabase Storage): without it, the canvas would be "tainted" and we couldn't
-  read the pixel data from it.
+  The logo is prepared here too (lib/logoPrep.js: white background made
+  see-through, empty space trimmed), so logos uploaded before that existed
+  get the same treatment. onDark is true for a white or pale logo that needs
+  the dark background to be seen.
 */
-async function loadImageAsDataUrl(url) {
+async function loadLogo(url) {
+  let blob;
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
-    const blob = await res.blob();
-    return await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
+    blob = await res.blob();
   } catch {
     return null;
   }
+  try {
+    const logo = await prepareLogo(blob, LOGO_PDF_SIDE);
+    return { dataUrl: logo.canvas.toDataURL("image/png"), pxW: logo.width, pxH: logo.height, onDark: logo.onDark };
+  } catch {
+    // It could not be prepared: use the file as it is, on the dark header as before.
+    const dataUrl = await blobToDataUrl(blob);
+    if (!dataUrl) return null;
+    const size = await imageSize(dataUrl);
+    return { dataUrl, pxW: size?.w || 25, pxH: size?.h || 14, onDark: true };
+  }
+}
+
+// The area a logo covers, in mm². Sizing by area makes a wide wordmark and a
+// square mark look equally big (how logo walls are sized); filling the whole
+// box made one-line wordmarks loom over the business name.
+const LOGO_AREA = 380;
+
+// Size of the logo in mm: LOGO_AREA, kept inside maxW x maxH, never stretched.
+function fitLogo(logo, maxW, maxH) {
+  const aspect = logo.pxW / logo.pxH;
+  const w = Math.sqrt(LOGO_AREA * aspect);
+  const h = w / aspect;
+  const s = Math.min(1, maxW / w, maxH / h);
+  return { w: w * s, h: h * s };
 }
 
 /*
@@ -70,7 +112,9 @@ async function loadImageAsDataUrl(url) {
   different things with the result.
 
   The layout (in mm from top):
-    0–18:  dark header bar with logo (or "RECEIPT" text) and receipt number
+    0–18:  header with logo (or "INVOICE" text) and receipt number: a dark
+           bar, or the white page with a thin dark strip when a top-corner
+           logo is made for a white page
     18–32: vendor name (left) and client name (right)
     40:    date and status line
     45:    horizontal divider
@@ -150,41 +194,38 @@ async function buildDoc(receipt) {
   // pageW = total page width (210mm for A4)
   const pageW = doc.internal.pageSize.getWidth();
 
-  // Draw the dark header bar across the full width
-  doc.setFillColor(30, 28, 24); // dark charcoal colour (R, G, B)
-  doc.rect(0, 0, pageW, 18, "F"); // x, y, width, height, "F" = filled rectangle
-
-  // Resolve logo data and dimensions up-front so we can adapt layout below.
+  // Resolve the logo up-front: its colours decide the header below.
   // If a logo_url exists but no corner was chosen, default to top-left so it always shows.
   const corner = receipt.logo_url
     ? (receipt.logo_corner || "top-left")
     : null;
   const isTopCorner    = corner === "top-left"  || corner === "top-right";
   const isBottomCorner = corner === "bottom-left" || corner === "bottom-right";
+  const logo = corner ? await loadLogo(receipt.logo_url) : null;
 
-  let logoDataUrl = null;
-  let logoW = 25; // default fallback width in mm
-  const logoH = 14; // fixed height in mm
-
-  if (receipt.logo_url && corner) {
-    logoDataUrl = await loadImageAsDataUrl(receipt.logo_url);
-    if (logoDataUrl) {
-      try {
-        const imgEl = new window.Image();
-        imgEl.src = logoDataUrl;
-        await new Promise((resolve) => { imgEl.onload = resolve; imgEl.onerror = resolve; });
-        if (imgEl.naturalWidth && imgEl.naturalHeight) {
-          logoW = Math.min((imgEl.naturalWidth / imgEl.naturalHeight) * logoH, 50);
-        }
-      } catch { /* keep fallback */ }
-    }
+  // Most logos are made for a white page, and on the dark bar they look like
+  // a pasted-on box or disappear. So with one of those in a top corner the
+  // header is the page itself, with a thin dark strip and a rule under it.
+  // A white or pale logo keeps the dark bar, where it shows up.
+  const lightHeader = !!(logo && isTopCorner && !logo.onDark);
+  doc.setFillColor(30, 28, 24); // dark charcoal colour (R, G, B)
+  if (lightHeader) {
+    doc.rect(0, 0, pageW, 1.5, "F");
+    doc.setDrawColor(210, 208, 200);
+    doc.setLineWidth(0.3);
+    doc.line(m, 18, pageW - m, 18);
+  } else {
+    doc.rect(0, 0, pageW, 18, "F"); // x, y, width, height, "F" = filled rectangle
   }
 
-  // ── Header bar: logo (top corners) or INVOICE text ──
-  if (logoDataUrl && isTopCorner) {
-    // Place logo in the header at the chosen corner
-    const logoX = corner === "top-right" ? pageW - m - logoW : m;
-    doc.addImage(logoDataUrl, "PNG", logoX, 2, logoW, logoH);
+  // ── Header: logo (top corners) or INVOICE text ──
+  if (logo && isTopCorner) {
+    // Scaled to fit its space without stretching, and centred in it
+    const top  = lightHeader ? 3 : 2;
+    const maxH = lightHeader ? 13 : LOGO_MAX_H;
+    const { w, h } = fitLogo(logo, LOGO_MAX_W, maxH);
+    const logoX = corner === "top-right" ? pageW - m - w : m;
+    doc.addImage(logo.dataUrl, "PNG", logoX, top + (maxH - h) / 2, w, h);
   } else {
     // No top logo: show "INVOICE" text in the header
     doc.setFont("helvetica", "bold");
@@ -196,8 +237,9 @@ async function buildDoc(receipt) {
   // Receipt number: swap to left side when logo occupies the top-right corner
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.setTextColor(180, 175, 165);
-  if (logoDataUrl && corner === "top-right") {
+  if (lightHeader) doc.setTextColor(110, 106, 98);
+  else doc.setTextColor(180, 175, 165);
+  if (logo && corner === "top-right") {
     doc.text(`#${receipt.receipt_number}`, m, 11);
   } else {
     doc.text(`#${receipt.receipt_number}`, pageW - m, 11, { align: "right" });
@@ -401,7 +443,7 @@ async function buildDoc(receipt) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     const notesHeight = 6 + doc.splitTextToSize(receipt.notes, pageW - m * 2).length * 3.5;
-    const pageBottom = isBottomCorner && logoDataUrl ? 262 : 284;
+    const pageBottom = isBottomCorner && logo ? 262 : 284;
     if (notesY + notesHeight > pageBottom) {
       doc.addPage();
       notesY = 20;
@@ -418,11 +460,19 @@ async function buildDoc(receipt) {
   // ── Bottom-corner logo ──
   // Drawn just above the footer area so it never overlaps the main content.
   // A4 page is 297 mm tall. Footer text sits at y=284.
-  // Logo (14mm tall) is placed starting at y=266 → ends at 280 → 4mm gap to footer.
-  if (logoDataUrl && isBottomCorner) {
-    const logoY = 266;
-    const logoX = corner === "bottom-right" ? pageW - m - logoW : m;
-    doc.addImage(logoDataUrl, "PNG", logoX, logoY, logoW, logoH);
+  // Logo space (14mm tall) starts at y=266 → ends at 280 → 4mm gap to footer.
+  // A white or pale logo would vanish on the white page, so it gets a small
+  // dark panel in the header's colour.
+  if (logo && isBottomCorner) {
+    const { w, h } = fitLogo(logo, LOGO_MAX_W, LOGO_MAX_H);
+    const pad = logo.onDark ? 2 : 0;
+    const logoX = corner === "bottom-right" ? pageW - m - w - pad : m + pad;
+    const logoY = 266 + (LOGO_MAX_H - h) / 2;
+    if (logo.onDark) {
+      doc.setFillColor(30, 28, 24);
+      doc.roundedRect(logoX - pad, logoY - pad, w + pad * 2, h + pad * 2, 1.5, 1.5, "F");
+    }
+    doc.addImage(logo.dataUrl, "PNG", logoX, logoY, w, h);
   }
 
   return doc;

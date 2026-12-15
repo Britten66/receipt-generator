@@ -3,6 +3,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { captureWithConsent } from "../_shared/posthog.ts";
 import { sendTransactionalEmail } from "../_shared/email.ts";
 import { hasPaidFeatures } from "../_shared/entitlements.ts";
+import { inLineOrder } from "../_shared/lineOrder.ts";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_BODY_BYTES  = 3 * 1024 * 1024; // 3 MB (covers PDF attachment)
 const MAX_PDF_BYTES   = 2 * 1024 * 1024; // 2 MB base64 ≈ ~1.5 MB PDF
@@ -114,7 +115,8 @@ Deno.serve(async (req) => {
   } = receipt;
   const isQuote = receipt.document_type === "quote";
   const docLabel = isQuote ? "Quote" : "Invoice";
-  const line_items = dbLineItems ?? [];
+  // In the order the person put the lines in, same as the PDF
+  const line_items = inLineOrder(dbLineItems);
   const vendor_email   = profile?.email   || user.email || "";
   const vendor_address = profile?.address || "";
   const payment_url     = profile?.payment_url || null;
